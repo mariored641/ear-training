@@ -11,6 +11,9 @@ import { MyProgressions }         from './MyProgressions.jsx'
 import { ChordPreviewStrip }      from './ChordPreviewStrip.jsx'
 import { PolyscalePopup }         from './PolyscalePopup.jsx'
 import { VideoExportDialog }      from './VideoExportDialog.jsx'
+import { SongStructure }          from './SongStructure.jsx'
+import { resolvePlan, toStoredPlan, toggleBoundary } from '../../lib/gen-engine/planEdit.js'
+import { oldChordToSymbol }       from '../../utils/chordSymbol.js'
 import { PentatonicBoxIcon, GENRE_ICON_MAP } from '../icons/AppIcons'
 import { formatNoteName } from '../../i18n/musicTerms'
 
@@ -282,7 +285,23 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     setPracticeConfig,
     activeStyle, activePartName,
     playbackPhase, prepareForExport,
+    isGenerative, arrangement, setArrangement, currentSection,
   } = useBackingTrackEngine()
+
+  // ── Song structure (generative styles) ──
+  // The stored arrangement may be null (automatic) or partial; the editor always
+  // works on a fully resolved plan that covers every bar of the chart.
+  const [markMode, setMarkMode] = useState(false)
+  const songPlan = useMemo(() => {
+    if (!isGenerative) return null
+    const progression = chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar }))
+    return resolvePlan(arrangement, progression, beatsPerBar, activeStyle?.kind === 'generative' ? activeStyle : null)
+  }, [isGenerative, arrangement, chords, beatsPerBar, activeStyle])
+  const handlePlanChange = useCallback(plan => setArrangement(toStoredPlan(plan)), [setArrangement])
+  const handleMarkBar = useCallback(barIdx => {
+    if (songPlan) setArrangement(toStoredPlan(toggleBoundary(songPlan, barIdx)))
+  }, [songPlan, setArrangement])
+  useEffect(() => { if (!isGenerative || isPlaying) setMarkMode(false) }, [isGenerative, isPlaying])
 
   // UI state — single activePopup controls all overlay panels
   // values: 'tempo' | 'repeats' | 'transposition' | 'genre' | 'mixer' | 'practice' | 'templates' | 'fretboard'
@@ -453,11 +472,34 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
               ))}
             </div>
             <div className="bp-current-chord">{currentChordSymbol ?? '…'}</div>
+            {isGenerative && currentSection && (
+              <div className="bp-current-section" data-tone={currentSection.type}>
+                {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
+                {currentSection.transform && currentSection.transform !== 'none' && (
+                  <span className="bp-current-section-fx">
+                    {' · '}{t(`backing.structure.transforms.${currentSection.transform}`, { defaultValue: currentSection.transform })}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="bp-bar-count">
               {t('backing.currentBar', { current: currentBar + 1, total: barCount })}
               {maxLoops > 0 && <> · {t('backing.currentLoop', { current: loopCount, total: maxLoops })}</>}
             </div>
           </div>
+        )}
+
+        {songPlan && (
+          <SongStructure
+            plan={songPlan}
+            allowed={activeStyle?.kind === 'generative' ? activeStyle.arrange?.transforms : undefined}
+            currentSection={currentSection}
+            isPlaying={isPlaying}
+            markMode={markMode}
+            onMarkMode={setMarkMode}
+            onChange={handlePlanChange}
+            onReset={() => setArrangement(null)}
+          />
         )}
 
         <ChordProgressionEditor
@@ -467,6 +509,9 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           onChordClick={handleChordClick}
           onAddBar={handleAddBar}
           beatsPerBar={beatsPerBar}
+          sections={songPlan?.sections ?? null}
+          markMode={markMode}
+          onMarkBar={handleMarkBar}
         />
       </div>
 

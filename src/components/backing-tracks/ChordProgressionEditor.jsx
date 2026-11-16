@@ -98,17 +98,19 @@ function buildBars(chords, beatsPerBar = 4) {
 }
 
 /** Single chord bar — long-press → edit with full bar context. */
-function ChordBar({ barIdx, chord, chordIndex, isActive, onEdit }) {
+function ChordBar({ barIdx, chord, chordIndex, isActive, onEdit, mark }) {
   const { t } = useTranslation()
   const { isPressing, handlers } = useLongPress(() =>
     onEdit({ barIdx, firstChordIndex: chordIndex, barChords: [chord] })
   )
   return (
     <button
-      className={`chord-bar-btn${isActive ? ' playing' : ''}${isPressing ? ' long-pressing' : ''}`}
-      title={t('backing.longPressBar', { number: barIdx + 1 })}
-      {...handlers}
+      className={`chord-bar-btn${isActive ? ' playing' : ''}${isPressing ? ' long-pressing' : ''}${mark?.className ?? ''}`}
+      title={mark?.markMode ? t('backing.structure.markBar', { number: barIdx + 1 }) : t('backing.longPressBar', { number: barIdx + 1 })}
+      data-tone={mark?.tone}
+      {...(mark?.markMode ? { onClick: mark.onMark } : handlers)}
     >
+      {mark?.tag && <span className="sec-tag">{mark.tag}</span>}
       <span className="bar-number">{barIdx + 1}</span>
       <span className="chord-name">{prettifyChord(chordDisplayName(chord))}</span>
     </button>
@@ -116,16 +118,18 @@ function ChordBar({ barIdx, chord, chordIndex, isActive, onEdit }) {
 }
 
 /** Split-bar — long-press anywhere on the bar opens editor for the whole bar. */
-function ChordSplitBar({ barIdx, barSlots, isActive, onEdit }) {
+function ChordSplitBar({ barIdx, barSlots, isActive, onEdit, mark }) {
   const firstChordIndex = barSlots[0].chordIndex
   const { isPressing, handlers } = useLongPress(() =>
     onEdit({ barIdx, firstChordIndex, barChords: barSlots.map(s => s.chord) })
   )
   return (
     <div
-      className={`chord-bar-split${isActive ? ' playing' : ''}${isPressing ? ' long-pressing' : ''}`}
-      {...handlers}
+      className={`chord-bar-split${isActive ? ' playing' : ''}${isPressing ? ' long-pressing' : ''}${mark?.className ?? ''}`}
+      data-tone={mark?.tone}
+      {...(mark?.markMode ? { onClick: mark.onMark } : handlers)}
     >
+      {mark?.tag && <span className="sec-tag">{mark.tag}</span>}
       <span className="bar-number bar-number--split">{barIdx + 1}</span>
       <div className="split-chords">
         {barSlots.map(({ chord, chordIndex }) => (
@@ -145,9 +149,34 @@ export function ChordProgressionEditor({
   onChordClick,
   onAddBar,
   beatsPerBar = 4,
+  sections = null,      // generative styles: [{ id, type, label, startBar, bars }] covering every bar
+  markMode = false,     // tapping a bar starts / removes a section there instead of editing the chord
+  onMarkBar,
 }) {
   const { t } = useTranslation()
   const bars = useMemo(() => buildBars(chords, beatsPerBar), [chords, beatsPerBar])
+
+  // Per-bar section marking: colour of the section, and a tag on its first bar.
+  const marks = useMemo(() => {
+    if (!sections?.length) return null
+    const out = []
+    for (const sec of sections) {
+      for (let b = sec.startBar; b < sec.startBar + sec.bars; b++) {
+        const first = b === sec.startBar
+        out[b] = {
+          tone: sec.type,
+          tag: first ? t(`backing.structure.types.${sec.type}`, { defaultValue: sec.label ?? sec.type }) : null,
+          className: ` in-section${first ? ' section-start' : ''}${markMode ? ' marking' : ''}`,
+        }
+      }
+    }
+    return out
+  }, [sections, markMode, t])
+  const markFor = barIdx => {
+    const m = marks?.[barIdx]
+    if (!m) return undefined
+    return { ...m, markMode, onMark: () => onMarkBar?.(barIdx) }
+  }
 
   return (
     <div className="chord-progression-editor">
@@ -165,6 +194,7 @@ export function ChordProgressionEditor({
               chordIndex={chordIndex}
               isActive={isActive}
               onEdit={onChordClick}
+              mark={markFor(barIdx)}
             />
           )
         }
@@ -175,12 +205,13 @@ export function ChordProgressionEditor({
             barSlots={barSlots}
             isActive={isActive}
             onEdit={onChordClick}
+            mark={markFor(barIdx)}
           />
         )
       })}
 
       {/* Add-bar slot (dashed) — appends a new bar */}
-      {onAddBar && (
+      {onAddBar && !markMode && (
         <button
           className="chord-bar-add"
           onClick={onAddBar}
