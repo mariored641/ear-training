@@ -19,15 +19,16 @@
  *     "form": ["v1", "c1", "v1",          // optional — default: the sections in order.
  *              { "id": "c1", "transform": "halftime" }],   // an entry may override section fields for that occurrence
  *     "passes": 0,                        // times through the form; 0 = loop until stopped
- *     "ending": "auto"                    // auto | hit | rit | none
- *   }
+ *     "ending": "auto",                   // auto | hit | rit | tag | none
+ *     "intro": "auto"                     // optional: auto | none | bars | { bars, from, only, stagger, energy }
+ *   }                                     //   — a played intro before the form when no section is an intro
  *
  * Sections sit on the progression's bars; `form` lets a short chart become a
  * long song. Intro sections play on the first pass only, outro sections on the
  * last one (or when the player asks to stop).
  */
 
-import { parseChord, estimateKey } from './theory.js'
+import { parseChord, estimateKey, pcName } from './theory.js'
 
 export const SECTION_TYPES = [
   'intro', 'verse', 'prechorus', 'chorus', 'bridge', 'solo', 'breakdown', 'interlude', 'outro', 'A', 'B', 'C',
@@ -172,6 +173,7 @@ export function normalizePlan(plan, bars, style) {
     form,
     passes: Number.isFinite(plan?.passes) ? Math.max(0, plan.passes) : 0,
     ending: plan?.ending ?? 'auto',
+    intro: plan?.intro ?? null,
     customForm: Array.isArray(plan?.form) && plan.form.length > 0,
   }
 }
@@ -183,14 +185,34 @@ export function passOffset(pass, totalPasses) {
   return [-0.08, 0, 0.07, 0.12][pass % 4]
 }
 
-/** The chord a song should end on: the tonic if the progression contains it. */
+/** The key of the chart: { tonic (pitch class), mode }. */
+export function chartKey(bars) {
+  return estimateKey(bars.flatMap(b => b.chords.map(c => c.chord)))
+}
+
+/**
+ * The chord a song should end on: the tonic. The chart's own tonic chord when
+ * it has one (so a blues ends on its I7, a jazz tune on its Imaj7 / Im6),
+ * otherwise a plain tonic triad — never just "the first chord".
+ */
 export function endingChord(bars) {
-  const all = bars.flatMap(b => b.chords.map(c => c.chord))
-  const key = estimateKey(all)
+  const key = chartKey(bars)
   const want = key.mode === 'minor' ? 'min' : 'maj'
-  const hit = bars.flatMap(b => b.chords).find(c => c.chord.root === key.tonic &&
-    (want === 'min' ? c.chord.quality === 'min' : (c.chord.quality === 'maj' || c.chord.quality === 'dom')))
-  return (hit ?? bars[0].chords[0]).chord
+  const all = bars.flatMap(b => b.chords).filter(c => c.chord.root === key.tonic && c.chord.bass === key.tonic)
+  const hit = all.find(c => c.chord.quality === want) ?? (want === 'maj' ? all.find(c => c.chord.quality === 'dom') : null)
+  return hit ? hit.chord : parseChord(pcName(key.tonic) + (want === 'min' ? 'm' : ''))
+}
+
+/**
+ * One bar of ii–V into the tonic (jazz tag / turnaround ending).
+ * Minor keys get iiø – V7b9.
+ */
+export function turnaroundBar(bars, bpb) {
+  const key = chartKey(bars)
+  const minor = key.mode === 'minor'
+  const ii = parseChord(pcName(key.tonic + 2) + (minor ? 'm7b5' : 'm7'))
+  const V = parseChord(pcName(key.tonic + 7) + (minor ? '7b9' : '7'))
+  return { chords: [{ symbol: ii.symbol, chord: ii, start: 0 }, { symbol: V.symbol, chord: V, start: Math.ceil(bpb / 2) }] }
 }
 
 /** 16-step hit pattern → beat positions. */

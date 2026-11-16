@@ -76,7 +76,7 @@
       "time": "ride"
     },
     "bridge": {
-      "energy": 0.55
+      "energy": 0.4
     },
     "solo": {
       "energy": 0.74,
@@ -103,9 +103,8 @@
       "energy": 0.58
     }
   },
-  "ending": {
-    "type": "rit"
-  },
+  "intro": { "auto": false, "bars": 4, "from": "first", "only": ["keys"], "energy": 0.3 },
+  "ending": { "type": "rit" },
   "drums": {
     "human": {
       "timingMs": 3,

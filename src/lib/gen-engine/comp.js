@@ -286,7 +286,7 @@ export function compHits(ctx, part, positions, dur = 0.3) {
   const h = humanize(ctx, { ...cfg, pushMs: 0 }, part)
   const notes = []
   for (const p of positions) {
-    const chord = ctx.chordAt(Math.abs(p - Math.round(p)) > 0.05 ? p + 0.45 : p + 0.001)
+    const chord = ctx.chordAt(Math.abs(p - Math.round(p)) > 0.05 ? p + 0.51 : p + 0.001)
     let pitches
     if (part === 'guitar') {
       st.cacheKey = null

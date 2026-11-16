@@ -1,5 +1,5 @@
 {
-  "title": "Autumn Leaves — three choruses: two-feel head, stop-time / double-time, breakdown → pedal build → shout chorus",
+  "title": "Autumn Leaves — intro from the last four bars, three choruses: two-feel head, stop-time / double-time, breakdown → pedal build → shout chorus",
   "style": "gen_jazz_swing",
   "tempo": 150,
   "passes": 1,
@@ -105,6 +105,7 @@
       }
     ],
     "passes": 1,
-    "ending": "hit"
+    "intro": "auto",
+    "ending": "tag"
   }
 }

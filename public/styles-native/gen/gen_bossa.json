@@ -102,9 +102,8 @@
       "energy": 0.46
     }
   },
-  "ending": {
-    "type": "rit"
-  },
+  "intro": { "auto": false, "bars": 4, "from": "first", "only": ["guitar", "bass"], "energy": 0.38 },
+  "ending": { "type": "rit" },
   "drums": {
     "human": {
       "timingMs": 3,

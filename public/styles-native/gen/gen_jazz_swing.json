@@ -40,7 +40,7 @@
     ],
     "phraseLen": 4,
     "fillChance": 0.3,
-    "crashMinE": 0.78,
+    "crashMinE": 0.78, "autoPush": 0.3,
     "breakdown": "bass+drums",
     "buildRoll": false,
     "explodeTime": "ride",
@@ -92,9 +92,8 @@
       "energy": 0.55
     }
   },
-  "ending": {
-    "type": "hit"
-  },
+  "intro": { "auto": false, "bars": 4, "from": "last", "energy": 0.44 },
+  "ending": { "type": "tag" },
   "drums": {
     "human": {
       "timingMs": 4,

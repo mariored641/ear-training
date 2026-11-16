@@ -22,7 +22,7 @@
     "transforms": ["halftime", "doubletime", "stoptime", "breakdown", "build", "explode", "pedal", "hits"],
     "phraseLen": 4,
     "fillChance": 0.3,
-    "crashMinE": 0.62,
+    "crashMinE": 0.62, "autoPush": 0.45, "halftimeComp": -0.45,
     "breakdown": "bass+drums",
     "buildRoll": true,
     "explodeTime": "hatOpen",
@@ -34,7 +34,7 @@
     "verse":     { "energy": 0.52 },
     "prechorus": { "energy": 0.62 },
     "chorus":    { "energy": 0.8 },
-    "bridge":    { "energy": 0.58, "time": "ride" },
+    "bridge":    { "energy": 0.46, "time": "ride" },
     "solo":      { "energy": 0.74 },
     "breakdown": { "energy": 0.4, "transform": "breakdown" },
     "interlude": { "energy": 0.45 },
@@ -43,7 +43,8 @@
     "B":         { "energy": 0.72 },
     "C":         { "energy": 0.6, "time": "ride" }
   },
-  "ending": { "type": "hit" },
+  "intro": { "auto": false, "bars": 4, "from": "vamp", "only": ["drums", "bass", "guitar"], "stagger": true, "energy": 0.5 },
+  "ending": { "type": "hit", "hold": 3 },
   "drums": {
     "human": { "timingMs": 2, "vel": 5 },
     "variation": 0.05,

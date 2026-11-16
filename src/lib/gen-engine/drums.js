@@ -304,8 +304,10 @@ export function drumBuild(ctx, i, n) {
       const gg = (i * bpb + b + k / div) / (n * bpb)
       const v = lerp(46, 120, Math.pow(gg, 0.85)) * (k === 0 ? 1.06 : 0.94)
       hit(notes, 'snare', b + k / div, v + rng.gauss() * 3, { role: 'build' })
+      // the last beat of the build gets the floor tom under the roll
+      if (i === n - 1 && b === bpb - 1 && n * bpb >= 4) hit(notes, 'tomF', b + k / div, v * 0.9, { role: 'build' })
     }
-    hit(notes, 'kick', b, lerp(82, 114, g), { role: 'build' })
+    hit(notes, 'kick', b, lerp(78, 116, g), { role: 'build' })
   }
   return notes
 }
@@ -338,13 +340,44 @@ export function drumCountIn(bpb) {
   return notes
 }
 
-/** Final hit of the song: crash + kick (+ floor tom for weight). */
-export function drumEnding(ctx) {
+/** A roll on one kit piece from beat `from` to `to`, `div` strokes per beat, velocity v0 → v1. */
+export function drumRoll(ctx, inst, from, to, div, v0, v1, role = 'ending') {
   const notes = []
-  const E = Math.max(ctx.energy, 0.6)
-  hit(notes, 'crash', 0, 112 * lerp(0.85, 1.05, E), { role: 'ending' })
-  hit(notes, 'crash2', 0.02, 96 * lerp(0.85, 1.05, E), { role: 'ending' })
-  hit(notes, 'kick', 0, 112, { role: 'ending' })
-  if (ctx.style.drums.fills?.feel !== 'latin') hit(notes, 'tomFL', 0, 100, { role: 'ending' })
+  const n = Math.max(1, Math.round((to - from) * div))
+  const rng = rngFor(ctx.seed, 'roll', ctx.t, inst)
+  for (let i = 0; i < n; i++) hit(notes, inst, from + i / div, lerp(v0, v1, i / Math.max(1, n - 1)) + rng.gauss() * 2, { role })
+  return notes
+}
+
+/**
+ * Final bar of the song.
+ *   hit  — band hit: crash + kick (+ floor tom for weight), scaled by the energy the song ends at
+ *   soft — after a ritardando: a cymbal swell that dies away under the held chord
+ *   roll — jazz: hit, then a cymbal roll that swells through the fermata
+ */
+export function drumEnding(ctx, kind = 'hit') {
+  const notes = []
+  const d = ctx.style.drums
+  const E = ctx.energy
+  const latin = d.fills?.feel === 'latin'
+  const lvl = (d.crashLevel ?? 1) < 1 ? lerp(d.crashLevel, 1, 0.5) : 1
+  if (kind === 'soft') {
+    const v = lerp(50, 88, E) * lvl
+    hit(notes, 'crash', 0, v, { role: 'ending' })
+    hit(notes, 'kick', 0, lerp(58, 96, E), { role: 'ending' })
+    notes.push(...drumRoll(ctx, 'ride', 0.5, ctx.bpb, 2, v * 0.6, v * 0.28))
+    return notes
+  }
+  const e = lerp(0.74, 1.04, clamp((E - 0.3) / 0.6, 0, 1))
+  hit(notes, 'crash', 0, 110 * e * lvl, { role: 'ending' })
+  hit(notes, 'crash2', 0.02, 94 * e * lvl, { role: 'ending' })
+  hit(notes, 'kick', 0, 112 * e, { role: 'ending' })
+  if (kind === 'roll') {
+    const triplet = ctx.feel.swing8 !== 0.5
+    const half = ctx.bpb / 2
+    notes.push(...drumRoll(ctx, 'ride', triplet ? 1 / 3 : 0.25, half, triplet ? 3 : 4, 44 * e, 66 * e))
+    notes.push(...drumRoll(ctx, 'ride', half, ctx.bpb, triplet ? 3 : 4, 66 * e, 84 * e))
+    hit(notes, 'tomF', 0, 84 * e, { role: 'ending' })
+  } else if (!latin) hit(notes, 'tomFL', 0, 100 * e, { role: 'ending' })
   return notes
 }

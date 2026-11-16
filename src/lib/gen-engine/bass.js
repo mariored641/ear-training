@@ -520,7 +520,11 @@ function genPedal(ctx, cfg, st) {
     const half = ctx.bpb / 2
     notes.push({ pitch, position: 0, duration: half - 0.1, level: 1.02, role: 'pedal' })
     notes.push({ pitch, position: half, duration: half - 0.15, level: 0.95, role: 'pedal' })
-    if (rng.chance(0.3 + 0.4 * E)) notes.push({ pitch: pitch + 12, position: ctx.bpb - 1 + ctx.feel.swing8, duration: 0.3, level: 0.8, role: 'pedal' })
+    if (rng.chance(0.3 + 0.4 * E)) {
+      const at = ctx.bpb - 1 + ctx.feel.swing8
+      notes[1].duration = Math.min(notes[1].duration, at - half - 0.06)
+      notes.push({ pitch: pitch + 12, position: at, duration: 0.3, level: 0.8, role: 'pedal' })
+    }
   } else {
     const div = E > 0.55 ? 2 : 1
     for (let b = 0; b < ctx.bpb * div; b++) {
@@ -531,13 +535,77 @@ function genPedal(ctx, cfg, st) {
   return notes
 }
 
+/**
+ * Half-time feel, written natively in real time: the bass lays back on long
+ * notes. Root on every chord change, held; on a chord that lasts the bar a
+ * quiet answer (fifth / octave) late in the bar, and a step or chromatic
+ * approach on the last eighth when the harmony moves at the bar line.
+ * Walking / two-feel styles play half notes (two-feel).
+ */
+export function bassHalfTime(ctx) {
+  const cfg = pickTier(ctx.style.bass, Math.min(ctx.secEnergy, 0.45))
+  const st = ctx.state.bass
+  if (ctx.flags.pedal != null) return finish(ctx, cfg, genPedal(ctx, cfg, st))
+  if (cfg.gen === 'walking' || cfg.gen === 'twofeel') return finish(ctx, cfg, genTwoFeel(ctx, cfg, st))
+  const [lo, hi] = cfg.range ?? [28, 52]
+  const bpb = ctx.bpb, E = ctx.energy
+  const rng = rngFor(ctx.seed, 'bassH', ctx.t)
+  const gate = Math.max(cfg.gate ?? 0.9, 0.94)
+  const second = ctx.flags.htBar === 1
+  const notes = []
+  ctx.segs.forEach((seg, k) => {
+    const chord = seg.chord
+    const h = home(chord.bass, lo)
+    const len = seg.end - seg.start
+    const fifth = () => { let p = h + chord.i5; if (p > hi) p -= 12; return p }
+    const octave = () => (h + 12 <= hi ? h + 12 : fifth())
+    const continues = k === 0 && !ctx.newChordAtStart
+    if (k === 0 && st.tied != null && mod12(st.tied) === mod12(h)) {
+      // tied over the bar line: only the answer note is played
+      if (len >= bpb - 0.01 && bpb >= 4) notes.push({ pitch: fifth(), position: bpb / 2, duration: (bpb / 2) * gate, level: 0.9, role: 'two' })
+      return
+    }
+    if (len < bpb - 0.01 || bpb < 4) {
+      notes.push({ pitch: h, position: seg.start, duration: len * gate, level: k === 0 ? 1.04 : 0.98, role: 'root' })
+      return
+    }
+    const half = bpb / 2
+    if (second && continues) {
+      // answer bar on the same chord: softer root, then fifth or octave on the backbeat
+      notes.push({ pitch: h, position: 0, duration: half * gate, level: 0.94, role: 'root' })
+      notes.push({ pitch: rng.chance(0.65) ? fifth() : octave(), position: half, duration: half * gate, level: 0.92, role: 'two' })
+    } else if (E >= 0.5 && rng.chance(0.35 + 0.45 * E)) {
+      // dotted-half root, quarter-note answer on the last beat
+      notes.push({ pitch: h, position: 0, duration: (bpb - 1) * gate, level: 1.05, role: 'root' })
+      notes.push({ pitch: rng.chance(0.6) ? fifth() : octave(), position: bpb - 1, duration: 0.9, level: 0.88, role: 'two' })
+    } else {
+      notes.push({ pitch: h, position: 0, duration: bpb * gate, level: 1.05, role: 'root' })
+    }
+  })
+  // approach the next bar when the harmony moves
+  const lastChord = ctx.chordAt(bpb - 0.01)
+  const nextChord = ctx.chordAt(bpb)
+  if (!sameChord(lastChord, nextChord) && rng.chance((ctx.phrase.isEnd ? 0.75 : 0.3) + 0.25 * E)) {
+    const t = home(nextChord.bass, lo)
+    const opts = approachOptions(t, lastChord, -1, lo, hi, cfg.approachMode).filter(o => Math.abs(o.pitch - t) <= 2)
+    if (opts.length) {
+      const at = bpb - 1 + ctx.feel.swing8
+      for (const n of notes) if (n.position < at && n.position + n.duration > at - 0.03) n.duration = Math.max(0.1, at - n.position - 0.03)
+      notes.push({ pitch: rng.weighted(opts).pitch, position: at, duration: (bpb - at) * 0.9, level: 0.9, role: 'approach' })
+    }
+  }
+  st.last = notes.length ? notes[notes.length - 1].pitch : st.last
+  st.target = null; st.tied = null; st.tiedNext = null
+  return finish(ctx, cfg, notes)
+}
+
 /** Short roots on ensemble hits (stop-time, stabs). */
 export function bassHits(ctx, positions, dur = 0.3) {
   const cfg = pickTier(ctx.style.bass, ctx.secEnergy)
   const [lo] = cfg.range ?? [28, 55]
   const notes = positions.map(p => {
     // an off-beat hit just before a change belongs to the new chord
-    const chord = ctx.chordAt(Math.abs(p - Math.round(p)) > 0.05 ? p + 0.45 : p + 0.001)
+    const chord = ctx.chordAt(Math.abs(p - Math.round(p)) > 0.05 ? p + 0.51 : p + 0.001)
     return { pitch: home(chord.bass, lo), position: p, duration: dur, level: 1.08, role: 'hit' }
   })
   ctx.state.bass.target = null; ctx.state.bass.tied = null
@@ -559,11 +627,12 @@ export function bassPump(ctx, progress) {
   return finish(ctx, cfg, notes)
 }
 
-export function bassEnding(ctx, holdBeats) {
+export function bassEnding(ctx, holdBeats, level = 1.06) {
   const cfg = pickTier(ctx.style.bass, ctx.secEnergy)
   const [lo] = cfg.range ?? [28, 55]
   const chord = ctx.segs[0].chord
-  return finish(ctx, cfg, [{ pitch: home(chord.root, lo), position: 0, duration: holdBeats, level: 1.06, role: 'ending' }])
+  ctx.state.bass.target = null; ctx.state.bass.tied = null
+  return finish(ctx, cfg, [{ pitch: home(chord.root, lo), position: 0, duration: holdBeats, level, role: 'ending' }])
 }
 
 export const __test = { approachOptions, transCost, isChordTone }

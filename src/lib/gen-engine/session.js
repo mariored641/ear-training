@@ -19,13 +19,13 @@
 import { rngFor, clamp, lerp } from './rng.js'
 import { sameChord } from './theory.js'
 import {
-  barsFromProgression, normalizePlan, passOffset, endingChord, TYPE_ENERGY,
+  barsFromProgression, normalizePlan, passOffset, endingChord, turnaroundBar, TYPE_ENERGY,
 } from './arranger.js'
 import {
   drumGroove, drumFill, drumCrash, drumBuild, drumHits, drumKeepTime, drumCountIn, drumEnding,
   stepBeat,
 } from './drums.js'
-import { genBass, bassHits, bassPump, bassEnding } from './bass.js'
+import { genBass, bassHits, bassPump, bassEnding, bassHalfTime } from './bass.js'
 import { genKeys, genGuitar, genPad, compHits, compEnding } from './comp.js'
 
 export const PARTS = ['drums', 'bass', 'keys', 'guitar', 'pad']
@@ -65,6 +65,29 @@ function mergeSegs(segs) {
   return out
 }
 
+/** Played intro per style family, when the plan asks for one and has no intro section. */
+const FAMILY_INTRO = {
+  jazz: { bars: 4, from: 'last' },                                   // the last four bars set up the top
+  latin: { bars: 4, from: 'first', only: ['guitar', 'bass'] },       // the guitar states the groove alone
+  blues: { bars: 4, from: 'vamp', only: ['drums', 'bass', 'guitar'], stagger: true },
+  rock: { bars: 4, from: 'first', only: ['keys', 'guitar'] },
+  country: { bars: 4, from: 'last' },
+}
+
+/**
+ * Half-time drums are generated at half tempo on a straight grid and stretched
+ * ×2; this puts each stretched hit back on the real feel's eighth-note grid
+ * (so a stretched 16th lands on the real swung "and", never between the grid).
+ */
+export function regridHalfTime(p, swing8) {
+  const beat = Math.floor(p + 1e-6)
+  const f = p - beat
+  let ideal = 0
+  for (const x of [0, 1 / 3, 0.5, 2 / 3, 1]) if (Math.abs(f - x) < Math.abs(f - ideal)) ideal = x
+  const mapped = ideal === 0 ? 0 : ideal === 1 ? 1 : swing8
+  return beat + mapped + (f - ideal)
+}
+
 const defaultPhrase = bars => (bars % 4 === 0 ? 4 : bars % 3 === 0 && bars > 3 ? 3 : bars <= 4 ? bars : 4)
 
 function parseBreakdown(spec) {
@@ -101,6 +124,22 @@ export class GenSession {
       const base = this.plan.sections[si]
       return over ? { ...base, ...over, options: { ...base.options, ...(over.options ?? {}) }, id: base.id, startBar: base.startBar, bars: base.bars } : base
     })
+    // a played intro in front of the form (plan.intro / style.intro.auto)
+    this._fpOffset = 0
+    const intro = this._autoIntro()
+    if (intro) { this._formSecs.unshift(intro); this._occ.unshift(0); this._fpOffset = 1 }
+    // the peak of the song: the last occurrence of its biggest section
+    const baseE = sec => (sec.transform === 'explode' ? 1 : (sec.energy ?? this.style.sections?.[sec.type]?.energy ?? TYPE_ENERGY[sec.type] ?? 0.55))
+    this._peakFp = -1
+    let peakE = -1
+    const body = []
+    this._formSecs.forEach((sec, fp) => {
+      if (sec.type === 'intro' || sec.type === 'outro') return
+      body.push(sec)
+      if (['breakdown', 'stoptime', 'hits', 'pedal'].includes(sec.transform)) return
+      if (baseE(sec) >= peakE - 1e-9) { peakE = baseE(sec); this._peakFp = fp }
+    })
+    if (body.length < 2 || body.every(sec => baseE(sec) >= peakE - 1e-9)) this._peakFp = -1
     this.reset()
   }
 
@@ -109,6 +148,8 @@ export class GenSession {
     this._instCache = new Map()
     this.endRequested = false
     this.t = 0
+    this._endIdx = 0
+    this._endPlan = null
     this.phase = 'body'
     this.cursor = this._firstCursor(0)
   }
@@ -126,6 +167,33 @@ export class GenSession {
 
   /** Finish the current pass, then play the ending. */
   requestEnd() { this.endRequested = true }
+
+  /** Synthetic intro section, or null. */
+  _autoIntro() {
+    const want = this.plan.intro
+    const cfgStyle = this.style.intro ?? {}
+    if (want === 'none' || want === false) return null
+    if (want == null && cfgStyle.auto !== true) return null
+    if (this._formSecs.some(sec => sec.type === 'intro')) return null
+    const N = this.bars.length
+    const cfg = {
+      ...(FAMILY_INTRO[this.style.category] ?? { bars: 4, from: 'first' }),
+      ...cfgStyle,
+      ...(typeof want === 'object' ? want : {}),
+    }
+    if (typeof want === 'number') cfg.bars = want
+    const bars = clamp(Math.round(cfg.bars ?? 4), 1, Math.max(1, N))
+    const from = cfg.from === 'last' ? 'last' : cfg.from === 'vamp' ? 'vamp' : 'first'
+    const srcBars = []
+    for (let i = 0; i < bars; i++) srcBars.push(from === 'last' ? N - bars + i : from === 'vamp' ? 0 : i)
+    let only = Array.isArray(cfg.only) ? cfg.only.filter(p => !!this.style[p]) : null
+    if (only && !only.length) only = null
+    return {
+      id: 'auto-intro', type: 'intro', label: 'Intro', startBar: srcBars[0], bars, srcBars,
+      transform: 'none', options: {}, auto: true, synthetic: true,
+      energy: cfg.energy, only, stagger: !!cfg.stagger && !!only,
+    }
+  }
 
   get barsPerPass() {
     return this._formSecs.reduce((n, sec) => n + sec.bars, 0)
@@ -145,14 +213,14 @@ export class GenSession {
   }
 
   _firstCursor(pass) {
-    for (let fp = 0; fp < this.plan.form.length; fp++) if (this._included(fp, pass)) return { pass, fp, barIn: 0 }
+    for (let fp = 0; fp < this._formSecs.length; fp++) if (this._included(fp, pass)) return { pass, fp, barIn: 0 }
     return { pass, fp: 0, barIn: 0 }
   }
 
   _advance(cur) {
     const sec = this._formSecs[cur.fp]
     if (cur.barIn + 1 < sec.bars) return { ...cur, barIn: cur.barIn + 1 }
-    for (let fp = cur.fp + 1; fp < this.plan.form.length; fp++) {
+    for (let fp = cur.fp + 1; fp < this._formSecs.length; fp++) {
       if (this._included(fp, cur.pass)) return { pass: cur.pass, fp, barIn: 0 }
     }
     if (this._isFinal(cur.pass)) return null
@@ -161,11 +229,34 @@ export class GenSession {
 
   _barOf(cur) {
     const sec = this._formSecs[cur.fp]
-    return this.bars[sec.startBar + cur.barIn]
+    return this.bars[sec.srcBars ? sec.srcBars[cur.barIn] : sec.startBar + cur.barIn]
   }
 
   _endBar() {
     return { chords: [{ chord: this.endChord, start: 0 }] }
+  }
+
+  /**
+   * The bars of the ending, in order: [{ kind, bar }].
+   *   hit  → the final band hit                      (pop, funk, bossa)
+   *   rit  → the last bar slows down, soft fermata   (ballads)
+   *   tag  → a ii–V turnaround bar, then the final chord with a cymbal roll (jazz);
+   *          the turnaround is skipped when the chart already ends on its dominant
+   */
+  _ending() {
+    if (this._endPlan) return this._endPlan
+    const type = this._endingType()
+    const out = []
+    if (type === 'tag') {
+      const lastBar = this.bars[this.bars.length - 1]
+      const lastChord = lastBar.chords[lastBar.chords.length - 1].chord
+      const turn = turnaroundBar(this.bars, this.bpb)
+      if (lastChord.root !== turn.chords[1].chord.root) out.push({ kind: 'turn', bar: turn })
+      out.push({ kind: 'roll', bar: this._endBar() })
+    } else if (type === 'rit') out.push({ kind: 'soft', bar: this._endBar() })
+    else if (type !== 'none') out.push({ kind: 'hit', bar: this._endBar() })
+    this._endPlan = out
+    return out
   }
 
   /** Resolved section instance (a section on a specific pass). */
@@ -183,6 +274,10 @@ export class GenSession {
     let energy = sec.energy ?? conf.energy ?? TYPE_ENERGY[sec.type] ?? 0.55
     energy += passOffset(cur.pass, this.totalPasses) * (explicit ? 0.5 : 1)
     if (!explicit) energy += Math.min(0.12, this._occ[cur.fp] * 0.05)
+    // the last time the biggest section comes round is the peak of the song
+    const peak = cur.fp === this._peakFp && this._isFinal(cur.pass) && transform !== 'breakdown'
+    if (peak && !explicit) energy += 0.08
+    if (sec.synthetic && sec.energy == null) energy = conf.energy ?? TYPE_ENERGY.intro
     if (transform === 'explode') energy = Math.max(energy, 0.92)
     if (transform === 'breakdown') energy = Math.min(energy, conf.breakdownEnergy ?? 0.4)
     energy = clamp(energy, 0.05, 1)
@@ -190,12 +285,12 @@ export class GenSession {
     let time = opt.time ?? conf.time ?? null
     if (transform === 'explode') time = opt.time ?? style.arrange?.explodeTime ?? time
     inst = {
-      key, sec, conf, energy, transform, opt,
+      key, sec, conf, energy, transform, opt, peak,
       type: sec.type, bars: sec.bars, pass: cur.pass, fp: cur.fp,
       phraseLen: sec.phraseLen ?? conf.phraseLen ?? style.arrange?.phraseLen ?? defaultPhrase(sec.bars),
       time, groove: opt.groove ?? conf.groove ?? null,
-      tacet: new Set([...(conf.tacet ?? []), ...(opt.tacet ?? [])]),
-      only: transform === 'breakdown'
+      tacet: new Set(sec.only ? [] : [...(conf.tacet ?? []), ...(opt.tacet ?? [])]),
+      only: sec.only ? new Set(sec.only) : transform === 'breakdown'
         ? parseBreakdown(opt.breakdown ?? conf.breakdown ?? style.arrange?.breakdown ?? 'bass+drums')
         : null,
     }
@@ -213,6 +308,7 @@ export class GenSession {
       else if (on && part !== 'drums' && part !== 'bass') {
         const lay = inst.conf.layers?.[part]
         if (lay === false) on = false
+        else if (inst.transform === 'explode' && (cfg.maxE ?? 1) >= 0.9) on = true   // everything
         else if (lay !== true) on = inst.energy >= (cfg.minE ?? 0) && inst.energy <= (cfg.maxE ?? 1)
       }
       active[part] = on
@@ -273,7 +369,7 @@ export class GenSession {
       this.phase = 'done'
       return {
         notes: emptyNotes(),
-        meta: { phase: 'ending', t: this.t++, last: true, tempoScale: new Array(this.bpb).fill(this._ritFloor ?? 1), section: this._endingSection ?? { id: 'ending', type: 'ending', label: 'Ending', index: -1, barIn: 1, bars: 2, transform: 'none', energy: 0.5 }, srcBar: 0, pass: this._lastPass ?? 0, energy: 0, fill: 0, flags: {} },
+        meta: { phase: 'ending', t: this.t++, last: true, tempoScale: new Array(this.bpb).fill(this._ritFloor ?? 1), section: this._endingSection ? { ...this._endingSection, barIn: this._endingSection.bars - 1 } : { id: 'ending', type: 'ending', label: 'Ending', index: -1, barIn: 1, bars: 2, transform: 'none', energy: 0.5 }, srcBar: 0, pass: this._lastPass ?? 0, energy: 0, fill: 0, flags: {} },
       }
     }
     const cur = this.cursor
@@ -303,8 +399,10 @@ export class GenSession {
     const barIn = cur.barIn
     const isLast = barIn === inst.bars - 1
     const bar = this._barOf(cur)
-    const nextBar = next ? this._barOf(next) : this._endBar()
-    const next2Bar = next2 ? this._barOf(next2) : (next ? this._endBar() : null)
+    const endBars = this._ending().map(e => e.bar)
+    if (!endBars.length) endBars.push(this._endBar())
+    const nextBar = next ? this._barOf(next) : endBars[0]
+    const next2Bar = next2 ? this._barOf(next2) : (next ? endBars[0] : (endBars[1] ?? null))
     const T = inst.transform, opt = inst.opt
     const rng = rngFor(this.seed, 'arr', this.t)
     const feel = swingFor(style, this.tempo)
@@ -314,7 +412,13 @@ export class GenSession {
     const phrase = { barIn: bi, len, isEnd: bi === len - 1 || isLast, isMid: len >= 4 && bi === len / 2 - 1 && !isLast }
 
     let active = this._active(inst)
+    if (inst.sec.stagger) {
+      // the band enters one by one
+      const order = inst.sec.only
+      order.forEach((part, i) => { if (barIn < Math.floor((i * inst.bars) / order.length)) active = { ...active, [part]: false } })
+    }
     const flags = { pushedIn: st.pushed, halftime: T === 'halftime', doubletime: T === 'doubletime', explode: T === 'explode' }
+    if (flags.halftime) flags.htBar = barIn % 2
     st.pushed = false
     let energy = inst.energy
 
@@ -327,11 +431,14 @@ export class GenSession {
 
     // build: the whole section, or its last N bars
     const buildN = T === 'build' ? inst.bars : Math.min(inst.bars, inst.sec.buildBars ?? inst.conf.buildBars ?? 0)
+    let secEnergy = inst.energy
     if (buildN > 0 && barIn >= inst.bars - buildN) {
       const i = barIn - (inst.bars - buildN)
-      flags.build = { i, n: buildN, progress: i / buildN }
+      flags.build = { i, n: buildN, progress: i / buildN, roll: arr.buildRoll !== false }
       const target = Math.min(1, Math.max(inst.energy + 0.25, nextInst?.energy ?? 0.9))
       energy = lerp(inst.energy, target, (i + 1) / buildN)
+      // density ramps with the velocity: the parts climb through their tiers
+      secEnergy = lerp(inst.energy, energy, 0.85)
       // a build brings the whole band back, even out of a breakdown
       if (inst.only) active = this._active({ ...inst, only: null })
     }
@@ -342,21 +449,32 @@ export class GenSession {
     const fillPref = inst.sec.fill ?? 'auto'
     if (isLast) {
       if (fillPref !== 'auto') fillSize = { none: 0, small: 1, medium: 2, big: 3 }[fillPref] ?? 0
-      else if (!nextInst) fillSize = endingType === 'rit' ? 1 : endingType === 'none' ? 2 : 3
+      else if (!nextInst) fillSize = endingType === 'rit' ? 1 : endingType === 'hit' ? 3 : 2
       else {
+        // the size of the fill says how big the change is
         const dE = nextInst.energy - inst.energy
         fillSize = dE >= 0.15 ? 3 : dE >= -0.05 ? 2 : (rng.chance(0.5) ? 1 : 0)
+        if (nextInst.transform === 'explode' || nextInst.peak) fillSize = 3
+        else if (nextInst.transform !== T && (nextInst.transform === 'halftime' || nextInst.transform === 'doubletime')) fillSize = Math.max(fillSize, 2)
         if (nextInst.transform === 'breakdown' || nextInst.energy < 0.4) fillSize = Math.min(fillSize, 1)
         if (inst.energy < 0.3) fillSize = Math.min(fillSize, 1)
-        if (nextInst.sec === inst.sec && inst.bars <= 4) fillSize = rng.chance(0.45) ? 1 : 0
+        if (nextInst.sec === inst.sec && inst.bars <= 4 && !nextInst.peak) fillSize = rng.chance(0.45) ? 1 : 0
       }
     } else if (phrase.isEnd && fillPref !== 'none') {
       if (rng.chance(arr.fillChance ?? (0.2 + 0.5 * energy))) fillSize = 1
     }
     if ((T === 'stoptime' || T === 'breakdown' || T === 'hits') && !isLast) fillSize = 0
-    if (flags.build) fillSize = 0
+    // a build is its own transition; without a snare roll (jazz, bossa) its last bar is a big fill
+    if (flags.build) fillSize = !flags.build.roll && isLast && fillPref !== 'none' ? 3 : 0
     if (isLast && inst.sec.drop && nextInst) { flags.dropFrom = bpb - 1; fillSize = 0 }
-    if (isLast && inst.sec.push && nextInst) { flags.push = true; fillSize = Math.min(fillSize, 2) }
+    // push: asked for in the plan, or (style.arrange.autoPush) now and then into a bigger section
+    let push = isLast && !!nextInst && inst.sec.push === true
+    if (isLast && nextInst && inst.sec.push == null && !inst.sec.drop && !flags.build && arr.autoPush &&
+        !['stoptime', 'hits', 'breakdown'].includes(T) && !['stoptime', 'hits', 'breakdown'].includes(nextInst.transform) &&
+        nextInst.energy - inst.energy >= 0.1 && nextInst.energy >= 0.6) {
+      push = rngFor(this.seed, 'push', inst.key).chance(arr.autoPush)
+    }
+    if (push) { flags.push = true; fillSize = Math.min(fillSize, 2) }
     if (!active.drums) fillSize = 0
 
     const crashMinE = arr.crashMinE ?? 0.6
@@ -376,7 +494,7 @@ export class GenSession {
     const nextSegs = segsOf(nextBar, bpb, bpb)
     const single = segs.length === 1
     const ctx = this._ctx({
-      t: this.t, segs, nextSegs, energy, secEnergy: inst.energy, feel,
+      t: this.t, segs, nextSegs, energy, secEnergy, feel,
       sec: { key: inst.key, type: inst.type, barIn, bars: inst.bars, isLast },
       phrase, flags, fill: fillSize ? { size: fillSize } : null,
       time: inst.time, grooveName: inst.groove,
@@ -407,9 +525,16 @@ export class GenSession {
       if (T === 'stoptime' && active.drums && (opt.keepTime ?? arr.stopKeepTime ?? true)) {
         notes.RHYTHM.push(...drumKeepTime(ctx))
       }
+      if (T === 'hits' && active.drums && (opt.keepTime ?? arr.hitsKeepTime ?? true)) {
+        // the drummer keeps the hi-hat going, quietly, between the band's hits
+        const quiet = { ...ctx, energy: Math.min(ctx.energy, 0.45) * 0.8, time: null }
+        notes.RHYTHM.push(...drumGroove(quiet, { only: ['time'] }).filter(n => !positions.some(p => Math.abs(n.position - p) < 0.06)))
+      }
+      // no anticipation or tie survives into / out of the hits
+      st.keys.anticipated = null; st.guitar.anticipated = null; st.bass.tied = null
       flags.hitPositions = positions
     } else if (flags.halftime) {
-      notes = this._halfTime(ctx, active, cur, inst, bar, nextBar, next2Bar)
+      notes = this._halfTime(ctx, active, cur, inst)
     } else if (flags.doubletime) {
       notes = this._doubleTime(ctx, active, bar, nextBar)
     } else {
@@ -417,7 +542,7 @@ export class GenSession {
     }
 
     // ── overlays (always in real time) ──
-    if (flags.build && active.drums && arr.buildRoll !== false) {
+    if (flags.build && active.drums && flags.build.roll) {
       notes.RHYTHM = notes.RHYTHM.filter(n => !['kick', 'backbeat', 'ghost'].includes(n.role))
       notes.RHYTHM.push(...drumBuild(ctx, flags.build.i, flags.build.n))
       if (active.bass && style.bass.buildPump) notes.BASS = bassPump(ctx, flags.build.progress)
@@ -433,24 +558,75 @@ export class GenSession {
     }
     if (flags.pushedIn) {
       // the band already landed an eighth early
-      notes.BASS = notes.BASS.filter(n => n.position > 0.3)
+      // (the pushed bass note is still sounding: nothing under it)
+      notes.BASS = notes.BASS.filter(n => n.position > flags.pushedIn + 0.04)
     }
-    if (flags.dropFrom != null) this._cutFrom(notes, flags.dropFrom)
+    if (flags.dropFrom != null) {
+      this._cutFrom(notes, flags.dropFrom)
+      st.keys.anticipated = null; st.guitar.anticipated = null; st.bass.tied = null; st.bass.tiedNext = null
+    }
     if (flags.push) {
       const at = bpb - 1 + feel.swing8
       this._cutFrom(notes, at)
+      st.keys.anticipated = null; st.guitar.anticipated = null; st.bass.tied = null; st.bass.tiedNext = null
       if (active.drums) notes.RHYTHM.push(...drumCrash(ctx, at, style.drums.crashLevel ?? 1))
-      const hold = (bpb - at) + 0.85   // tied over the bar line, released before beat 2
-      if (active.bass) notes.BASS.push(...bassHits(ctx, [at], hold))
+      const over = 0.85                // tied over the bar line, released before beat 2
+      const bassOver = nextInst?.transform === 'halftime' ? bpb - 1.25 : over   // into half-time: the long note of its first bar
+      const hold = (bpb - at) + over
+      if (active.bass) notes.BASS.push(...bassHits(ctx, [at], (bpb - at) + bassOver))
       if (active.keys) notes.CHORD1.push(...compHits(ctx, 'keys', [at], hold))
       if (active.guitar) notes.CHORD2.push(...compHits(ctx, 'guitar', [at], hold))
-      st.pushed = true
+      st.pushed = active.bass ? bassOver : over
     }
 
+    // ── the bar line into a different texture ──
+    // Nothing rings or anticipates across a section boundary into a part's silence
+    // or into ensemble hits (the push itself is the one deliberate exception).
+    if (isLast && nextInst && !flags.push) {
+      const nextActive = this._active(nextInst)
+      const nextHits = nextInst.transform === 'stoptime' || nextInst.transform === 'hits'
+      for (const part of ['bass', 'keys', 'guitar', 'pad']) {
+        if (!active[part] || (nextActive[part] && !nextHits)) continue
+        const acc = PART_ACC[part]
+        notes[acc] = notes[acc].filter(n => !(n.role === 'antic' && n.position > bpb - 1.01))
+        for (const n of notes[acc]) if (n.position + n.duration > bpb - 0.02) n.duration = Math.max(0.05, bpb - 0.02 - n.position)
+        if (part === 'bass') { st.bass.tied = null; st.bass.tiedNext = null } else if (st[part]) st[part].anticipated = null
+      }
+    }
+
+    this._tidy(notes)
+
+    st.lastFill = flags.build && isLast ? 3 : fillSize
+    st.lastChord = segs[segs.length - 1].chord
+    st.lastActive = active
+    st.lastEnergy = energy
+
+    return {
+      notes,
+      meta: {
+        phase: fillSize >= 2 ? 'fill' : 'main',
+        t: this.t, pass: cur.pass,
+        srcBar: inst.sec.srcBars ? inst.sec.srcBars[barIn] : inst.sec.startBar + barIn,
+        section: {
+          id: inst.sec.id, type: inst.type, label: inst.sec.label, index: cur.fp - this._fpOffset,
+          barIn, bars: inst.bars, transform: T, energy: inst.energy, peak: !!inst.peak,
+        },
+        phrase, energy, fill: fillSize, crash, tempoScale,
+        flags: {
+          halftime: flags.halftime, doubletime: flags.doubletime, build: flags.build ?? null,
+          drop: flags.dropFrom ?? null, push: !!flags.push, pedal: flags.pedal ?? null,
+          hitPositions: flags.hitPositions ?? null,
+        },
+        active,
+      },
+    }
+  }
+
+  /** Sort, clamp, and keep one stroke per drum / key at a time (of two simultaneous hits, the louder). */
+  _tidy(notes) {
     for (const acc of Object.keys(notes)) {
       for (const n of notes[acc]) if (n.position < 0) n.position = 0
       notes[acc].sort((a, b) => a.position - b.position)
-      // one stroke per drum / key at a time: of two simultaneous hits keep the louder
       const kept = []
       const lastAt = new Map()
       for (const n of notes[acc]) {
@@ -465,84 +641,71 @@ export class GenSession {
       }
       notes[acc] = kept
     }
-
-    st.lastFill = flags.build && isLast ? 3 : fillSize
-    st.lastChord = segs[segs.length - 1].chord
-    st.lastActive = active
-    st.lastEnergy = energy
-
-    return {
-      notes,
-      meta: {
-        phase: fillSize >= 2 ? 'fill' : 'main',
-        t: this.t, pass: cur.pass,
-        srcBar: inst.sec.startBar + barIn,
-        section: {
-          id: inst.sec.id, type: inst.type, label: inst.sec.label, index: cur.fp,
-          barIn, bars: inst.bars, transform: T, energy: inst.energy,
-        },
-        phrase, energy, fill: fillSize, crash, tempoScale,
-        flags: {
-          halftime: flags.halftime, doubletime: flags.doubletime, build: flags.build ?? null,
-          drop: flags.dropFrom ?? null, push: !!flags.push, pedal: flags.pedal ?? null,
-          hitPositions: flags.hitPositions ?? null,
-        },
-        active,
-      },
-    }
+    return notes
   }
 
   _cutFrom(notes, at) {
     for (const acc of Object.keys(notes)) {
-      notes[acc] = notes[acc].filter(n => n.position < at - 0.03)
-      for (const n of notes[acc]) if (n.position + n.duration > at) n.duration = Math.max(0.05, at - n.position)
+      notes[acc] = notes[acc].filter(n => n.position < at - 0.12)
+      for (const n of notes[acc]) if (n.position + n.duration > at - 0.06) n.duration = Math.max(0.05, at - 0.06 - n.position)
     }
   }
 
-  // ── virtual-tempo frames ──────────────────────────────────────────────────
+  // ── half-time / double-time ───────────────────────────────────────────────
 
   /**
-   * Half-time: two real bars are generated as one bar at half tempo (so the
-   * backbeat lands on beat 3 and everything breathes), then stretched ×2.
-   * Chords still change at their real times. Cymbal/percussion lanes keep
-   * running in real time.
+   * Half-time feel. Only the drummer's kick / snare / ghost lanes are
+   * generated at half tempo (one pattern bar spread over two real bars, so the
+   * backbeat lands on beat 3) and put back on the real eighth-note grid; the
+   * cymbal / percussion lanes keep running in real time. The other parts are
+   * written natively in real time, so chords change — and are anticipated —
+   * exactly where the chart says: the bass lays back on long notes
+   * (bassHalfTime), keys / guitar comp from a calmer tier.
+   *   style.arrange.halftimeTime: 'real' (default) | 'quarter'  — cymbal pulse
+   *   style.arrange.halftimeComp: energy offset for the comping tier (default −0.3)
    */
-  _halfTime(ctx, active, cur, inst, bar, nextBar, next2Bar) {
+  _halfTime(ctx, active, cur, inst) {
     const bpb = this.bpb, st = this.state
-    let out
-    const carried = st.carry.get(this.t)
-    if (carried) {
+    const arr = this.style.arrange ?? {}
+    const out = emptyNotes()
+    if (active.drums) {
+      let mine = st.carry.get(this.t)
       st.carry.delete(this.t)
-      out = carried
-    } else if (cur.barIn + 1 < inst.bars) {
-      const segs = mergeSegs([...segsOf(bar, bpb, 0, 0.5), ...segsOf(nextBar, bpb, bpb / 2, 0.5)])
-      const nextSegs = next2Bar ? segsOf(next2Bar, bpb, bpb, 0.5) : [{ chord: segs[segs.length - 1].chord, start: bpb, end: bpb * 1.5 }]
-      const vLen = Math.max(1, Math.round(ctx.phrase.len / 2))
-      const vBarIn = Math.floor(cur.barIn / 2)
-      const v = this._ctx({
-        t: ctx.t, segs, nextSegs, energy: ctx.energy, secEnergy: ctx.secEnergy, feel: ctx.feel,
-        tempo: this.tempo / 2,
-        sec: { ...ctx.sec, barIn: vBarIn, bars: Math.ceil(inst.bars / 2), isLast: cur.barIn + 2 >= inst.bars },
-        phrase: { barIn: vBarIn % vLen, len: vLen, isEnd: vBarIn % vLen === vLen - 1 || cur.barIn + 2 >= inst.bars, isMid: false },
-        flags: ctx.flags, fill: null, time: ctx.time, grooveName: ctx.grooveName,
-        newChordAtStart: ctx.newChordAtStart, chordSpanBars: ctx.chordSpanBars,
-      })
-      const all = this._layers(v, active, { except: VIRTUAL_DRUM_ROLES })
-      out = emptyNotes()
-      const later = emptyNotes()
-      for (const acc of Object.keys(all)) {
-        for (const n of all[acc]) {
-          const p = n.position * 2
-          const late = p >= bpb - 0.06
-          const nn = { ...n, position: late ? Math.max(0, p - bpb) : p, duration: acc === "RHYTHM" ? n.duration : n.duration * 2 }
-          ;(late ? later : out)[acc].push(nn)
+      if (!mine) {
+        const vLen = Math.max(1, Math.round(ctx.phrase.len / 2))
+        const vBarIn = Math.floor(cur.barIn / 2)
+        const lastPair = cur.barIn + 2 >= inst.bars
+        const v = {
+          ...ctx,
+          tempo: this.tempo / 2,
+          feel: { swing8: 0.5, swing16: 0.5 },
+          sec: { ...ctx.sec, barIn: vBarIn, bars: Math.ceil(inst.bars / 2), isLast: lastPair },
+          phrase: { barIn: vBarIn % vLen, len: vLen, isEnd: vBarIn % vLen === vLen - 1 || lastPair, isMid: false },
+          fill: null,
         }
+        mine = []
+        const later = []
+        for (const n of drumGroove(v, { except: VIRTUAL_DRUM_ROLES })) {
+          const p = regridHalfTime(n.position * 2, ctx.feel.swing8)
+          if (p >= bpb - 0.06) later.push({ ...n, position: Math.max(0, p - bpb) })
+          else mine.push({ ...n, position: p })
+        }
+        if (cur.barIn + 1 < inst.bars) st.carry.set(this.t + 1, later)
       }
-      st.carry.set(this.t + 1, later)
-    } else {
-      out = this._layers(ctx, active, { except: VIRTUAL_DRUM_ROLES })
-    }
-    if (active.drums) out.RHYTHM.push(...drumGroove(ctx, { only: VIRTUAL_DRUM_ROLES }))
+      out.RHYTHM.push(...mine)
+      let time = drumGroove(ctx, { only: VIRTUAL_DRUM_ROLES })
+      if (arr.halftimeTime === 'quarter') time = time.filter(n => n.role !== 'time' || Math.abs(n.position - Math.round(n.position)) < 0.12)
+      out.RHYTHM.push(...time)
+    } else st.carry.delete(this.t)
+
+    if (active.bass) out.BASS = bassHalfTime(ctx)
+    else { st.bass.tied = null; st.bass.target = null }
+    const calm = { ...ctx, secEnergy: clamp(ctx.secEnergy + (arr.halftimeComp ?? -0.3), 0.1, 1) }
+    if (active.keys) out.CHORD1 = genKeys(calm)
+    else st.keys.anticipated = null
+    if (active.guitar) out.CHORD2 = genGuitar(calm)
+    else st.guitar.anticipated = null
+    if (active.pad) out.PAD = genPad(ctx)
     return out
   }
 
@@ -588,33 +751,70 @@ export class GenSession {
   // ── ending ────────────────────────────────────────────────────────────────
 
   _endingBar() {
-    this.phase = 'ring'
     const bpb = this.bpb, st = this.state
-    const segs = [{ chord: this.endChord, start: 0, end: bpb }]
-    const energy = Math.max(0.55, st.lastEnergy ?? 0.6)
-    const ctx = this._ctx({
-      t: this.t, segs, nextSegs: [{ chord: this.endChord, start: bpb, end: bpb * 2 }],
-      energy, secEnergy: energy,
-      sec: { key: 'ending', type: 'ending', barIn: 0, bars: 1, isLast: true },
-      phrase: { barIn: 0, len: 1, isEnd: true, isMid: false },
-      flags: {}, newChordAtStart: true,
-    })
+    const plan = this._ending()
+    const step = plan[this._endIdx] ?? plan[plan.length - 1]
+    const isFinal = this._endIdx >= plan.length - 1
+    const total = plan.length + 1
     const active = st.lastActive ?? { drums: !!this.style.drums, bass: !!this.style.bass, keys: !!this.style.keys, guitar: !!this.style.guitar, pad: false }
-    const hold = bpb + 3
+    const last = st.lastEnergy ?? 0.6
     const notes = emptyNotes()
-    if (this.style.drums) notes.RHYTHM = drumEnding(ctx)
-    if (this.style.bass) notes.BASS = bassEnding(ctx, hold)
-    if (this.style.keys && (active.keys || !active.guitar)) notes.CHORD1 = compEnding(ctx, 'keys', hold)
-    if (this.style.guitar && active.guitar) notes.CHORD2 = compEnding(ctx, 'guitar', hold)
-    if (this.style.pad && active.pad) notes.PAD = genPad(ctx).map(n => ({ ...n, duration: hold }))
-    const scale = this._ritFloor ?? 1
-    this._endingSection = { id: 'ending', type: 'ending', label: 'Ending', index: -1, barIn: 0, bars: 2, transform: 'none', energy }
+    let energy, tempoScale, fill = 0
+
+    if (step.kind === 'turn') {
+      // jazz tag: one more ii–V, broadening into the last chord
+      energy = clamp(last, 0.45, 0.95)
+      const segs = segsOf(step.bar, bpb)
+      const ctx = this._ctx({
+        t: this.t, segs, nextSegs: [{ chord: this.endChord, start: bpb, end: bpb * 2 }],
+        energy, secEnergy: energy,
+        sec: { key: 'ending', type: 'ending', barIn: 0, bars: 1, isLast: true },
+        phrase: { barIn: 0, len: 1, isEnd: true, isMid: false },
+        flags: {}, fill: { size: 2 }, newChordAtStart: true,
+      })
+      Object.assign(notes, this._layers(ctx, active))
+      if (active.drums) {
+        const f = drumFill(ctx, 2)
+        notes.RHYTHM = notes.RHYTHM.filter(n => n.position < f.start - 0.02 || (f.keepTime && n.role === 'time'))
+        notes.RHYTHM.push(...f.notes)
+        fill = 2
+      }
+      // nothing anticipates the fermata: the last chord is placed together
+      for (const acc of ['CHORD1', 'CHORD2']) notes[acc] = notes[acc].filter(n => !(n.role === 'antic' && n.position > bpb - 1.01))
+      for (const acc of Object.keys(notes)) for (const n of notes[acc]) if (acc !== 'RHYTHM' && n.position + n.duration > bpb - 0.03) n.duration = Math.max(0.05, bpb - 0.03 - n.position)
+      st.keys.anticipated = null; st.guitar.anticipated = null; st.bass.tied = null
+      tempoScale = new Array(bpb).fill(1).map((_, b) => lerp(1, 0.84, Math.pow(b / Math.max(1, bpb - 1), 1.5)))
+      this._ritFloor = 0.8
+      this._tidy(notes)
+    } else {
+      const soft = step.kind === 'soft'
+      energy = soft ? clamp(last, 0.25, 0.8) : Math.max(0.55, last)
+      const segs = [{ chord: this.endChord, start: 0, end: bpb }]
+      const ctx = this._ctx({
+        t: this.t, segs, nextSegs: [{ chord: this.endChord, start: bpb, end: bpb * 2 }],
+        energy, secEnergy: energy,
+        sec: { key: 'ending', type: 'ending', barIn: 0, bars: 1, isLast: true },
+        phrase: { barIn: 0, len: 1, isEnd: true, isMid: false },
+        flags: {}, newChordAtStart: true,
+      })
+      const hold = this.style.ending?.hold ?? (bpb + 3)
+      if (this.style.drums) notes.RHYTHM = drumEnding(ctx, step.kind)
+      if (this.style.bass) notes.BASS = bassEnding(ctx, hold, soft ? 0.96 : 1.06)
+      if (this.style.keys && (active.keys || !active.guitar)) notes.CHORD1 = compEnding(ctx, 'keys', hold)
+      if (this.style.guitar && active.guitar) notes.CHORD2 = compEnding(ctx, 'guitar', hold)
+      if (this.style.pad && active.pad) notes.PAD = genPad(ctx).map(n => ({ ...n, duration: hold }))
+      tempoScale = new Array(bpb).fill(this._ritFloor ?? 1)
+    }
+
+    this._endIdx++
+    if (isFinal) this.phase = 'ring'
+    this._endingSection = { id: 'ending', type: 'ending', label: 'Ending', index: -1, barIn: this._endIdx - 1, bars: total, transform: 'none', energy }
     return {
       notes,
       meta: {
         phase: 'ending', t: this.t++, pass: this._lastPass ?? 0, srcBar: 0,
-        section: this._endingSection,
-        energy, fill: 0, tempoScale: new Array(bpb).fill(scale), flags: {}, active,
+        section: this._endingSection, endingKind: step.kind,
+        energy, fill, tempoScale, flags: {}, active,
       },
     }
   }
