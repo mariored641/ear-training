@@ -48,7 +48,7 @@ BackingTrackEngine  (WebAudio clock + SFP)   OfflineEngine (fast clock + event r
 
 ## 3. Style schema (schema 1)
 
-Top level: `kind`, `schema`, `id`, `name`, `category` (family: jazz / latin / blues / rock / country), `tempo`, `timeSignature`, `feel`, `instruments`, `provenance`, `arrange`, `sections`, `ending`, `drums`, `bass`, `keys`, `guitar`, `pad`. Any of the five parts may be missing.
+Top level: `kind`, `schema`, `id`, `name`, `category` (family: jazz / latin / blues / rock / country), `tempo`, `timeSignature`, `feel`, `instruments`, `provenance`, `arrange`, `sections`, `ending`, `intro`, `drums`, `bass`, `keys`, `guitar`, `pad`. Any of the five parts may be missing.
 
 - `feel`: `{ swing: 0.5–0.8 | "auto", swing16 }`. `"auto"` relaxes toward even eighths as tempo rises.
 - `instruments`: `{ piano, bass, guitar, pad }` GM programs.
@@ -65,7 +65,7 @@ Every bar has an energy 0–1 (section default + pass offset + build ramp). Ener
 A lane: `{ inst, role, pat, prob?, vel?, minE?, maxE?, when?, pushMs?, fresh?, eScale? }`
 
 - `inst`: a name from `KIT` in `drums.js` (kick, snare, rim, hat, hatOpen, hatPedal, ride, rideBell, crash, toms, tamb, shaker, congas…) or a GM note number.
-- `role`: `time` (cymbal/hat pulse), `kick`, `backbeat`, `ghost`, `perc`. Transforms act on roles: a build mutes kick/backbeat/ghost; half-time stretches everything except `time` and `perc`; `sections.<type>.time` swaps the instrument of `time` lanes (`ride`, `hatOpen`, `crash`).
+- `role`: `time` (cymbal/hat pulse), `kick`, `backbeat`, `ghost`, `perc`. Transforms act on roles: a build mutes kick/backbeat/ghost; half-time stretches only the kick/backbeat/ghost lanes (one pattern bar generated over two real bars, backbeat on 3, then put back on the real grid); `time` and `perc` lanes keep their real-time pulse; `sections.<type>.time` swaps the instrument of `time` lanes (`ride`, `hatOpen`, `crash`).
 - `pat`: one character per step, `|` between bars of a multi-bar groove. `X` accent, `x` normal, `o` soft, `g` ghost, `.` rest. Steps per bar must divide by the beats (8, 12, 16, 24).
 - `prob`: same shape; digit `d` means the step sounds with probability d/10 (shifted by energy). Resolved once per section instance, so a groove is coherent inside a section and differs between sections; `variation` adds a small per-bar mutation. `fresh: true` re-rolls every bar (jazz comping on the snare).
 - `when`: `mid` | `end` | `notEnd` (phrase position).
@@ -96,7 +96,14 @@ Guitar roles: `D`/`d` down-strum · `U`/`u` up-strum · `x` muted · `P`/`p` low
 
 - `sections.<type>`: `{ energy, time, groove, transform, tacet[], layers{part: bool}, breakdown, buildBars, phraseLen }` for each section type (intro, verse, prechorus, chorus, bridge, solo, breakdown, interlude, outro, A, B, C).
 - `arrange`: `{ letters{A,B,C → type}, transforms[] (allowed), phraseLen, fillChance, crashMinE, breakdown ("bass+drums", "keys+pad", "no-drums"), buildRoll, explodeTime, stopHits[], stopEvery, stopKeepTime, hits[] }`.
-- `ending.type`: `hit` | `rit` | `none`.
+- Optional arrangement keys (all unvalidated, optional):
+  - `arrange.autoPush` (0–1): probability that a section jump into a clearly bigger section is pushed by itself (the band lands an eighth early and ties over the bar line).
+  - `arrange.halftimeTime`: `"quarter"` thins the cymbal/perc lanes to quarters inside half-time sections; default keeps them in real time.
+  - `arrange.halftimeComp`: energy offset for the keys/guitar comp in half-time sections (default −0.3, so the chords come from a calmer tier and keep their real times).
+  - `arrange.hitsKeepTime`: quiet hi-hat keeps time between the band hits in `hits` / stop-time sections (default on).
+- `ending.type`: `hit` | `rit` | `tag` | `none`. `hit` = band hit scaled by the energy the song ends at; `rit` = soft cymbal swell and no kick+tom thud; `tag` = one extra bar of ii–V (iiø–V7b9 in minor) with a fill and a slight broadening, then the final chord with a cymbal roll. `ending.hold`: how many beats the final hit rings.
+
+- `intro` (optional): `{ auto, bars, from, only, stagger, energy }`. Describes the style's own intro: `auto: true` lets the style ask for the synthetic intro, `bars` is its length, `from` the bars of the chart it is built from (jazz: the last four), `only` limits it to certain parts, `stagger` brings the parts in one by one, `energy` is its starting level.
 
 ## 4. Arrangement plan
 
@@ -112,13 +119,16 @@ Plain JSON, saved with the progression (`arrangement` in the hook's state):
   ],
   "form": ["v1", "c1", "v1", { "id": "c1", "transform": "halftime" }],
   "passes": 0,
+  "intro": "auto",
   "ending": "auto"
 }
 ```
 
+`intro` (optional): `"auto"`, a bar count, or `{ bars, from, only, stagger, energy }`. It puts a synthetic intro section in front of the form, first pass only (`meta.section.index = -1`, planned sections keep their indices); family defaults: jazz = the chart's last 4 bars, latin = guitar+bass on the first 4, funk = a vamp on bar 1 with drums → bass → guitar, ballad = keys alone. `"auto"` uses the style's `intro` block or these defaults. `ending` accepts `"auto"`, `"hit"`, `"rit"`, `"tag"`.
+
 Sections sit on the chart's bars. `form` (optional) plays them in any order with per-occurrence overrides, so a short chart becomes a long song. Intro sections play on the first pass only, outro sections on the last. With no plan, `suggestSections` proposes one from the length and the repetitions (a 32-bar standard becomes A A B A).
 
-Transforms: `halftime` (two real bars generated as one bar at half tempo, stretched; chords keep their real times; cymbals stay in real time), `doubletime`, `stoptime` (hits on `options.hitBeats`, hi-hat foot keeps time), `breakdown` (only some parts play), `build` (energy ramps, snare roll, bass pump, pad riser), `explode` (crash, all parts, energy ≥ 0.92), `pedal` (`options.pedal`: `"I"`, `"V"` or a pitch class), `hits` (`options.hitPattern`). Transitions: `fill` size, `drop` (silence on the last beat), `push` (the band lands an eighth early and ties over the bar line).
+Transforms: `halftime` (two real bars generated as one bar at half tempo: only the kick/snare/ghost lanes are generated at the half tempo and put back on the real eighth grid — a swung "and" in swing feels — while cymbal/perc lanes stay in real time (`arrange.halftimeTime: "quarter"` thins them), bass is written natively (root held, root on every real chord change, approach on the last eighth; walking styles play two-feel) and keys/guitar comp in real time from a calmer tier (`arrange.halftimeComp`)), `doubletime`, `stoptime` (hits on `options.hitBeats`, hi-hat foot keeps time), `breakdown` (only some parts play), `build` (energy ramps, snare roll, bass pump, pad riser), `explode` (crash, all parts, energy ≥ 0.92), `pedal` (`options.pedal`: `"I"`, `"V"` or a pitch class), `hits` (`options.hitPattern`). Transitions: `fill` size, `drop` (silence on the last beat), `push` (the band lands an eighth early and ties over the bar line).
 
 Energy arc: section default → `+ passOffset` (songs grow across passes) → `+ 0.05` per repeat of the same section → clamps for `explode` / `breakdown`.
 
