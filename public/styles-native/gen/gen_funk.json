@@ -1,0 +1,164 @@
+{
+  "kind": "generative",
+  "schema": 1,
+  "id": "gen_funk",
+  "name": "Funk 16th — Tight",
+  "category": "blues",
+  "tempo": 100,
+  "timeSignature": "4/4",
+  "feel": { "swing": 0.5, "swing16": 0.54 },
+  "instruments": { "piano": 4, "bass": 33, "guitar": 27 },
+  "provenance": {
+    "author": "hand-written rules (Fable run 2026-11-16)",
+    "influences": [
+      "funk practice: syncopated sixteenth kick, backbeat with ghost notes, accented sixteenth hats",
+      "funk bass vocabulary: root-octave pops, dead notes, chromatic approach on the last sixteenths",
+      "sixteenth-note 'scratch' guitar with ninth-chord stabs, Rhodes pads and stabs"
+    ],
+    "copied": "nothing — no patterns taken from commercial libraries"
+  },
+  "arrange": {
+    "letters": { "A": "verse", "B": "chorus", "C": "bridge" },
+    "transforms": ["halftime", "doubletime", "stoptime", "breakdown", "build", "explode", "pedal", "hits"],
+    "phraseLen": 4,
+    "fillChance": 0.3,
+    "crashMinE": 0.62,
+    "breakdown": "bass+drums",
+    "buildRoll": true,
+    "explodeTime": "hatOpen",
+    "stopHits": [0],
+    "hits": ["x..x..x...x.x...", "x.....x.x.......", "x..x....x..x...."]
+  },
+  "sections": {
+    "intro":     { "energy": 0.4, "layers": { "keys": false } },
+    "verse":     { "energy": 0.52 },
+    "prechorus": { "energy": 0.62 },
+    "chorus":    { "energy": 0.8 },
+    "bridge":    { "energy": 0.58, "time": "ride" },
+    "solo":      { "energy": 0.74 },
+    "breakdown": { "energy": 0.4, "transform": "breakdown" },
+    "interlude": { "energy": 0.45 },
+    "outro":     { "energy": 0.6 },
+    "A":         { "energy": 0.55 },
+    "B":         { "energy": 0.72 },
+    "C":         { "energy": 0.6, "time": "ride" }
+  },
+  "ending": { "type": "hit" },
+  "drums": {
+    "human": { "timingMs": 2, "vel": 5 },
+    "variation": 0.05,
+    "fills": { "feel": "straight", "maxSize": 3 },
+    "tiers": [
+      { "maxE": 0.42, "groove": "light" },
+      { "maxE": 0.74, "groove": "main" },
+      { "maxE": 1, "groove": "big" }
+    ],
+    "grooves": {
+      "light": {
+        "lanes": [
+          { "inst": "hat", "role": "time", "pat": "x.o.x.o.x.o.x.o.", "vel": 66 },
+          { "inst": "kick", "role": "kick", "pat": "x.........x.....|x......x..x.....", "vel": 96 },
+          { "inst": "rim", "role": "backbeat", "pat": "....x.......x...", "vel": 82 }
+        ]
+      },
+      "main": {
+        "lanes": [
+          { "inst": "hat", "role": "time", "pat": "XoxoXoxoXoxoXoxo", "vel": 74 },
+          { "inst": "hatOpen", "role": "time", "pat": "................|..............x.", "prob": "................|..............6.", "vel": 78 },
+          { "inst": "kick", "role": "kick", "pat": "x..x..x...x.....|x..x......x..x.x", "prob": "...7............|...7.........6.2", "vel": 102 },
+          { "inst": "snare", "role": "backbeat", "pat": "....X.......X...", "vel": 100 },
+          { "inst": "snare", "role": "ghost", "pat": "..g....g.g....g.", "prob": "..4....6.5....4.", "vel": 84 }
+        ]
+      },
+      "big": {
+        "lanes": [
+          { "inst": "hat", "role": "time", "pat": "XoxoXoxoXoxoXoxo", "vel": 82 },
+          { "inst": "hatOpen", "role": "time", "pat": "......x.......x.", "prob": "......4.......7.", "vel": 84 },
+          { "inst": "kick", "role": "kick", "pat": "x..x..x.x.x..x..|x..x..x...x..x.x", "prob": "...8....6....6..|...8.........7.4", "vel": 106 },
+          { "inst": "snare", "role": "backbeat", "pat": "....X.......X...", "vel": 106 },
+          { "inst": "snare", "role": "ghost", "pat": ".g.g...g.g.g..g.", "prob": ".3.4...7.6.3..5.", "vel": 88 },
+          { "inst": "tamb", "role": "perc", "pat": "..x...x...x...x.", "vel": 62, "minE": 0.85 }
+        ]
+      }
+    }
+  },
+  "bass": {
+    "gen": "pattern",
+    "range": [28, 50],
+    "vel": 100,
+    "gate": 0.82,
+    "pushMs": -3,
+    "approach": 0.12,
+    "fillProb": 0.35,
+    "buildPump": true,
+    "tiers": [
+      { "maxE": 0.42, "patterns": [
+        { "pat": "R--...R-........", "w": 3 },
+        { "pat": "R-----....R-....", "w": 2 },
+        { "pat": "R--...R-......a.", "w": 2, "turn": true }
+      ] },
+      { "maxE": 0.74, "patterns": [
+        { "pat": "R--.x.8-.x.R.7a.", "opt": "....6....6......", "w": 3 },
+        { "pat": "R..R..R-x.8..5a.", "opt": "...8....6.......", "w": 3 },
+        { "pat": "R-....x.8-.R..7.", "opt": "......6.........", "w": 2 },
+        { "pat": "R--.x.8-.x.5.7a.", "w": 2, "turn": true },
+        { "pat": "R..R..R-x.8.5.a.", "w": 2, "turn": true }
+      ] },
+      { "maxE": 1, "patterns": [
+        { "pat": "R.x.R.78..x.5.a.", "opt": "..7.......6.....", "w": 3 },
+        { "pat": "R--.x.8-.x.R.7a.", "opt": "....7....7......", "w": 2 },
+        { "pat": "R..R.x8.R..R.8a.", "opt": ".....6..........", "w": 3 },
+        { "pat": "R.x.R.78.x8.5.a.", "w": 2, "turn": true }
+      ] }
+    ]
+  },
+  "guitar": {
+    "minE": 0.3,
+    "shape": "funk",
+    "select": "section",
+    "anticipate": true,
+    "antWindow": 0.25,
+    "anticHold": 0.3,
+    "vel": 76,
+    "pushMs": 0,
+    "timingMs": 2,
+    "stab": 0.13,
+    "strumMs": 5,
+    "tiers": [
+      { "maxE": 0.45, "patterns": [
+        { "pat": "..S.......S.....", "w": 2 },
+        { "pat": "....S.......S...", "w": 2 }
+      ] },
+      { "maxE": 1, "patterns": [
+        { "pat": "x.S.x.xS..x.S.x.", "opt": "7...6.....6...6.", "w": 3 },
+        { "pat": "S..S..x.S..S.x.x", "opt": "......6......6.5", "w": 3 },
+        { "pat": "..S.x.S...S.x.S.", "opt": "....6.......6...", "w": 2 },
+        { "pat": "x.S.x.xS.xS.x.S.", "opt": "7...6....6..6...", "w": 2, "minE": 0.7 }
+      ] }
+    ]
+  },
+  "keys": {
+    "minE": 0.36,
+    "select": "section",
+    "anticipate": true,
+    "antWindow": 0.25,
+    "anticHold": 0.4,
+    "vel": 64,
+    "pushMs": 4,
+    "stab": 0.16,
+    "voicing": { "type": "rootless", "lo": 52, "hi": 74, "lift": 3 },
+    "tiers": [
+      { "maxE": 0.6, "patterns": [
+        { "pat": "C---------......", "w": 3 },
+        { "pat": "C-----....c-....", "w": 2 },
+        { "pat": "......S...S.....", "w": 2 }
+      ] },
+      { "maxE": 1, "patterns": [
+        { "pat": "C-----....S.c-..", "w": 3 },
+        { "pat": "..S...S...S...S.", "w": 2 },
+        { "pat": "S..S....c---..S.", "w": 3 },
+        { "pat": "C---..S.....S.c-", "w": 2 }
+      ] }
+    ]
+  }
+}

@@ -1,0 +1,468 @@
+{
+  "kind": "generative",
+  "schema": 1,
+  "id": "gen_pop_ballad",
+  "name": "Pop Ballad — Piano & Band",
+  "category": "rock",
+  "tempo": 76,
+  "timeSignature": "4/4",
+  "feel": {
+    "swing": 0.5,
+    "swing16": 0.5
+  },
+  "instruments": {
+    "piano": 0,
+    "bass": 33,
+    "guitar": 25,
+    "pad": 48
+  },
+  "provenance": {
+    "author": "hand-written rules (Fable run 2026-11-16)",
+    "influences": [
+      "pop/rock ballad practice: cross-stick verses, full backbeat and ride in choruses",
+      "bass locked to the kick (1 · 2& · 3), eighth-note pump in big sections",
+      "piano arpeggios with sustain pedal → quarter chords → eighth chords as energy rises",
+      "acoustic strum (D · D U · U D U), string pad entering with the chorus"
+    ],
+    "copied": "nothing — no patterns taken from commercial libraries"
+  },
+  "arrange": {
+    "letters": {
+      "A": "verse",
+      "B": "chorus",
+      "C": "bridge"
+    },
+    "transforms": [
+      "halftime",
+      "doubletime",
+      "stoptime",
+      "breakdown",
+      "build",
+      "explode",
+      "pedal",
+      "hits"
+    ],
+    "phraseLen": 4,
+    "fillChance": 0.22,
+    "crashMinE": 0.62,
+    "breakdown": "keys+pad",
+    "buildRoll": true,
+    "explodeTime": "ride",
+    "stopHits": [
+      0
+    ],
+    "hits": [
+      "x.....x.....x...",
+      "x.....x.x.......",
+      "x...x...x.x.x..."
+    ]
+  },
+  "sections": {
+    "intro": {
+      "energy": 0.3,
+      "tacet": [
+        "drums",
+        "bass"
+      ]
+    },
+    "verse": {
+      "energy": 0.42
+    },
+    "prechorus": {
+      "energy": 0.6
+    },
+    "chorus": {
+      "energy": 0.8,
+      "time": "ride"
+    },
+    "bridge": {
+      "energy": 0.55
+    },
+    "solo": {
+      "energy": 0.74,
+      "time": "ride"
+    },
+    "breakdown": {
+      "energy": 0.32,
+      "transform": "breakdown"
+    },
+    "interlude": {
+      "energy": 0.4
+    },
+    "outro": {
+      "energy": 0.42
+    },
+    "A": {
+      "energy": 0.44
+    },
+    "B": {
+      "energy": 0.74,
+      "time": "ride"
+    },
+    "C": {
+      "energy": 0.58
+    }
+  },
+  "ending": {
+    "type": "rit"
+  },
+  "drums": {
+    "human": {
+      "timingMs": 3,
+      "vel": 5
+    },
+    "variation": 0.04,
+    "fills": {
+      "feel": "ballad",
+      "maxSize": 3
+    },
+    "tiers": [
+      {
+        "maxE": 0.44,
+        "groove": "light"
+      },
+      {
+        "maxE": 0.72,
+        "groove": "main"
+      },
+      {
+        "maxE": 1,
+        "groove": "big"
+      }
+    ],
+    "grooves": {
+      "light": {
+        "lanes": [
+          {
+            "inst": "hat",
+            "role": "time",
+            "pat": "x.o.x.o.x.o.x.o.",
+            "vel": 58,
+            "minE": 0.22
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "x.........x.....",
+            "prob": "..........7.....",
+            "vel": 88
+          },
+          {
+            "inst": "rim",
+            "role": "backbeat",
+            "pat": "....x.......x...",
+            "vel": 80
+          }
+        ]
+      },
+      "main": {
+        "lanes": [
+          {
+            "inst": "hat",
+            "role": "time",
+            "pat": "x.o.x.o.x.o.x.o.",
+            "vel": 70
+          },
+          {
+            "inst": "hatOpen",
+            "role": "time",
+            "pat": "..............x.",
+            "vel": 70,
+            "when": "mid"
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "x.....o.x.x.....",
+            "prob": "......6...5.....",
+            "vel": 98
+          },
+          {
+            "inst": "snare",
+            "role": "backbeat",
+            "pat": "....X.......X...",
+            "vel": 98
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": "...............g",
+            "prob": "...............3",
+            "vel": 80
+          }
+        ]
+      },
+      "big": {
+        "lanes": [
+          {
+            "inst": "hat",
+            "role": "time",
+            "pat": "X.x.X.x.X.x.X.x.",
+            "vel": 80
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "x.....x.x.x...o.",
+            "prob": "..........7...4.",
+            "vel": 104
+          },
+          {
+            "inst": "snare",
+            "role": "backbeat",
+            "pat": "....X.......X...",
+            "vel": 106
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": ".......g.......g",
+            "prob": ".......3.......4",
+            "vel": 84
+          },
+          {
+            "inst": "tamb",
+            "role": "perc",
+            "pat": "x.x.x.x.x.x.x.x.",
+            "vel": 56,
+            "minE": 0.88
+          }
+        ]
+      }
+    }
+  },
+  "bass": {
+    "gen": "pattern",
+    "range": [
+      28,
+      50
+    ],
+    "vel": 92,
+    "gate": 0.95,
+    "pushMs": -2,
+    "approach": 0.12,
+    "fillProb": 0.3,
+    "buildPump": true,
+    "tiers": [
+      {
+        "maxE": 0.44,
+        "patterns": [
+          {
+            "pat": "R---------------",
+            "w": 3
+          },
+          {
+            "pat": "R-----------R---",
+            "w": 2
+          },
+          {
+            "pat": "R-----------..a.",
+            "w": 2,
+            "turn": true
+          }
+        ]
+      },
+      {
+        "maxE": 0.72,
+        "patterns": [
+          {
+            "pat": "R-----R-R-------",
+            "w": 4
+          },
+          {
+            "pat": "R-----..R-----a.",
+            "opt": "..............5.",
+            "w": 2
+          },
+          {
+            "pat": "R-----R-R---5-a.",
+            "w": 2,
+            "turn": true
+          },
+          {
+            "pat": "R-----R-R---8-7-",
+            "w": 1,
+            "turn": true
+          }
+        ]
+      },
+      {
+        "maxE": 1,
+        "patterns": [
+          {
+            "pat": "R-R-R-R-R-R-R-R-",
+            "w": 3
+          },
+          {
+            "pat": "R-R-R-R-R-R-8-R-",
+            "w": 2
+          },
+          {
+            "pat": "R-----R-R-R-R-R-",
+            "w": 2
+          },
+          {
+            "pat": "R-R-R-R-R-R-5-a-",
+            "w": 2,
+            "turn": true
+          }
+        ]
+      }
+    ],
+    "approachMode": "diatonic"
+  },
+  "keys": {
+    "select": "section",
+    "anticipate": true,
+    "antWindow": 0.5,
+    "anticHold": 0.5,
+    "vel": 70,
+    "pushMs": 4,
+    "lowLo": 36,
+    "voicing": {
+      "type": "triad",
+      "lo": 55,
+      "hi": 77,
+      "lift": 4
+    },
+    "tiers": [
+      {
+        "maxE": 0.44,
+        "voicing": {
+          "type": "triad",
+          "size": 3,
+          "lo": 55,
+          "hi": 76,
+          "lift": 3
+        },
+        "patterns": [
+          {
+            "pat": "L.1.2.3.2.1.2.3.",
+            "pedal": true,
+            "w": 3
+          },
+          {
+            "pat": "L.2.3.2.1.2.3.2.",
+            "pedal": true,
+            "w": 2
+          },
+          {
+            "pat": "O...H.....1.H...",
+            "pedal": true,
+            "w": 2
+          },
+          {
+            "pat": "L.1.2.3.4.3.2.1.",
+            "pedal": true,
+            "w": 1,
+            "turn": true
+          }
+        ]
+      },
+      {
+        "maxE": 0.72,
+        "voicing": {
+          "type": "triad",
+          "size": 4,
+          "lo": 55,
+          "hi": 77,
+          "lift": 4
+        },
+        "patterns": [
+          {
+            "pat": "F---c---c---c---",
+            "w": 3
+          },
+          {
+            "pat": "F-----c-c---c---",
+            "w": 3
+          },
+          {
+            "pat": "F---c---c-----c-",
+            "w": 2
+          },
+          {
+            "pat": "F---c---c---c-c-",
+            "w": 2,
+            "turn": true
+          }
+        ]
+      },
+      {
+        "maxE": 1,
+        "voicing": {
+          "type": "triad",
+          "size": 4,
+          "lo": 57,
+          "hi": 81,
+          "lift": 5
+        },
+        "patterns": [
+          {
+            "pat": "F-c-c-c-C-c-c-c-",
+            "w": 3
+          },
+          {
+            "pat": "F-c-c-C-c-c-C-c-",
+            "w": 3
+          },
+          {
+            "pat": "F---c-c-C---c-c-",
+            "w": 2
+          }
+        ]
+      }
+    ]
+  },
+  "guitar": {
+    "minE": 0.5,
+    "shape": "strum",
+    "select": "section",
+    "anticipate": true,
+    "antWindow": 0.5,
+    "anticHold": 0.5,
+    "vel": 62,
+    "pushMs": 2,
+    "strumMs": 12,
+    "tiers": [
+      {
+        "maxE": 0.72,
+        "patterns": [
+          {
+            "pat": "D...D.U...U.D.U.",
+            "ring": true,
+            "w": 3
+          },
+          {
+            "pat": "D.....U...U.D...",
+            "ring": true,
+            "w": 2
+          }
+        ]
+      },
+      {
+        "maxE": 1,
+        "patterns": [
+          {
+            "pat": "D.d.D.U.d.U.D.U.",
+            "ring": true,
+            "w": 3
+          },
+          {
+            "pat": "D...D.U.d.U.D.U.",
+            "ring": true,
+            "w": 2
+          }
+        ]
+      }
+    ]
+  },
+  "pad": {
+    "minE": 0.6,
+    "voicing": "triad",
+    "size": 3,
+    "lo": 57,
+    "hi": 81,
+    "vel": 50
+  }
+}

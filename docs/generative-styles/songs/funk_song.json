@@ -1,0 +1,89 @@
+{
+  "title": "Funk song — band hits, bass+drums breakdown, build with a drop, stop-time, half-time outro",
+  "style": "gen_funk",
+  "tempo": 100,
+  "passes": 1,
+  "chords": "Em7 | % | % | % | Em7 | % | A7 | % | Em7 | % | A7 | B7#9 | Cmaj7 | B7 | Em7 | A7 | Cmaj7 | B7 | Em7 | % | Am7 | D7 | Gmaj7 | Cmaj7 | Am7 | B7 | Em7 | B7#9",
+  "plan": {
+    "sections": [
+      {
+        "id": "intro",
+        "type": "intro",
+        "label": "Intro",
+        "startBar": 0,
+        "bars": 4
+      },
+      {
+        "id": "verse",
+        "type": "verse",
+        "label": "Verse",
+        "startBar": 4,
+        "bars": 8
+      },
+      {
+        "id": "chorus",
+        "type": "chorus",
+        "label": "Chorus",
+        "startBar": 12,
+        "bars": 8
+      },
+      {
+        "id": "bridge",
+        "type": "bridge",
+        "label": "Bridge",
+        "startBar": 20,
+        "bars": 8
+      }
+    ],
+    "form": [
+      "intro",
+      {
+        "id": "verse",
+        "label": "Verse 1"
+      },
+      {
+        "id": "chorus",
+        "label": "Chorus 1"
+      },
+      {
+        "id": "verse",
+        "label": "Verse 2 — whole band on the hits",
+        "transform": "hits",
+        "options": {
+          "hitPattern": "x..x..x...x.x..."
+        }
+      },
+      {
+        "id": "chorus",
+        "label": "Chorus 2"
+      },
+      {
+        "id": "bridge",
+        "label": "Bridge — bass & drums, then build + drop",
+        "transform": "breakdown",
+        "buildBars": 2,
+        "drop": true
+      },
+      {
+        "id": "verse",
+        "label": "Verse 3 — stop-time",
+        "transform": "stoptime",
+        "energy": 0.6
+      },
+      {
+        "id": "chorus",
+        "label": "Chorus 3 — everything",
+        "transform": "explode",
+        "push": true
+      },
+      {
+        "id": "chorus",
+        "label": "Outro chorus — half-time",
+        "transform": "halftime",
+        "energy": 0.85
+      }
+    ],
+    "passes": 1,
+    "ending": "hit"
+  }
+}

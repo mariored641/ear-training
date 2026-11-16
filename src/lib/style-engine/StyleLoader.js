@@ -38,7 +38,37 @@ export async function loadStyleByPath(relativePath) {
   return res.json()
 }
 
+// ── Generative styles (kind: 'generative') ────────────────────────────────────
+// Listed in their own index so the Yamaha parity checks (which walk index.json
+// and compare every entry to its source .sty) are not affected.
+
+const GEN_INDEX_URL = '/styles-native/gen/index.json'
+let genIndexPromise = null
+
+export function loadGenIndex() {
+  if (!genIndexPromise) {
+    genIndexPromise = fetch(GEN_INDEX_URL)
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status} — ${GEN_INDEX_URL}`)
+        return r.json()
+      })
+      .catch(err => {
+        genIndexPromise = null
+        throw err
+      })
+  }
+  return genIndexPromise
+}
+
+export const isGenerativeId = id => typeof id === 'string' && id.startsWith('gen_')
+
 export async function loadStyleById(id) {
+  if (isGenerativeId(id)) {
+    const gen = await loadGenIndex()
+    const entry = gen.styles.find(s => s.id === id)
+    if (!entry) throw new Error(`Unknown generative style id: ${id}`)
+    return loadStyleByPath(entry.path)
+  }
   const idx = await loadIndex()
   const entry = idx.styles.find(s => s.id === id)
   if (!entry) throw new Error(`Unknown style id: ${id}`)

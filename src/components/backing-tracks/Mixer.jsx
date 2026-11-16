@@ -21,6 +21,12 @@ export function Mixer({ style, activePart, volumes, onVolumeChange }) {
   const visibleChannels = useMemo(() => {
     if (!style) return ALL_CHANNELS.filter(c => c.key !== 'pad' && c.key !== 'melody')
 
+    // Generative styles declare their instruments directly
+    if (style.kind === 'generative') {
+      const has = { piano: style.keys, bass: style.bass, guitar: style.guitar, pad: style.pad, drums: style.drums }
+      return ALL_CHANNELS.filter(c => !!has[c.key])
+    }
+
     // Try the active part first; fall back to Main_A
     const partName = activePart && style.parts?.[activePart] ? activePart : 'Main_A'
     const part = style.parts?.[partName]

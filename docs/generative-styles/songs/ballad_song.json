@@ -1,0 +1,81 @@
+{
+  "title": "Ballad song — intro, verses, half-time chorus, breakdown bridge, build, big last chorus",
+  "style": "gen_pop_ballad",
+  "tempo": 76,
+  "passes": 1,
+  "chords": "G | D/F# | Em | C | G | D/F# | Em | C | G | D/F# | C | D | G | D | Em | C | G | D | C D | G | Em | C | G | D/F# | Em | C | Am | D | G | D/F# | Em | C",
+  "plan": {
+    "sections": [
+      {
+        "id": "intro",
+        "type": "intro",
+        "label": "Intro",
+        "startBar": 0,
+        "bars": 4
+      },
+      {
+        "id": "verse",
+        "type": "verse",
+        "label": "Verse",
+        "startBar": 4,
+        "bars": 8
+      },
+      {
+        "id": "chorus",
+        "type": "chorus",
+        "label": "Chorus",
+        "startBar": 12,
+        "bars": 8
+      },
+      {
+        "id": "bridge",
+        "type": "bridge",
+        "label": "Bridge",
+        "startBar": 20,
+        "bars": 8
+      },
+      {
+        "id": "outro",
+        "type": "outro",
+        "label": "Outro",
+        "startBar": 28,
+        "bars": 4
+      }
+    ],
+    "form": [
+      "intro",
+      {
+        "id": "verse",
+        "label": "Verse 1"
+      },
+      {
+        "id": "chorus",
+        "label": "Chorus 1"
+      },
+      {
+        "id": "verse",
+        "label": "Verse 2"
+      },
+      {
+        "id": "chorus",
+        "label": "Chorus 2 — half-time",
+        "transform": "halftime"
+      },
+      {
+        "id": "bridge",
+        "label": "Bridge — breakdown, then build",
+        "transform": "breakdown",
+        "buildBars": 4,
+        "drop": true
+      },
+      {
+        "id": "chorus",
+        "label": "Last chorus — everything",
+        "transform": "explode"
+      },
+      "outro"
+    ],
+    "passes": 1,
+    "ending": "rit"
+  }
+}

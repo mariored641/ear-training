@@ -10,14 +10,16 @@ import { validProgression, progressionBarCount } from '../../utils/backingState.
 
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
-import { loadStyleById }       from '../../lib/style-engine/StyleLoader'
+import { loadStyleById, loadGenIndex, isGenerativeId } from '../../lib/style-engine/StyleLoader'
+import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
 import { PRESETS as HUMAN_PRESETS } from '../../lib/style-engine/Humanizer'
 import { parseChordSymbol, PITCH_NAMES, NOTE_PITCHES } from '../../lib/style-engine/YamChordMap'
 import { getChordData }        from '../../lib/style-engine/YamChordMap'
 import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
-import { getInstrumentMap }    from '../../constants/genreInstrumentMap'
+import { getInstrumentMap, registerGenreInstruments } from '../../constants/genreInstrumentMap'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
+import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
 
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
 // 4 categories × 3 sub-styles each
@@ -107,6 +109,20 @@ export const GENRE_CATALOG = [
     ],
   },
   {
+    // Generative styles: no fixed patterns — bass lines, comping, grooves and fills
+    // are composed bar by bar (src/lib/gen-engine/). More entries are merged at
+    // runtime from /styles-native/gen/index.json.
+    category: 'generative',
+    label: 'Generative',
+    icon: '✨',
+    subtypes: [
+      { id: 'gen_jazz_swing', label: 'Jazz Swing — Trio',         bpm: 140, generative: true, family: 'jazz'  },
+      { id: 'gen_bossa',      label: 'Bossa Nova — Violão',       bpm: 132, generative: true, family: 'latin' },
+      { id: 'gen_funk',       label: 'Funk 16th — Tight',         bpm: 100, generative: true, family: 'blues' },
+      { id: 'gen_pop_ballad', label: 'Pop Ballad — Piano & Band', bpm: 76,  generative: true, family: 'rock'  },
+    ],
+  },
+  {
     category: 'ambient',
     label: 'Ambient',
     icon: '🌙',
@@ -147,6 +163,11 @@ export function isAmbientGenre(id) {
   return id != null && id in AMBIENT_GENRE_MAP
 }
 
+/** Generative styles are composed bar by bar and understand song sections. */
+export function isGenerativeGenre(id) {
+  return isGenerativeId(id)
+}
+
 // ─── SoundFont presets per genre ──────────────────────────────────────────────
 // Sounds are streamed per instrument ("packs"), so before playing we load only
 // the presets this genre's style actually uses.
@@ -169,13 +190,14 @@ export function channelProgramsForGenre(genreId) {
     0: map?.piano?.program  ?? 0,
     1: map?.bass?.program   ?? 33,
     2: map?.guitar?.program ?? 26,
-    3: 48,
+    3: map?.pad?.program    ?? 48,
     4: 0,
   }
 }
 
 /** Set of MIDI channels that have notes anywhere in the style (null = unknown → all) */
 function usedChannelsOfStyle(style) {
+  if (style?.kind === 'generative') return new Set(genStyleChannels(style))
   if (!style?.parts) return null
   const used = new Set()
   for (const part of Object.values(style.parts)) {
@@ -944,74 +966,44 @@ export function transposeChordProgression(chords, semitones, targetRoot, targetT
 }
 
 
+// ─── Generative styles: defaults + runtime catalog ────────────────────────────
+// A generative style borrows its default chords/preset from the family it belongs to.
+
+const GEN_DEFAULTS_FROM = { jazz: 'jazz_swing', latin: 'latin_bossa', blues: 'blues_funk', rock: 'rock_pop', country: 'country_train' }
+
+function ensureGenDefaults(id, family, tempo) {
+  if (GENRE_DEFAULTS[id]) return
+  const base = GENRE_DEFAULTS[GEN_DEFAULTS_FROM[family] ?? 'jazz_swing'] ?? GENRE_DEFAULTS.jazz_swing
+  GENRE_DEFAULTS[id] = { ...base, tempo: tempo ?? base.tempo }
+}
+for (const sub of GENRE_CATALOG.find(c => c.category === 'generative').subtypes) {
+  ensureGenDefaults(sub.id, sub.family, sub.bpm)
+}
+
+/** Add styles listed in gen/index.json that the static catalog does not know yet. Returns true if anything was added. */
+function mergeGenerativeCatalog(entries) {
+  const cat = GENRE_CATALOG.find(c => c.category === 'generative')
+  let added = false
+  for (const e of entries ?? []) {
+    if (!e?.id || cat.subtypes.some(s => s.id === e.id)) continue
+    cat.subtypes.push({ id: e.id, label: e.label ?? e.id, bpm: e.tempo, generative: true, family: e.family })
+    GENRE_STYLES[e.id] = undefined
+    GENRE_BPM[e.id] = e.tempo
+    ensureGenDefaults(e.id, e.family, e.tempo)
+    added = true
+  }
+  return added
+}
+
+function validArrangement(a) {
+  return a && typeof a === 'object' && Array.isArray(a.sections) ? a : null
+}
+
 // ─── Chord format conversion ──────────────────────────────────────────────────
 // Old format: { root: 'D', quality: 'minor', extensions: ['7'] }  → symbol string 'Dm7'
 // Used when sending chords to BackingTrackEngine
 
-export function oldChordToSymbol(chord) {
-  const root    = chord.root    || 'C'
-  const quality = chord.quality || 'major'
-  const exts    = chord.extensions || []
-
-  const has7       = exts.includes('7')
-  const hasMaj7    = exts.includes('maj7')
-  const has9       = exts.includes('9')
-  const has11      = exts.includes('11')
-  const has13      = exts.includes('13')
-  const hasSharp11 = exts.includes('#11')
-  const hasSharp9  = exts.includes('#9')
-  const hasFlat9   = exts.includes('b9')
-  const hasAdd9    = exts.includes('add9')
-
-  let suffix
-  switch (quality) {
-    case 'major':
-      if      (hasMaj7 && hasSharp11) suffix = 'maj7#11'
-      else if (hasMaj7 && has9)       suffix = 'maj9'
-      else if (hasMaj7)               suffix = 'maj7'
-      else if (has7 && hasSharp9)     suffix = '7#9'
-      else if (has7 && hasFlat9)      suffix = '7b9'
-      else if (has7 && has13)         suffix = '13'
-      else if (has7 && hasSharp11)    suffix = '7#11'
-      else if (has7 && has9)          suffix = '9'
-      else if (has7)                  suffix = '7'
-      else if (has9 || hasAdd9)       suffix = 'add9'
-      else                            suffix = ''
-      break
-    case 'minor':
-      if      (hasMaj7 && has9)  suffix = 'mmaj9'
-      else if (hasMaj7)          suffix = 'mmaj7'
-      else if (has7 && has11)    suffix = 'min11'
-      else if (has7 && has9)     suffix = 'm9'
-      else if (has7)             suffix = 'm7'
-      else if (has9 || hasAdd9)  suffix = 'madd9'
-      else                       suffix = 'm'
-      break
-    case 'augmented':
-      if      (hasMaj7) suffix = 'maj7aug'
-      else if (has7)    suffix = '7#5'
-      else              suffix = 'aug'
-      break
-    case 'diminished':
-      suffix = has7 ? 'dim7' : 'dim'
-      break
-    case 'halfDim':
-      suffix = 'm7b5'
-      break
-    case 'minMaj7':
-      suffix = has9 ? 'mmaj9' : 'mmaj7'
-      break
-    case 'sus2':
-      suffix = 'sus2'
-      break
-    case 'sus4':
-      suffix = has7 ? '7sus4' : 'sus4'
-      break
-    default:
-      suffix = ''
-  }
-  return `${root}${suffix}`
-}
+export { oldChordToSymbol }
 
 // ─── Chord display helper ──────────────────────────────────────────────────────
 // Converts a { rootPitch, typeName } (from engine callback) to a readable symbol
@@ -1087,7 +1079,7 @@ function initialBackingState() {
     chords: null,
   }
   const saved = readLastState('backing-tracks', 1, fallback)
-  const genre = GENRE_CATALOG.some(category => category.subtypes.some(style => style.id === saved.genre)) ? saved.genre : DEFAULT_GENRE
+  const genre = (GENRE_CATALOG.some(category => category.subtypes.some(style => style.id === saved.genre)) || isGenerativeId(saved.genre)) ? saved.genre : DEFAULT_GENRE
   const selectedKey = /^[A-G](?:#|b)?$/.test(saved.selectedKey?.root) && ['major', 'minor'].includes(saved.selectedKey?.type) ? saved.selectedKey : fallback.selectedKey
   const chords = validProgression(saved.chords)
     ? saved.chords
@@ -1100,6 +1092,7 @@ function initialBackingState() {
     volumes: { ...DEFAULT_VOLUMES, ...(saved.volumes && typeof saved.volumes === 'object' ? saved.volumes : {}) },
     selectedKey,
     chords,
+    arrangement: validArrangement(saved.arrangement),
     hadSave,
   }
 }
@@ -1152,7 +1145,12 @@ export function useBackingTrackEngine() {
   const [sfStatus,           setSfStatus]             = useState('idle')
   const [sfMsg,              setSfMsg]                = useState('')
   const [selectedKey,        setSelectedKeyState]     = useState(restored.selectedKey)
-  useRemember('backing-tracks', 1, { genre, barCount, chords, tempo, maxLoops, volumes, selectedKey })
+  // Song structure for generative styles (sections on the progression's bars — see gen-engine/arranger.js)
+  const [arrangement,        setArrangementState]     = useState(restored.arrangement)
+  const [currentSection,     setCurrentSection]       = useState(null)
+  const [catalogVersion,     setCatalogVersion]       = useState(0)
+  const arrangementRef = useRef(restored.arrangement)
+  useRemember('backing-tracks', 1, { genre, barCount, chords, tempo, maxLoops, volumes, selectedKey, arrangement })
   const [playbackPhase,      setPlaybackPhase]        = useState('stopped')   // 'stopped'|'intro'|'main'|'fill'|'ending'
   const [activePartName,     setActivePartName]       = useState(null)
   const [activeStyle,        setActiveStyle]           = useState(null)
@@ -1197,6 +1195,10 @@ export function useBackingTrackEngine() {
   // ── Engine singleton per mount ──────────────────────────────────────────────
   useEffect(() => {
     engineRef.current = new BackingTrackEngine()
+    // Generative styles added after the build (analyzer / song-to-style) appear in the picker
+    loadGenIndex()
+      .then(idx => { if (mergeGenerativeCatalog(idx.styles)) setCatalogVersion(v => v + 1) })
+      .catch(() => { /* optional — the built-in generative styles still work */ })
     // Preload the initial genre's .sty so the Mixer can render dynamically
     // before the user hits Play — then, when the browser is idle, download that
     // genre's instrument packs (a few MB, cached in IndexedDB) so Play is quick.
@@ -1262,8 +1264,9 @@ export function useBackingTrackEngine() {
       applyInstrumentOverrides(genreName)
       return
     }
-    if (!(genreName in GENRE_STYLES)) throw new Error(`Unknown genre: ${genreName}`)
+    if (!(genreName in GENRE_STYLES) && !isGenerativeId(genreName)) throw new Error(`Unknown genre: ${genreName}`)
     const style = await loadStyleById(genreName)
+    if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
     styleCache.current[genreName] = style
     engine.setStyle(style)
     engine.setHumanizerConfig(HUMAN_PRESETS[GENRE_HUMAN[genreName]] ?? HUMAN_PRESETS.jazz)
@@ -1328,6 +1331,7 @@ export function useBackingTrackEngine() {
       setCurrentBeat(null)
       setPlaybackPhase('stopped')
       setActivePartName(null)
+      setCurrentSection(null)
       loopCountRef.current    = 0
       setLoopCountState(0)
       lastLoopBeatRef.current = -1
@@ -1433,7 +1437,16 @@ export function useBackingTrackEngine() {
       // Count-in is always on — play the style's Intro before the main loop
       engine.setSkipIntro(false)
 
-      engine.onBeat = ({ beat, chord, loopBeat }) => {
+      // Generative styles: hand over the song structure. A fresh seed per play
+      // means no two performances are identical (see DECISIONS.md).
+      if (engine.isGenerative()) {
+        engine.setArrangement(arrangementRef.current)
+        engine.setSeed((Date.now() % 2147483647) || 1)
+        engine.setPlannedPasses(loopsOverrideRef.current ?? maxLoopsRef.current)
+      }
+      engine.onSectionChange = ({ section }) => setCurrentSection(section ?? null)
+
+      engine.onBeat = ({ beat, chord, loopBeat, generative: genBeat, pass }) => {
         // During intro (count-in), loopBeat is -1 — don't update bar/chord
         if (loopBeat < 0) {
           setCurrentBeat(beat)
@@ -1444,9 +1457,13 @@ export function useBackingTrackEngine() {
         setCurrentBeat(beat)
         if (chord) setCurrentChordSymbol(chordObjToLabel(chord))
 
-        // Loop counting, practice mode & max loops
-        if (lastLoopBeatRef.current >= 0 && loopBeat < lastLoopBeatRef.current) {
-          loopCountRef.current += 1
+        // Loop counting, practice mode & max loops.
+        // Generative styles report the pass themselves (a song form may jump around the chart).
+        const wrapped = genBeat
+          ? pass > loopCountRef.current
+          : lastLoopBeatRef.current >= 0 && loopBeat < lastLoopBeatRef.current
+        if (wrapped) {
+          loopCountRef.current = genBeat ? pass : loopCountRef.current + 1
           setLoopCountState(loopCountRef.current)
           const lc = loopCountRef.current
 
@@ -1484,8 +1501,9 @@ export function useBackingTrackEngine() {
           }
 
           // ── Max loops ──
+          // (generative: the arranger was told the number of passes and ends the song itself)
           const ml = loopsOverrideRef.current ?? maxLoopsRef.current
-          if (ml > 0 && loopCountRef.current >= ml) {
+          if (!genBeat && ml > 0 && loopCountRef.current >= ml) {
             // Soft stop — plays ending at progression boundary
             setTimeout(() => stop(false), 0)
           }
@@ -1507,6 +1525,7 @@ export function useBackingTrackEngine() {
           setCurrentBar(0)
           setCurrentChordSymbol(null)
           setCurrentBeat(null)
+          setCurrentSection(null)
           loopCountRef.current    = 0
           setLoopCountState(0)
           lastLoopBeatRef.current = -1
@@ -1653,6 +1672,8 @@ export function useBackingTrackEngine() {
     }
 
     // ── Load chords ────────────────────────────────────────────────────────────
+    arrangementRef.current = null
+    setArrangementState(null)
     const chords = song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
     setChordsState(chords)
     chordsRef.current   = chords
@@ -1686,6 +1707,9 @@ export function useBackingTrackEngine() {
       setGenreState(prog.genre)
       genreRef.current = prog.genre
     }
+
+    arrangementRef.current = validArrangement(prog.arrangement)
+    setArrangementState(arrangementRef.current)
 
     // Deep-copy chords
     const newChords = prog.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
@@ -1774,6 +1798,14 @@ export function useBackingTrackEngine() {
     })
   }, [])
 
+  // ── Arrangement (generative styles) ──────────────────────────────────────────
+  // Takes effect on the next play (the arranger plans the whole song up front).
+  const setArrangement = useCallback((plan) => {
+    const next = validArrangement(plan)
+    arrangementRef.current = next
+    setArrangementState(next)
+  }, [])
+
   // ── Practice config ──────────────────────────────────────────────────────────
   const setPracticeConfig = useCallback((config) => {
     practiceRef.current = { ...practiceRef.current, ...config }
@@ -1805,5 +1837,12 @@ export function useBackingTrackEngine() {
     playbackPhase,
     activePartName,
     activeStyle,
+
+    // Generative styles
+    isGenerative: isGenerativeId(genre),
+    arrangement,
+    setArrangement,
+    currentSection,
+    catalogVersion,
   }
 }

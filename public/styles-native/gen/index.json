@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "styles": [
+    {
+      "id": "gen_bossa",
+      "label": "Bossa Nova — Violão",
+      "kind": "generative",
+      "category": "generative",
+      "family": "latin",
+      "path": "gen/gen_bossa.json",
+      "tempo": 132,
+      "timeSignature": "4/4",
+      "source": "rules",
+      "instruments": {
+        "piano": 0,
+        "bass": 32,
+        "guitar": 24,
+        "pad": 48
+      },
+      "transforms": [
+        "stoptime",
+        "breakdown",
+        "build",
+        "explode",
+        "pedal",
+        "hits"
+      ],
+      "ui": null
+    },
+    {
+      "id": "gen_funk",
+      "label": "Funk 16th — Tight",
+      "kind": "generative",
+      "category": "generative",
+      "family": "blues",
+      "path": "gen/gen_funk.json",
+      "tempo": 100,
+      "timeSignature": "4/4",
+      "source": "rules",
+      "instruments": {
+        "piano": 4,
+        "bass": 33,
+        "guitar": 27
+      },
+      "transforms": [
+        "halftime",
+        "doubletime",
+        "stoptime",
+        "breakdown",
+        "build",
+        "explode",
+        "pedal",
+        "hits"
+      ],
+      "ui": null
+    },
+    {
+      "id": "gen_jazz_swing",
+      "label": "Jazz Swing — Trio",
+      "kind": "generative",
+      "category": "generative",
+      "family": "jazz",
+      "path": "gen/gen_jazz_swing.json",
+      "tempo": 140,
+      "timeSignature": "4/4",
+      "source": "rules",
+      "instruments": {
+        "piano": 0,
+        "bass": 32,
+        "guitar": 26
+      },
+      "transforms": [
+        "doubletime",
+        "stoptime",
+        "breakdown",
+        "build",
+        "explode",
+        "pedal",
+        "hits"
+      ],
+      "ui": null
+    },
+    {
+      "id": "gen_pop_ballad",
+      "label": "Pop Ballad — Piano & Band",
+      "kind": "generative",
+      "category": "generative",
+      "family": "rock",
+      "path": "gen/gen_pop_ballad.json",
+      "tempo": 76,
+      "timeSignature": "4/4",
+      "source": "rules",
+      "instruments": {
+        "piano": 0,
+        "bass": 33,
+        "guitar": 25,
+        "pad": 48
+      },
+      "transforms": [
+        "halftime",
+        "doubletime",
+        "stoptime",
+        "breakdown",
+        "build",
+        "explode",
+        "pedal",
+        "hits"
+      ],
+      "ui": null
+    }
+  ]
+}

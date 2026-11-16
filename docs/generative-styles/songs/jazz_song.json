@@ -1,0 +1,110 @@
+{
+  "title": "Autumn Leaves — three choruses: two-feel head, stop-time / double-time, breakdown → pedal build → shout chorus",
+  "style": "gen_jazz_swing",
+  "tempo": 150,
+  "passes": 1,
+  "chords": "std:^Autumn Leaves$",
+  "plan": {
+    "sections": [
+      {
+        "id": "A1",
+        "type": "A",
+        "label": "A1",
+        "startBar": 0,
+        "bars": 8
+      },
+      {
+        "id": "A2",
+        "type": "A",
+        "label": "A2",
+        "startBar": 8,
+        "bars": 8
+      },
+      {
+        "id": "B",
+        "type": "B",
+        "label": "B",
+        "startBar": 16,
+        "bars": 8
+      },
+      {
+        "id": "C",
+        "type": "C",
+        "label": "C",
+        "startBar": 24,
+        "bars": 8
+      }
+    ],
+    "form": [
+      {
+        "id": "A1",
+        "label": "Chorus 1 · A1 — two-feel",
+        "energy": 0.42
+      },
+      {
+        "id": "A2",
+        "label": "Chorus 1 · A2 — two-feel",
+        "energy": 0.46
+      },
+      {
+        "id": "B",
+        "label": "Chorus 1 · B — walking",
+        "energy": 0.58
+      },
+      {
+        "id": "C",
+        "label": "Chorus 1 · C",
+        "energy": 0.56
+      },
+      {
+        "id": "A1",
+        "label": "Chorus 2 · A1 — stop-time",
+        "transform": "stoptime",
+        "energy": 0.62
+      },
+      {
+        "id": "A2",
+        "label": "Chorus 2 · A2 — walking",
+        "energy": 0.66
+      },
+      {
+        "id": "B",
+        "label": "Chorus 2 · B — double-time feel",
+        "transform": "doubletime",
+        "energy": 0.7
+      },
+      {
+        "id": "C",
+        "label": "Chorus 2 · C",
+        "energy": 0.7
+      },
+      {
+        "id": "A1",
+        "label": "Chorus 3 · A1 — bass & drums",
+        "transform": "breakdown"
+      },
+      {
+        "id": "A2",
+        "label": "Chorus 3 · A2 — dominant pedal, building",
+        "transform": "pedal",
+        "options": {
+          "pedal": 2
+        },
+        "energy": 0.62,
+        "buildBars": 8
+      },
+      {
+        "id": "B",
+        "label": "Chorus 3 · B — shout chorus",
+        "transform": "explode"
+      },
+      {
+        "id": "C",
+        "label": "Chorus 3 · C — out",
+        "energy": 0.8
+      }
+    ],
+    "passes": 1,
+    "ending": "hit"
+  }
+}

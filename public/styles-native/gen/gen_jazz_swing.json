@@ -1,0 +1,430 @@
+{
+  "kind": "generative",
+  "schema": 1,
+  "id": "gen_jazz_swing",
+  "name": "Jazz Swing — Trio",
+  "category": "jazz",
+  "tempo": 140,
+  "timeSignature": "4/4",
+  "feel": {
+    "swing": "auto"
+  },
+  "instruments": {
+    "piano": 0,
+    "bass": 32,
+    "guitar": 26
+  },
+  "provenance": {
+    "author": "hand-written rules (Fable run 2026-11-16)",
+    "influences": [
+      "jazz practice: ride pattern with feathered kick and comping snare",
+      "walking-bass pedagogy: chord tone on the change, chromatic/scale/dominant approach before it",
+      "rootless A/B piano voicings, Charleston-family comping rhythms"
+    ],
+    "copied": "nothing — no patterns taken from commercial libraries"
+  },
+  "arrange": {
+    "letters": {
+      "A": "A",
+      "B": "B",
+      "C": "C"
+    },
+    "transforms": [
+      "doubletime",
+      "stoptime",
+      "breakdown",
+      "build",
+      "explode",
+      "pedal",
+      "hits"
+    ],
+    "phraseLen": 4,
+    "fillChance": 0.3,
+    "crashMinE": 0.78,
+    "breakdown": "bass+drums",
+    "buildRoll": false,
+    "explodeTime": "ride",
+    "stopHits": [
+      0
+    ],
+    "hits": [
+      "x..x..x.",
+      "x.....x.",
+      "x..x...."
+    ]
+  },
+  "sections": {
+    "intro": {
+      "energy": 0.42
+    },
+    "A": {
+      "energy": 0.55
+    },
+    "B": {
+      "energy": 0.66
+    },
+    "C": {
+      "energy": 0.62
+    },
+    "verse": {
+      "energy": 0.52
+    },
+    "prechorus": {
+      "energy": 0.6
+    },
+    "chorus": {
+      "energy": 0.72
+    },
+    "bridge": {
+      "energy": 0.64
+    },
+    "solo": {
+      "energy": 0.74
+    },
+    "breakdown": {
+      "energy": 0.4,
+      "transform": "breakdown"
+    },
+    "interlude": {
+      "energy": 0.45
+    },
+    "outro": {
+      "energy": 0.55
+    }
+  },
+  "ending": {
+    "type": "hit"
+  },
+  "drums": {
+    "human": {
+      "timingMs": 4,
+      "vel": 6
+    },
+    "crashLevel": 0.85,
+    "fills": {
+      "feel": "triplet",
+      "maxSize": 3
+    },
+    "tiers": [
+      {
+        "maxE": 0.4,
+        "groove": "light"
+      },
+      {
+        "maxE": 0.76,
+        "groove": "main"
+      },
+      {
+        "maxE": 1,
+        "groove": "hot"
+      }
+    ],
+    "grooves": {
+      "light": {
+        "lanes": [
+          {
+            "inst": "ride",
+            "role": "time",
+            "pat": "x.xxx.xx",
+            "prob": "...6...6",
+            "vel": 68,
+            "fresh": true
+          },
+          {
+            "inst": "hatPedal",
+            "role": "time",
+            "pat": "..x...x.",
+            "vel": 56
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": ".g...g.g",
+            "prob": ".1...1.2",
+            "vel": 70,
+            "fresh": true
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "o.......",
+            "prob": "3.......",
+            "vel": 70,
+            "fresh": true
+          }
+        ]
+      },
+      "main": {
+        "lanes": [
+          {
+            "inst": "ride",
+            "role": "time",
+            "pat": "x.Xxx.Xx",
+            "prob": "...9...9",
+            "vel": 78,
+            "fresh": true
+          },
+          {
+            "inst": "ride",
+            "role": "time",
+            "pat": ".o...o..",
+            "prob": ".1...1..",
+            "vel": 70,
+            "fresh": true
+          },
+          {
+            "inst": "hatPedal",
+            "role": "time",
+            "pat": "..x...x.",
+            "vel": 62
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "g.g.g.g.",
+            "prob": "5.4.5.4.",
+            "vel": 86
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": ".o.o.o.o",
+            "prob": ".1.2.1.2",
+            "vel": 92,
+            "fresh": true
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": ".o.g.o.g",
+            "prob": ".2.2.2.3",
+            "vel": 80,
+            "fresh": true
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": "..g...g.",
+            "prob": "..1...1.",
+            "vel": 74,
+            "fresh": true
+          }
+        ]
+      },
+      "hot": {
+        "lanes": [
+          {
+            "inst": "ride",
+            "role": "time",
+            "pat": "x.XxX.Xx",
+            "prob": "...9...9",
+            "vel": 86,
+            "fresh": true
+          },
+          {
+            "inst": "ride",
+            "role": "time",
+            "pat": ".o...o..",
+            "prob": ".2...2..",
+            "vel": 76,
+            "fresh": true
+          },
+          {
+            "inst": "hatPedal",
+            "role": "time",
+            "pat": "..x...x.",
+            "vel": 70
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "g.g.g.g.",
+            "prob": "6.5.6.5.",
+            "vel": 90
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": ".x.x.x.x",
+            "prob": ".2.3.2.3",
+            "vel": 98,
+            "fresh": true
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": ".x.o.x.o",
+            "prob": ".3.3.3.4",
+            "vel": 88,
+            "fresh": true
+          },
+          {
+            "inst": "snare",
+            "role": "ghost",
+            "pat": "o.g.o.g.",
+            "prob": "1.2.1.2.",
+            "vel": 78,
+            "fresh": true
+          },
+          {
+            "inst": "rim",
+            "role": "backbeat",
+            "pat": "......x.",
+            "prob": "......2.",
+            "vel": 80,
+            "fresh": true
+          }
+        ]
+      }
+    }
+  },
+  "bass": {
+    "range": [
+      28,
+      55
+    ],
+    "center": 41,
+    "vel": 96,
+    "pushMs": -6,
+    "skip": 0.12,
+    "tiers": [
+      {
+        "maxE": 0.48,
+        "gen": "twofeel",
+        "pickup": 0.3
+      },
+      {
+        "maxE": 1,
+        "gen": "walking"
+      }
+    ]
+  },
+  "keys": {
+    "select": "free",
+    "anticipate": "always",
+    "antWindow": 0.5,
+    "anticHold": 0.7,
+    "vel": 72,
+    "pushMs": 6,
+    "stab": 0.22,
+    "voicing": {
+      "type": "rootless",
+      "lo": 48,
+      "hi": 72,
+      "lift": 4,
+      "quartal": 0.5
+    },
+    "patterns": [
+      {
+        "pat": "C--.....",
+        "w": 3,
+        "maxE": 0.6
+      },
+      {
+        "pat": "...C--..",
+        "w": 3,
+        "maxE": 0.65
+      },
+      {
+        "pat": ".......C",
+        "w": 2,
+        "maxE": 0.7
+      },
+      {
+        "pat": "...S....",
+        "w": 2,
+        "maxE": 0.6
+      },
+      {
+        "pat": "........",
+        "w": 2,
+        "maxE": 0.55
+      },
+      {
+        "pat": "C--S....",
+        "w": 4,
+        "minE": 0.4
+      },
+      {
+        "pat": ".S..C--.",
+        "w": 3,
+        "minE": 0.4
+      },
+      {
+        "pat": "...S...C",
+        "w": 4,
+        "minE": 0.4
+      },
+      {
+        "pat": ".S.S....",
+        "w": 2,
+        "minE": 0.45
+      },
+      {
+        "pat": "...C---.",
+        "w": 2,
+        "minE": 0.4,
+        "maxE": 0.8
+      },
+      {
+        "pat": "S..S..S.",
+        "w": 2,
+        "minE": 0.5
+      },
+      {
+        "pat": "...S.S..",
+        "w": 2,
+        "minE": 0.5
+      },
+      {
+        "pat": "C......C",
+        "w": 2,
+        "minE": 0.45
+      },
+      {
+        "pat": "S..S..SC",
+        "w": 2,
+        "minE": 0.68
+      },
+      {
+        "pat": "C-.S.S.C",
+        "w": 2,
+        "minE": 0.68
+      },
+      {
+        "pat": ".S.S.S.S",
+        "w": 1,
+        "minE": 0.72
+      },
+      {
+        "pat": "C--S..SC",
+        "w": 2,
+        "minE": 0.7
+      },
+      {
+        "pat": ".S.S...C",
+        "w": 2,
+        "turn": true
+      },
+      {
+        "pat": "...S.S.C",
+        "w": 2,
+        "turn": true
+      }
+    ]
+  },
+  "guitar": {
+    "minE": 0.8,
+    "shape": "jazz",
+    "select": "section",
+    "anticipate": false,
+    "vel": 60,
+    "pushMs": 2,
+    "stab": 0.4,
+    "patterns": [
+      {
+        "pat": "s.S.s.S."
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "title": "Blue Bossa — guitar-and-bass intro, band enters, ride chorus, stop-time, strings, ritardando ending",
+  "style": "gen_bossa",
+  "tempo": 138,
+  "passes": 1,
+  "chords": "std:^Blue Bossa$",
+  "plan": {
+    "sections": [
+      {
+        "id": "A",
+        "type": "A",
+        "label": "A",
+        "startBar": 0,
+        "bars": 8
+      },
+      {
+        "id": "B",
+        "type": "B",
+        "label": "B",
+        "startBar": 8,
+        "bars": 8
+      }
+    ],
+    "form": [
+      {
+        "id": "A",
+        "label": "Intro · A — guitar & bass only",
+        "transform": "breakdown"
+      },
+      {
+        "id": "B",
+        "label": "Intro · B — guitar & bass only",
+        "transform": "breakdown"
+      },
+      {
+        "id": "A",
+        "label": "Chorus 1 · A — band in (hi-hat)",
+        "energy": 0.5
+      },
+      {
+        "id": "B",
+        "label": "Chorus 1 · B — ride",
+        "energy": 0.62
+      },
+      {
+        "id": "A",
+        "label": "Chorus 2 · A — piano joins",
+        "energy": 0.64
+      },
+      {
+        "id": "B",
+        "label": "Chorus 2 · B",
+        "energy": 0.72
+      },
+      {
+        "id": "A",
+        "label": "Chorus 3 · A — stop-time",
+        "transform": "stoptime",
+        "energy": 0.6
+      },
+      {
+        "id": "B",
+        "label": "Chorus 3 · B — strings, full",
+        "transform": "explode"
+      },
+      {
+        "id": "A",
+        "label": "Out · A — coming down",
+        "energy": 0.5
+      },
+      {
+        "id": "B",
+        "label": "Out · B",
+        "energy": 0.44
+      }
+    ],
+    "passes": 1,
+    "ending": "rit"
+  }
+}

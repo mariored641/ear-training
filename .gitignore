@@ -83,3 +83,9 @@ create_icons.py
 create-simple-icons.html
 generate-icons.html
 make-icons.html
+
+# Generative styles run (Fable): local audio, renders, Python env
+listening/
+tools/style-from-audio/input/
+tools/style-from-audio/work/
+tools/style-from-audio/.venv/

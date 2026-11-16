@@ -146,7 +146,20 @@ function getCategory(genreId) {
  * @returns {object|null}    { drums, bass, piano, guitar } or null when the
  *                           caller should not override (biab category).
  */
+// Generative styles carry their own instruments ({ piano, bass, guitar, pad } → GM program).
+const REGISTERED = new Map()
+
+/** Register the instruments of a style that is not in the static tables (generative styles). */
+export function registerGenreInstruments(genreId, instruments = {}) {
+  const map = {}
+  for (const role of ['piano', 'bass', 'guitar', 'pad', 'drums']) {
+    if (Number.isInteger(instruments[role])) map[role] = { program: instruments[role], volume: 90 }
+  }
+  REGISTERED.set(genreId, map)
+}
+
 export function getInstrumentMap(genreId) {
+  if (REGISTERED.has(genreId)) return REGISTERED.get(genreId)
   const category = getCategory(genreId)
   const base = DEFAULTS_BY_CATEGORY[category]
   if (base === null) return null              // explicit "don't override" (biab)

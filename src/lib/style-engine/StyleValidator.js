@@ -3,7 +3,10 @@
  * Returns { valid: boolean, errors: string[], warnings: string[] }
  */
 
+import { validateGenStyle } from '../gen-engine/schema.js'
+
 export function validateStyle(style) {
+  if (style?.kind === 'generative') return validateGenStyle(style)
   const errors = []
   const warnings = []
 

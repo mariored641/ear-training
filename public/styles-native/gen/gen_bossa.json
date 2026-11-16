@@ -1,0 +1,339 @@
+{
+  "kind": "generative",
+  "schema": 1,
+  "id": "gen_bossa",
+  "name": "Bossa Nova — Violão",
+  "category": "latin",
+  "tempo": 132,
+  "timeSignature": "4/4",
+  "feel": {
+    "swing": 0.5,
+    "swing16": 0.5
+  },
+  "instruments": {
+    "piano": 0,
+    "bass": 32,
+    "guitar": 24,
+    "pad": 48
+  },
+  "provenance": {
+    "author": "hand-written rules (Fable run 2026-11-16)",
+    "influences": [
+      "bossa nova practice: cross-stick clave over even hi-hat eighths, 'heartbeat' kick",
+      "bossa bass: root and fifth in dotted-quarter + eighth, anticipating the next root",
+      "João Gilberto-style two-bar guitar comping rhythms"
+    ],
+    "copied": "nothing — no patterns taken from commercial libraries"
+  },
+  "arrange": {
+    "letters": {
+      "A": "A",
+      "B": "B",
+      "C": "C"
+    },
+    "transforms": [
+      "stoptime",
+      "breakdown",
+      "build",
+      "explode",
+      "pedal",
+      "hits"
+    ],
+    "phraseLen": 4,
+    "fillChance": 0.22,
+    "crashMinE": 0.8,
+    "breakdown": "guitar+bass",
+    "buildRoll": false,
+    "explodeTime": "ride",
+    "stopHits": [
+      0
+    ],
+    "hits": [
+      "x.....x.....x...",
+      "x.....x.x......."
+    ]
+  },
+  "sections": {
+    "intro": {
+      "energy": 0.34,
+      "tacet": [
+        "drums"
+      ]
+    },
+    "A": {
+      "energy": 0.52,
+      "time": "hat"
+    },
+    "B": {
+      "energy": 0.66,
+      "time": "ride"
+    },
+    "C": {
+      "energy": 0.6,
+      "time": "ride"
+    },
+    "verse": {
+      "energy": 0.5,
+      "time": "hat"
+    },
+    "prechorus": {
+      "energy": 0.58
+    },
+    "chorus": {
+      "energy": 0.7,
+      "time": "ride"
+    },
+    "bridge": {
+      "energy": 0.6,
+      "time": "ride"
+    },
+    "solo": {
+      "energy": 0.7,
+      "time": "ride"
+    },
+    "breakdown": {
+      "energy": 0.36,
+      "transform": "breakdown"
+    },
+    "interlude": {
+      "energy": 0.42
+    },
+    "outro": {
+      "energy": 0.46
+    }
+  },
+  "ending": {
+    "type": "rit"
+  },
+  "drums": {
+    "human": {
+      "timingMs": 3,
+      "vel": 5
+    },
+    "crashLevel": 0.72,
+    "fills": {
+      "feel": "latin",
+      "maxSize": 2
+    },
+    "tiers": [
+      {
+        "maxE": 0.42,
+        "groove": "light"
+      },
+      {
+        "maxE": 1,
+        "groove": "main"
+      }
+    ],
+    "grooves": {
+      "light": {
+        "lanes": [
+          {
+            "inst": "hat",
+            "role": "time",
+            "pat": "x.o.x.o.x.o.x.o.",
+            "vel": 56
+          },
+          {
+            "inst": "rim",
+            "role": "backbeat",
+            "pat": "x.....x.....x...|....x.....x.....",
+            "vel": 68
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "x.......x.......",
+            "vel": 74
+          }
+        ]
+      },
+      "main": {
+        "lanes": [
+          {
+            "inst": "hat",
+            "role": "time",
+            "pat": "x.o.x.o.x.o.x.o.",
+            "vel": 64
+          },
+          {
+            "inst": "rim",
+            "role": "backbeat",
+            "pat": "x.....x.....x...|....x.....x.....",
+            "vel": 78
+          },
+          {
+            "inst": "rim",
+            "role": "backbeat",
+            "pat": "................|..............o.",
+            "prob": "................|..............3.",
+            "vel": 70
+          },
+          {
+            "inst": "kick",
+            "role": "kick",
+            "pat": "x.....o.x.....o.",
+            "vel": 84
+          },
+          {
+            "inst": "shaker",
+            "role": "perc",
+            "pat": "ogxgogxgogxgogxg",
+            "vel": 54,
+            "minE": 0.6
+          },
+          {
+            "inst": "hatOpen",
+            "role": "time",
+            "pat": "..............o.",
+            "vel": 62,
+            "when": "mid",
+            "minE": 0.5
+          }
+        ]
+      }
+    }
+  },
+  "bass": {
+    "gen": "pattern",
+    "range": [
+      28,
+      50
+    ],
+    "vel": 92,
+    "gate": 0.9,
+    "pushMs": -2,
+    "approach": 0,
+    "fillProb": 0.25,
+    "tiers": [
+      {
+        "maxE": 0.42,
+        "patterns": [
+          {
+            "pat": "R--.5--.",
+            "w": 3
+          },
+          {
+            "pat": "R--.f--.",
+            "w": 2
+          }
+        ]
+      },
+      {
+        "maxE": 1,
+        "patterns": [
+          {
+            "pat": "R--55--A",
+            "w": 3
+          },
+          {
+            "pat": "R--ff--A",
+            "w": 2
+          },
+          {
+            "pat": "R--R5--A",
+            "w": 1
+          },
+          {
+            "pat": "R--55-pa",
+            "w": 2,
+            "turn": true
+          }
+        ]
+      }
+    ]
+  },
+  "guitar": {
+    "shape": "jazz",
+    "select": "section",
+    "anticipate": "always",
+    "antWindow": 0.5,
+    "anticHold": 0.5,
+    "vel": 70,
+    "pushMs": 4,
+    "gate": 0.85,
+    "strumMs": 4,
+    "tiers": [
+      {
+        "maxE": 0.42,
+        "patterns": [
+          {
+            "pat": "C-....c-....c-..|....c-....c-....",
+            "w": 1
+          }
+        ]
+      },
+      {
+        "maxE": 1,
+        "patterns": [
+          {
+            "pat": "C-....c-....c-..|....c-....c-....",
+            "w": 3
+          },
+          {
+            "pat": "C-..c-....c-..c-|..c-....C-..c-..",
+            "w": 3
+          },
+          {
+            "pat": "C-....c-..c-....|..c-..c-....c-..",
+            "w": 2
+          },
+          {
+            "pat": "C-....c-....c-c-|..c-....c-..c-..",
+            "w": 2
+          }
+        ]
+      }
+    ]
+  },
+  "keys": {
+    "minE": 0.58,
+    "select": "free",
+    "anticipate": "always",
+    "antWindow": 0.5,
+    "vel": 60,
+    "pushMs": 6,
+    "stab": 0.25,
+    "voicing": {
+      "type": "rootless",
+      "lo": 55,
+      "hi": 77,
+      "lift": 3
+    },
+    "patterns": [
+      {
+        "pat": "...C--..",
+        "w": 3
+      },
+      {
+        "pat": ".......C",
+        "w": 2
+      },
+      {
+        "pat": "C--.....",
+        "w": 2
+      },
+      {
+        "pat": "..S..S..",
+        "w": 2
+      },
+      {
+        "pat": "........",
+        "w": 3
+      },
+      {
+        "pat": "C--..S..",
+        "w": 2,
+        "minE": 0.7
+      }
+    ]
+  },
+  "pad": {
+    "minE": 0.78,
+    "voicing": "triad",
+    "size": 3,
+    "lo": 57,
+    "hi": 79,
+    "vel": 44
+  }
+}
