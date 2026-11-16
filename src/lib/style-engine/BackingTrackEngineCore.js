@@ -71,6 +71,13 @@ const DRUM_CHANNEL = 9
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Same harmony (root + quality) — chord objects are per-item, so identity is not enough. */
+function sameChord(a, b) {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.rootPitch === b.rootPitch && a.typeName === b.typeName
+}
+
 export class BackingTrackEngineCore {
   /**
    * @param {object} io  { init, isReady, resumeAudio, now, noteOn, noteOff,
@@ -484,7 +491,7 @@ export class BackingTrackEngineCore {
     const chord    = this._getChordAtBeat(loopBeat)
 
     // Detect chord change
-    if (chord !== this._lastChord) {
+    if (!sameChord(chord, this._lastChord)) {
       if (this._lastChord !== null) {
         this.onChordChange?.({ from: this._lastChord, to: chord, bar, beat })
       }
@@ -913,7 +920,7 @@ export class BackingTrackEngineCore {
     const loopBeat = ending ? -1 : meta.srcBar * this._beatsPerBar + beat
     const chord    = ending ? null : this._getChordAtBeat(loopBeat)
 
-    if (!ending && chord !== this._lastChord) {
+    if (!ending && !sameChord(chord, this._lastChord)) {
       if (this._lastChord !== null) {
         this.onChordChange?.({ from: this._lastChord, to: chord, bar, beat })
       }
