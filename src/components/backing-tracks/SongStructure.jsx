@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { TRANSFORMS } from '../../lib/gen-engine/arranger.js'
 import {
   formRows, setSectionType, patchOccurrence, duplicateOccurrence, removeOccurrence, moveOccurrence,
+  setIntro, setEnding,
 } from '../../lib/gen-engine/planEdit.js'
 
 /** Section types offered in the editor (the letters A/B/C stay available for jazz forms). */
@@ -12,6 +13,13 @@ const TRANSFORM_ICON = {
 }
 const BUILD_CHOICES = [0, 2, 4]
 const FILL_CHOICES = ['auto', 'none', 'small', 'big']
+/** Song-level choices: intro (null = style default) and ending. */
+const INTRO_CHOICES = [
+  { value: null, key: 'introDefault' },
+  { value: 'auto', key: 'introAuto' },
+  { value: 'none', key: 'introNone' },
+]
+const ENDING_CHOICES = ['auto', 'hit', 'rit', 'tag', 'none']
 
 /**
  * Song structure for generative styles: the form as a row of section chips,
@@ -84,6 +92,33 @@ export function SongStructure({ plan, allowed, currentSection, isPlaying, markMo
             </span>
           </button>
         ))}
+      </div>
+
+      <div className="ss-song">
+        <span className="ss-label">{t('backing.structure.intro')}</span>
+        <div className="ss-options">
+          {INTRO_CHOICES.map(({ value, key }) => (
+            <button
+              key={key}
+              className={`ss-opt${(plan.intro ?? null) === value ? ' on' : ''}`}
+              onClick={() => onChange(setIntro(plan, value))}
+            >
+              {t(`backing.structure.${key}`)}
+            </button>
+          ))}
+        </div>
+        <span className="ss-label">{t('backing.structure.ending')}</span>
+        <div className="ss-options">
+          {ENDING_CHOICES.map(x => (
+            <button
+              key={x}
+              className={`ss-opt${(plan.ending ?? 'auto') === x ? ' on' : ''}`}
+              onClick={() => onChange(setEnding(plan, x))}
+            >
+              {t(`backing.structure.endings.${x}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {row && (

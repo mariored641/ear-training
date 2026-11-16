@@ -30,6 +30,7 @@
       "C": "C"
     },
     "transforms": [
+      "halftime",
       "doubletime",
       "stoptime",
       "breakdown",

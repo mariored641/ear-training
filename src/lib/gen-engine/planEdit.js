@@ -77,6 +77,7 @@ export function resolvePlan(arrangement, progression, bpb, style) {
     form,
     passes: norm.passes,
     ending: norm.ending,
+    intro: norm.intro ?? null,
     auto: !(Array.isArray(arrangement?.sections) && arrangement.sections.length),
     totalBars: bars.length,
   }
@@ -90,7 +91,18 @@ export function toStoredPlan(plan) {
     form: plan.form.map(o => ({ ...o })),
     passes: plan.passes ?? 0,
     ending: plan.ending ?? 'auto',
+    ...(plan.intro != null ? { intro: plan.intro } : {}),
   }
+}
+
+/** Choose what plays before the form: "auto", "none", or null for the style's default. */
+export function setIntro(plan, value) {
+  return { ...plan, intro: value ?? null }
+}
+
+/** Choose how the song ends: auto | hit | rit | tag | none. */
+export function setEnding(plan, value) {
+  return { ...plan, ending: value ?? 'auto' }
 }
 
 /** Index of the section that contains a bar. */

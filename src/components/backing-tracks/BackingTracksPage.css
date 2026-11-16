@@ -1783,6 +1783,13 @@ body.backing-page-active #root {
   gap: 6px;
   direction: ltr; /* the form reads like the chart: left to right */
 }
+.ss-song {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: start;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
 .ss-chip {
   display: flex;
   flex-direction: column;
