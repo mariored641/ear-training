@@ -301,6 +301,35 @@ export class BackingTrackEngineCore {
     // Ensure AudioContext is running (browsers require a user gesture first)
     await this._io.resumeAudio()
 
+    this._resetForPlay()
+
+    if (this._style.kind === 'generative') {
+      this._playGenerative()
+      return
+    }
+
+    // Create clock
+    this._clock = this._io.createClock()
+    this._clock.setTempo(this._style.tempo || 120)
+    this._clock.setTimeSignature(this._beatsPerBar)
+
+    this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
+      this._onScheduleBeat(beat, bar, audioTime, beatDuration)
+    }
+    this._clock.onBeat = ({ beat, bar }) => {
+      this._onBeat(beat, bar)
+    }
+
+    this._clock.start()
+  }
+
+  /**
+   * Reset the playback state machine to the start (Intro if the style has one, else Main_A).
+   * Shared by play() and the offline video renderer, which then drives _onScheduleBeat /
+   * _onBeat itself, beat by beat, instead of the audio clock.
+   * Generative styles only get the state reset; _playGenerative() does the rest.
+   */
+  _resetForPlay() {
     // Reset runtime state
     this._noteTimers              = []
     this._partLoopCount           = 0
@@ -314,10 +343,7 @@ export class BackingTrackEngineCore {
     this._introOffsetBeats        = 0
     this._progressionLoopCount    = 0
 
-    if (this._style.kind === 'generative') {
-      this._playGenerative()
-      return
-    }
+    if (this._style.kind === 'generative') return
 
     // Decide starting part: Intro if available (and not skipped), else Main_A
     const introName = this._skipIntro ? null : getIntroName('Main_A', this._style.parts)
@@ -336,20 +362,6 @@ export class BackingTrackEngineCore {
     }
 
     this._emitPhaseChange()
-
-    // Create clock
-    this._clock = this._io.createClock()
-    this._clock.setTempo(this._style.tempo || 120)
-    this._clock.setTimeSignature(this._beatsPerBar)
-
-    this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
-      this._onScheduleBeat(beat, bar, audioTime, beatDuration)
-    }
-    this._clock.onBeat = ({ beat, bar }) => {
-      this._onBeat(beat, bar)
-    }
-
-    this._clock.start()
   }
 
   /**
@@ -691,30 +703,41 @@ export class BackingTrackEngineCore {
    * so timing is consistent regardless of when this callback fires.
    */
   _scheduleBeatNotes(partBeat) {
-    const { phrases, windowAudioTime, beatDuration } = this._pendingNotes
     const now = this._io.now()
+    const { beatDuration } = this._pendingNotes
 
-    for (const [accType, notes] of Object.entries(phrases)) {
-      const channel = ACCTYPE_TO_CHANNEL[accType]
-      if (channel === undefined) continue
-
-      // Filter to notes whose onset falls in this beat's slice
-      const beatNotes = notes.filter(
-        n => n.position >= partBeat && n.position < partBeat + 1
-      )
-
-      for (const note of beatNotes) {
-        const noteOnAt  = windowAudioTime + note.position * beatDuration
-        const noteOffAt = noteOnAt  + note.duration * beatDuration
-
-        this._emitNote(channel, note, noteOnAt, noteOffAt, now)
-      }
+    for (const n of this._notesForBeat(partBeat)) {
+      this._emitNote(n.channel, n.note, n.onAt, n.onAt + n.note.duration * beatDuration, now)
     }
 
     // Prevent unbounded timer array growth
     if (this._noteTimers.length > 2000) {
       this._noteTimers = this._noteTimers.slice(-1000)
     }
+  }
+
+  /**
+   * Notes of the pending window whose onset falls in [partBeat, partBeat + 1), with absolute
+   * times on the window's clock (audio-context seconds live, timeline seconds offline).
+   * offAt is null for drums (GM percussion is self-decaying). `note` is the source note.
+   */
+  _notesForBeat(partBeat) {
+    const { phrases, windowAudioTime, beatDuration } = this._pendingNotes
+    const out = []
+    for (const [accType, notes] of Object.entries(phrases)) {
+      const channel = ACCTYPE_TO_CHANNEL[accType]
+      if (channel === undefined) continue
+      for (const n of notes) {
+        if (n.position < partBeat || n.position >= partBeat + 1) continue
+        const onAt = windowAudioTime + n.position * beatDuration
+        out.push({
+          channel, pitch: n.pitch, velocity: n.velocity, onAt,
+          offAt: channel === DRUM_CHANNEL ? null : onAt + n.duration * beatDuration,
+          note: n,
+        })
+      }
+    }
+    return out
   }
 
   // ── Internal — partSize alignment ─────────────────────────────────────────

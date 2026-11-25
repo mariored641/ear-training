@@ -22,7 +22,7 @@ import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
 import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
 
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
-// 4 categories × 3 sub-styles each
+// Each subtype loads native JSON via loadStyleById (ambient is the procedural exception).
 
 export const GENRE_CATALOG = [
   {
@@ -43,8 +43,8 @@ export const GENRE_CATALOG = [
   },
   {
     category: 'latin',
-    label: 'Latin',
-    icon: '🌴',
+    label: 'World',
+    icon: '🌍',
     subtypes: [
       { id: 'latin_bossa',     label: 'Cool Bossa',      bpm: 168, sty: '/styles/Latin/CoolBossa.S460.sty',        human: 'bossa' },
       { id: 'latin_samba',     label: 'Brazilian Samba', bpm: 96,  sty: '/styles/Latin/BrazilianSamba.sty',        human: 'latin' },
@@ -54,6 +54,7 @@ export const GENRE_CATALOG = [
       { id: 'latin_samba2',    label: 'Samba 3',         bpm: 110, sty: '/styles/Latin/Samba_3.S506.STY',          human: 'latin' },
       { id: 'latin_salsa',     label: 'Salsa 1',         bpm: 92,  sty: '/styles/Latin/Salsa 1.S651.STY',          human: 'latin' },
       { id: 'latin_chacha',    label: 'Organ Cha-Cha',   bpm: 132, sty: '/styles/Latin/OrganChaCha.sty',           human: 'latin' },
+      { id: 'reggae',          label: 'Reggae',          bpm: 84,  human: 'reggae' },
     ],
   },
   {
@@ -196,7 +197,7 @@ export function channelProgramsForGenre(genreId) {
 }
 
 /** Set of MIDI channels that have notes anywhere in the style (null = unknown → all) */
-function usedChannelsOfStyle(style) {
+export function usedChannelsOfStyle(style) {
   if (style?.kind === 'generative') return new Set(genStyleChannels(style))
   if (!style?.parts) return null
   const used = new Set()
@@ -855,6 +856,19 @@ export const GENRE_DEFAULTS = {
     ],
   },
 
+  // ── Reggae — one chord per bar so the four mains are easy to hear ──
+  reggae: {
+    tempo: 84,
+    defaultChord: { root: 'C', quality: 'major', extensions: [] },
+    presetBarCount: 4,
+    preset: [
+      { root: 'C', quality: 'major', extensions: [] },
+      { root: 'G', quality: 'major', extensions: [] },
+      { root: 'A', quality: 'minor', extensions: [] },
+      { root: 'F', quality: 'major', extensions: [] },
+    ],
+  },
+
   // ── Ambient ──
   ambient_strings: {
     tempo: 75,
@@ -1056,7 +1070,7 @@ export const ACCTYPE_TO_CHANNEL_KEY = {
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
-const DEFAULT_VOLUMES = {
+export const DEFAULT_VOLUMES = {
   piano:  0.85,
   bass:   0.85,
   guitar: 0.85,
@@ -1736,6 +1750,36 @@ export function useBackingTrackEngine() {
     if (wasPlaying) setTimeout(() => play(), 100)
   }, [stop, play])
 
+  // ── Load a lesson preset ("אלתור בהישג יד") ──────────────────────────────────
+  // Fills genre, chords, tempo and key. Never starts playback (stops it if running).
+  const loadLessonPreset = useCallback((preset) => {
+    if (isPlayingRef.current) stop(true)
+    if (preset.genre && preset.genre in GENRE_STYLES) {
+      setGenreState(preset.genre)
+      genreRef.current = preset.genre
+    }
+    const newChords = preset.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
+    setChordsState(newChords)
+    chordsRef.current = newChords
+    const count = progressionBarCount(newChords, 4)
+    setBarCountState(count)
+    barCountRef.current = count
+    if (preset.tempo) {
+      setTempoState(preset.tempo)
+      tempoRef.current = preset.tempo
+      engineRef.current?.setTempo(preset.tempo)
+    }
+    if (preset.key) {
+      const key = { root: preset.key.root, type: preset.key.type }
+      setSelectedKeyState(key)
+      selectedKeyRef.current = key
+    }
+    // Load the style in the background (mixer + beatsPerBar), keeping the lesson tempo.
+    if (!isAmbientGenre(genreRef.current)) {
+      ensureStyle(genreRef.current, { keepTempo: true }).catch(err => console.warn('[loadLessonPreset] style preload failed', err))
+    }
+  }, [stop, ensureStyle])
+
   // ── Set individual chord ─────────────────────────────────────────────────────
   const setChord = useCallback((barIndex, chord) => {
     setChordsState(prev => {
@@ -1819,7 +1863,7 @@ export function useBackingTrackEngine() {
     genre, barCount, chords, tempo, isPlaying, currentBar,
     maxLoops, volumes, isLoading,
     play, stop, setTempo, setMaxLoops, prepareForExport,
-    setGenre, setBarCount, loadPreset, loadJazzPreset, loadSavedProgression,
+    setGenre, setBarCount, loadPreset, loadJazzPreset, loadSavedProgression, loadLessonPreset,
     setChord, replaceChords, previewChord,
     setVolume,
     initPlayer: () => {},  // backward-compat no-op
