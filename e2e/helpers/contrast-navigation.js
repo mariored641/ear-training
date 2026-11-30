@@ -33,6 +33,8 @@ export async function walkContrast(page, base, capture) {
     : route==='/looper' ? ['.looper-settings-btn'] : route==='/feedback' ? ['.fb-tab >> nth=1'] : route==='/exercise/4' ? ['.presets-btn-inline:not(.save-btn)', '.presets-btn-inline.save-btn'] : route.startsWith('/exercise/') ? ['.et-header-level-trigger','button:has-text("Settings"),button:has-text("הגדרות")']
     : route==='/positions' ? ['.pct-more-btn'] : [];
   for(let i=0;i<panels.length;i++) {
+   // The preset dialogs live in Advanced Subdivisions, which is no longer the last tab.
+   if(route==='/exercise/4') await page.locator('.tab-button').nth(2).click();
    const button=page.locator(panels[i]).first();
    const required=!route.startsWith('/exercise/') || route==='/exercise/4' || (i===0 && /^\/exercise\/[A-Z]/.test(route));
    if(required) await button.waitFor({state:'visible'});
