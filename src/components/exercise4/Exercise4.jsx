@@ -7,12 +7,13 @@ import RhythmExplorer from './RhythmExplorer';
 import Polyrhythm from './Polyrhythm';
 import AdvancedSubdivisions from './AdvancedSubdivisions';
 import StickyControls from './StickyControls';
+import DrumMachine from './drum/DrumMachine';
 import CellIcon from './CellIcon';
 import { clampTempo, tapTempo } from '../../utils/rhythm/patterns';
 import { readLastState, useRemember } from '../../utils/lastState';
 import './Exercise4.css';
 
-const RHYTHM_TABS = ['rhythmExplorer', 'polyrhythm', 'advanced'];
+const RHYTHM_TABS = ['rhythmExplorer', 'polyrhythm', 'advanced', 'drumMachine'];
 const RHYTHM_SOUNDS = ['classicClick', 'drumKit'];
 
 const CELL_LEGEND = [
@@ -47,6 +48,8 @@ const Exercise4 = () => {
   const rhythmExplorerRef = React.useRef(null);
   const polyrhythmRef = React.useRef(null);
   const advancedSubdivisionsRef = React.useRef(null);
+  const drumMachineRef = React.useRef(null);
+  const isDrumMachine = activeTab === 'drumMachine';
 
   // Stop all playback
   const stopPlayback = () => {
@@ -80,6 +83,8 @@ const Exercise4 = () => {
       polyrhythmRef.current.handlePlayStop();
     } else if (activeTab === 'advanced' && advancedSubdivisionsRef.current) {
       advancedSubdivisionsRef.current.handlePlayStop();
+    } else if (isDrumMachine && drumMachineRef.current) {
+      drumMachineRef.current.handlePlayStop();
     }
   };
 
@@ -91,6 +96,8 @@ const Exercise4 = () => {
       polyrhythmRef.current.handleClear();
     } else if (activeTab === 'advanced' && advancedSubdivisionsRef.current) {
       advancedSubdivisionsRef.current.handleClear();
+    } else if (isDrumMachine && drumMachineRef.current) {
+      drumMachineRef.current.handleClear();
     }
   };
 
@@ -129,6 +136,12 @@ const Exercise4 = () => {
         >
           {t('rhythm.advanced')}
         </button>
+        <button
+          className={`tab-button ${isDrumMachine ? 'active' : ''}`}
+          onClick={() => handleTabChange('drumMachine')}
+        >
+          {t('rhythm.drumMachine')}
+        </button>
       </div>
 
       {/* Sticky Controls - Shared across all tabs */}
@@ -141,22 +154,35 @@ const Exercise4 = () => {
         onTap={handleTap}
         soundSet={sharedSoundSet}
         setSoundSet={setSharedSoundSet}
+        showSoundSwitcher={!isDrumMachine}
       />
 
       {/* Cell legend - same colors/icons in every tab */}
-      <div className="cell-legend">
-        {CELL_LEGEND.map(([state, key]) => (
-          <span key={state} className="cell-legend-item">
-            <span className={`cell-legend-swatch rc rc-${state}`}>
-              <CellIcon state={state} />
+      {/* The drum machine labels every lane, so it needs no legend */}
+      {!isDrumMachine && (
+        <div className="cell-legend">
+          {CELL_LEGEND.map(([state, key]) => (
+            <span key={state} className="cell-legend-item">
+              <span className={`cell-legend-swatch rc rc-${state}`}>
+                <CellIcon state={state} />
+              </span>
+              {t(key)}
             </span>
-            {t(key)}
-          </span>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Tab Content */}
-      <div className="tab-content">
+      <div className={`tab-content ${isDrumMachine ? 'tab-content-fill' : ''}`}>
+        {isDrumMachine && (
+          <DrumMachine
+            ref={drumMachineRef}
+            sharedBpm={sharedBpm}
+            setSharedBpm={setSharedBpm}
+            sharedIsPlaying={sharedIsPlaying}
+            setSharedIsPlaying={setSharedIsPlaying}
+          />
+        )}
         {activeTab === 'rhythmExplorer' && (
           <RhythmExplorer
             ref={rhythmExplorerRef}

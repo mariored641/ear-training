@@ -15,7 +15,8 @@ const StickyControls = ({
   onClear,
   onTap,
   soundSet,
-  setSoundSet
+  setSoundSet,
+  showSoundSwitcher = true
 }) => {
   const { t } = useTranslation();
   const [isStuck, setIsStuck] = useState(false);
@@ -87,7 +88,7 @@ const StickyControls = ({
         </div>
 
         {/* Sound Switcher */}
-        <div className="sound-switcher">
+        {showSoundSwitcher && <div className="sound-switcher">
           <button
             className={`sound-btn ${soundSet === 'classicClick' ? 'active' : ''}`}
             onClick={() => handleSoundSetChange('classicClick')}
@@ -102,7 +103,7 @@ const StickyControls = ({
           >
             🥁
           </button>
-        </div>
+        </div>}
 
         {/* BPM Control */}
         {isMobile ? (

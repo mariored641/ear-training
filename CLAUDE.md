@@ -117,6 +117,10 @@ Production: https://ear-training-rose.vercel.app
 - Route: `/exercise/4` (ישיר, ללא category screen)
 - Component: `exercise4/Exercise4.jsx` (Rhythm Explorer)
 - זהו: מטרונום + polyrhythm + rhythm explorer — כלי נגן, לא תרגיל הכתבה
+- 4 טאבים: Explorer, Polyrhythm, Advanced Subdivisions, **מכונת תופים** (`exercise4/drum/`)
+  - לוגיקה טהורה: `utils/rhythm/drumModel.js` (+ `drumPresets.js`); אודיו: `utils/rhythm/DrumPlayer.js` (משתמש ב-`RhythmScheduler`)
+  - אורך מערך של ליין בפעמה = החלוקה שלו (שונה מ-`beat.d` = פוליריתם). תכנית ומודל: `docs/drum-machine-plan.md`
+  - טסטים: `unit-tests/drumModel.test.js`, `e2e/drum-machine.spec.js`
 
 **5. פוזיציות / Scale Positions**
 - Route: `/positions`

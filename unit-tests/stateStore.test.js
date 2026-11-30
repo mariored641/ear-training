@@ -47,7 +47,7 @@ test('legacy exercise settings accept malformed JSON', () => {
   localStorage.setItem('exercise3Settings','{bad');
   assert.deepEqual(Storage.loadSettings(3,{tempo:90}),{tempo:90});
 });
-for (const id of ['rhythm','rhythm-explorer','rhythm-polyrhythm','rhythm-advanced','positions','positions-all-scales','positions-partial-builder','positions-partial-sequence','backing-tracks','backing-polyscale','backing-practice','backing-fretboard','feedback-prep','rhythm-training', ...['M1','M2','M3','H1','H2','H3','H4','F0','F1','F2','F3','F4','V1','V2','S1','S2','G1','R1','R2'].map(id=>`exercise-${id.toLowerCase()}`)]) {
+for (const id of ['rhythm','rhythm-explorer','rhythm-polyrhythm','rhythm-advanced','rhythm-drum','positions','positions-all-scales','positions-partial-builder','positions-partial-sequence','backing-tracks','backing-polyscale','backing-practice','backing-fretboard','feedback-prep','rhythm-training', ...['M1','M2','M3','H1','H2','H3','H4','F0','F1','F2','F3','F4','V1','V2','S1','S2','G1','R1','R2'].map(id=>`exercise-${id.toLowerCase()}`)]) {
   test(`${id}: namespaced round trip and independent keys`, () => {
     writeLastState(id,1,{selection:'G',content:[1,2],tempo:109});
     writeLastState('other',1,{selection:'C'});
