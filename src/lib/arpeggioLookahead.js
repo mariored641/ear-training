@@ -2,9 +2,12 @@
  * Next-chord arpeggio look-ahead.
  *
  * Pure timing: the live fretboard asks "where is the transport right now?"
- * and these functions answer whether the next chord should be blinking.
- * Nothing here uses setTimeout or the wall clock, so a tempo change updates
- * the next frame instead of waiting out a stale schedule.
+ * and these functions answer how brightly the next chord should breathe.
+ * Nothing here uses setTimeout, CSS animation, or the wall clock, so a tempo
+ * change updates the next frame instead of waiting out a stale schedule.
+ * Each pulse is a raised cosine on the transport phase: invisible at the
+ * edges, full preview red in the middle, and already gone when the chord
+ * changes — so the gold highlight is not snapped in under a lit alarm.
  *
  * Colors:
  *   ARPEGGIO_GOLD is the hex of :root --brass-glow (workshop-theme.css),
@@ -23,9 +26,45 @@ export const ARPEGGIO_GOLD_PAINT = 'var(--brass-glow, #e0b66c)'
 
 /** Solid --control-danger. */
 export const ARPEGGIO_PREVIEW = '#ff9b8f'
-/** Opacity of the preview ring. High enough to read on rosewood, faint against the gold. */
+/** Opacity of the preview ring at the peak of a breath. High enough to read on rosewood, faint against the gold. */
 export const ARPEGGIO_PREVIEW_ALPHA = 0.65
-export const ARPEGGIO_PREVIEW_PAINT = 'rgba(255, 155, 143, 0.65)'
+
+/**
+ * Steps of opacity the fretboard re-renders for. Fine enough to read as a
+ * fade at playback frame rate, coarse enough that React is not updated on
+ * every float from the audio clock.
+ */
+export const PULSE_OPACITY_STEPS = 16
+
+/**
+ * Raised-cosine breath over one blink cycle.
+ * Phase 0 and 1 are dark, phase 0.5 is fully lit. The curve is the same
+ * shape on the way in and the way out (`0.5 - 0.5 * cos(2π * phase)`).
+ */
+export function pulseEnvelope(phase) {
+  const p = Number(phase)
+  if (!Number.isFinite(p)) return 0
+  const wrapped = p - Math.floor(p)
+  return 0.5 - 0.5 * Math.cos(2 * Math.PI * wrapped)
+}
+
+/** Snap a 0–1 envelope onto `steps` so the live board can follow it. */
+export function quantizePulseOpacity(opacity, steps = PULSE_OPACITY_STEPS) {
+  const n = Number(steps)
+  const o = Number(opacity)
+  if (!(n >= 1) || !(o > 0)) return 0
+  const clamped = o >= 1 ? 1 : o
+  return Math.round(clamped * n) / n
+}
+
+/** Preview ring at `envelope` (0 = invisible, 1 = the full faint red). */
+export function previewPaint(envelope = 1) {
+  const eased = Math.max(0, Math.min(1, Number(envelope) || 0))
+  const alpha = Math.round(ARPEGGIO_PREVIEW_ALPHA * eased * 1000) / 1000
+  return `rgba(255, 155, 143, ${alpha})`
+}
+
+export const ARPEGGIO_PREVIEW_PAINT = previewPaint(1)
 
 /**
  * Shortest on+off cycle that still reads as a blink.
@@ -102,56 +141,55 @@ export function chordAtLoopBeat(spans, loopBeat) {
   }
 }
 
+function idleLookahead(startBeat) {
+  return { preview: false, opacity: 0, blinkCount: 0, startBeat }
+}
+
 /**
  * Preview phase inside one chord.
  * `beatWithinChord` is musical position. `secondsPerBeat` is the *current*
  * tempo (60/bpm), so blink count follows a tempo change immediately.
- * The on/off split is half of each equal cycle across the preview window,
- * which keeps the blinks even and locked to transport beats.
+ * The preview window is split into 1–3 equal cycles. `opacity` is the
+ * raised-cosine breath of the cycle under the playhead (0 at each edge,
+ * 1 at the middle), so the last pulse is dark again at the chord change.
  */
 export function lookaheadAt(beatWithinChord, chordBeats, secondsPerBeat) {
   const start = previewStartBeat(chordBeats)
   const beats = Number(chordBeats)
   const within = Number(beatWithinChord)
-  if (!(beats > 0) || !(within >= start)) {
-    return { preview: false, blinkOn: false, blinkCount: 0, startBeat: start }
-  }
+  if (!(beats > 0) || !(within >= start)) return idleLookahead(start)
   const previewBeats = beats - start
   const elapsed = within - start
-  if (!(previewBeats > 0) || elapsed >= previewBeats) {
-    return { preview: false, blinkOn: false, blinkCount: 0, startBeat: start }
-  }
+  if (!(previewBeats > 0) || elapsed >= previewBeats) return idleLookahead(start)
   const previewSeconds = previewBeats * (Number(secondsPerBeat) > 0 ? Number(secondsPerBeat) : 0)
   const blinkCount = blinkCountForPreview(previewSeconds)
-  if (!blinkCount) {
-    return { preview: false, blinkOn: false, blinkCount: 0, startBeat: start }
-  }
+  if (!blinkCount) return idleLookahead(start)
   const cycle = previewBeats / blinkCount
   // elapsed % cycle is one ulp short of 0 at exact cycle boundaries
-  // (2/3 - 2/3), which would otherwise read as the end of the off half.
+  // (2/3 - 2/3). Both edges of the breath are dark, so snap to the start.
   let pos = elapsed % cycle
   if (cycle - pos < 1e-6) pos = 0
-  const blinkOn = pos < cycle / 2
-  return { preview: true, blinkOn, blinkCount, startBeat: start }
+  const opacity = pulseEnvelope(cycle > 0 ? pos / cycle : 0)
+  return { preview: true, opacity, blinkCount, startBeat: start }
 }
 
 /**
  * Full answer for one transport sample: which chord is current, which is
- * next, and whether the preview ring is lit on this frame.
+ * next, and how bright the preview ring is on this frame (0–1).
  */
 export function lookaheadState({ chords, beatsPerBar = 4, loopBeat, secondsPerBeat, enabled = true }) {
   const at = chordAtLoopBeat(chordSpans(chords, beatsPerBar), loopBeat)
   if (!at) return null
   const phase = enabled
     ? lookaheadAt(at.beatWithinChord, at.beats, secondsPerBeat)
-    : { preview: false, blinkOn: false, blinkCount: 0, startBeat: previewStartBeat(at.beats) }
+    : idleLookahead(previewStartBeat(at.beats))
   return {
     index: at.index,
     nextIndex: at.nextIndex,
     beatWithinChord: at.beatWithinChord,
     chordBeats: at.beats,
     preview: phase.preview,
-    blinkOn: Boolean(phase.preview && phase.blinkOn),
+    opacity: phase.preview ? phase.opacity : 0,
     blinkCount: phase.blinkCount,
     startBeat: phase.startBeat,
   }
@@ -169,12 +207,12 @@ export function previewNoteSet(currentNotes, nextNotes) {
 
 /**
  * 'gold' if the pitch is in the current chord (even when it is also in the
- * next one), 'preview' when the blink is on and the pitch belongs only to
- * the next chord, otherwise null.
+ * next one), 'preview' when the breath is visible and the pitch belongs
+ * only to the next chord, otherwise null. Gold does not fade with the pulse.
  */
-export function noteHighlight(note, currentNotes, nextNotes, blinkOn) {
+export function noteHighlight(note, currentNotes, nextNotes, opacity) {
   if (currentNotes?.has(note)) return 'gold'
-  if (blinkOn && nextNotes?.has(note)) return 'preview'
+  if (opacity > 0 && nextNotes?.has(note)) return 'preview'
   return null
 }
 

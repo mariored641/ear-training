@@ -5,9 +5,14 @@ import {
   ARPEGGIO_GOLD,
   ARPEGGIO_PREVIEW,
   ARPEGGIO_PREVIEW_ALPHA,
+  ARPEGGIO_PREVIEW_PAINT,
   MIN_BLINK_CYCLE_SEC,
+  PULSE_OPACITY_STEPS,
   previewStartBeat,
   blinkCountForPreview,
+  pulseEnvelope,
+  quantizePulseOpacity,
+  previewPaint,
   nextChordIndex,
   chordSpans,
   chordAtLoopBeat,
@@ -80,7 +85,8 @@ test('preview starts at half the current chord, including chords that are not 4 
   assert.equal(at.startBeat, 3)
   assert.equal(at.beatWithinChord, 3)
   assert.equal(at.preview, true)
-  assert.equal(at.blinkOn, true)
+  // The breath starts dark, so the entrance is not a hard lamp switching on.
+  assert.ok(at.opacity < 0.02)
 })
 
 test('blink count is 1–3 and drops when the tempo leaves less time', () => {
@@ -108,23 +114,87 @@ test('blink count is 1–3 and drops when the tempo leaves less time', () => {
   assert.equal(lookaheadAt(4, 8, 60 / 120).blinkCount, 3)
 })
 
-test('blinks are even slices of the preview window on the transport clock', () => {
-  // 60 bpm, 4-beat chord: preview is 2 beats, 3 blinks, each cycle 2/3 beat.
-  // On for the first half of every cycle, off for the second.
+test('each pulse breathes in and out on equal slices of the transport clock', () => {
+  // 60 bpm, 4-beat chord: preview is 2 beats, 3 pulses, each cycle 2/3 beat.
+  // Raised cosine: dark at the edges, brightest at mid-cycle, symmetric.
   const cycle = 2 / 3
-  const onStart = lookaheadAt(2, 4, 1)
-  const stillOn = lookaheadAt(2 + cycle * 0.49, 4, 1)
-  const off = lookaheadAt(2 + cycle * 0.5, 4, 1)
-  const second = lookaheadAt(2 + cycle, 4, 1)
-  assert.equal(onStart.blinkCount, 3)
-  assert.equal(onStart.blinkOn, true)
-  assert.equal(stillOn.blinkOn, true)
-  assert.equal(off.blinkOn, false)
-  assert.equal(second.blinkOn, true)
+  const start = lookaheadAt(2, 4, 1)
+  assert.equal(start.blinkCount, 3)
+  assert.equal(pulseEnvelope(0), 0)
+  assert.ok(Math.abs(pulseEnvelope(0.5) - 1) < 1e-9)
+  assert.equal(pulseEnvelope(1), 0)
+
+  for (let i = 0; i < 3; i++) {
+    const edge = lookaheadAt(2 + cycle * i, 4, 1)
+    const quarter = lookaheadAt(2 + cycle * (i + 0.25), 4, 1)
+    const mid = lookaheadAt(2 + cycle * (i + 0.5), 4, 1)
+    const threeQuarter = lookaheadAt(2 + cycle * (i + 0.75), 4, 1)
+    assert.equal(edge.preview, true)
+    assert.ok(edge.opacity < 0.02, `pulse ${i} edge ${edge.opacity}`)
+    assert.ok(mid.opacity > 0.98, `pulse ${i} mid ${mid.opacity}`)
+    assert.ok(mid.opacity > quarter.opacity)
+    assert.ok(quarter.opacity > edge.opacity)
+    assert.ok(Math.abs(quarter.opacity - threeQuarter.opacity) < 0.02)
+    assert.ok(Math.abs(quarter.opacity - 0.5) < 0.02)
+  }
+
   // The instant the chord ends, the preview is gone (the next chord is gold).
-  assert.equal(lookaheadAt(4, 4, 1).preview, false)
+  const ended = lookaheadAt(4, 4, 1)
+  assert.equal(ended.preview, false)
+  assert.equal(ended.opacity, 0)
   // Just before the midpoint there is no preview, at any tempo.
   assert.equal(lookaheadAt(1.99, 4, 1).preview, false)
+  assert.equal(lookaheadAt(1.99, 4, 1).opacity, 0)
+})
+
+test('the last pulse fades out at the chord boundary', () => {
+  // One, two, and three pulses all finish dark, including a short last chord.
+  for (const [beats, spb] of [[4, 1], [4, 0.5], [2, 0.5], [8, 0.5]]) {
+    const open = lookaheadAt(beats / 2, beats, spb)
+    const nearEnd = lookaheadAt(beats - 1e-3, beats, spb)
+    const atEnd = lookaheadAt(beats, beats, spb)
+    assert.equal(open.preview, true)
+    assert.ok(open.blinkCount >= 1 && open.blinkCount <= 3)
+    assert.ok(open.opacity < 0.02, `entrance ${beats}/${spb} ${open.opacity}`)
+    assert.equal(nearEnd.preview, true)
+    assert.equal(nearEnd.blinkCount, open.blinkCount)
+    assert.ok(nearEnd.opacity < 0.05, `exit ${beats}/${spb} ${nearEnd.opacity}`)
+    assert.equal(atEnd.preview, false)
+    assert.equal(atEnd.opacity, 0)
+    // The peak of the last cycle is still the full preview red, then it leaves.
+    const cycle = (beats / 2) / open.blinkCount
+    const lastPeak = lookaheadAt(beats - cycle / 2, beats, spb)
+    assert.ok(lastPeak.opacity > 0.98)
+    assert.ok(lastPeak.opacity > nearEnd.opacity)
+  }
+})
+
+test('quantized opacity tracks the breath in visible steps', () => {
+  assert.equal(PULSE_OPACITY_STEPS, 16)
+  assert.equal(quantizePulseOpacity(0), 0)
+  assert.equal(quantizePulseOpacity(0.01), 0)
+  assert.equal(quantizePulseOpacity(1), 1)
+  assert.equal(quantizePulseOpacity(0.5), 0.5)
+  const steps = new Set()
+  for (let i = 0; i <= 100; i++) steps.add(quantizePulseOpacity(i / 100))
+  assert.ok(steps.size >= 12 && steps.size <= 24)
+  // Peak paint is the same faint red as before; a half breath is dimmer.
+  assert.equal(previewPaint(1), ARPEGGIO_PREVIEW_PAINT)
+  assert.equal(previewPaint(1), 'rgba(255, 155, 143, 0.65)')
+  assert.equal(previewPaint(0), 'rgba(255, 155, 143, 0)')
+  const peak = previewPaint(1)
+  const half = previewPaint(0.5)
+  assert.notEqual(peak, half)
+  assert.match(half, /0\.325\)/)
+})
+
+test('the live fretboard follows quantized transport opacity, not a timer', () => {
+  const src = fs.readFileSync(new URL('../src/components/backing-tracks/LiveFretboard.jsx', import.meta.url), 'utf8')
+  assert.match(src, /quantizePulseOpacity/)
+  assert.match(src, /previewPaint\(transportView\.opacity\)/)
+  assert.doesNotMatch(src, /blinkOn/)
+  assert.doesNotMatch(src, /setInterval|setTimeout/)
+  assert.doesNotMatch(src, /@keyframes|animation:/)
 })
 
 test('the last chord looks ahead to the first chord of the loop', () => {
@@ -138,7 +208,15 @@ test('the last chord looks ahead to the first chord of the loop', () => {
   assert.equal(end.index, 2)
   assert.equal(end.nextIndex, 0)
   assert.equal(end.preview, true)
-  // Exactly at the loop point the first chord is current again, not blinking.
+  assert.ok(end.opacity < 0.02)
+  // Halfway through that one-beat preview the breath is fully lit, then gone
+  // again before the loop wraps and the first chord turns gold.
+  const lit = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 9.5, secondsPerBeat: 0.5 })
+  assert.ok(lit.opacity > 0.95)
+  const leaving = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 9.99, secondsPerBeat: 0.5 })
+  assert.equal(leaving.nextIndex, 0)
+  assert.ok(leaving.opacity < 0.05)
+  // Exactly at the loop point the first chord is current again, not breathing.
   const wrapped = chordAtLoopBeat(spans, 10)
   assert.equal(wrapped.index, 0)
   assert.equal(wrapped.beatWithinChord, 0)
@@ -148,17 +226,18 @@ test('the last chord looks ahead to the first chord of the loop', () => {
   assert.equal(chordAtLoopBeat(spans, 14.5).beatWithinChord, 0.5)
 })
 
-test('a note in both chords stays gold; only new notes blink', () => {
+test('a note in both chords stays gold; only new notes take the breath', () => {
   const current = new Set(['C', 'E', 'G'])
   const next = new Set(['A', 'C', 'E'])
   const preview = previewNoteSet(current, next)
   assert.deepEqual([...preview], ['A'])
-  assert.equal(noteHighlight('C', current, next, true), 'gold')
-  assert.equal(noteHighlight('E', current, next, true), 'gold')
-  assert.equal(noteHighlight('G', current, next, true), 'gold')
-  assert.equal(noteHighlight('A', current, next, true), 'preview')
-  assert.equal(noteHighlight('A', current, next, false), null)
-  assert.equal(noteHighlight('B', current, next, true), null)
+  assert.equal(noteHighlight('C', current, next, 1), 'gold')
+  assert.equal(noteHighlight('E', current, next, 0.4), 'gold')
+  assert.equal(noteHighlight('G', current, next, 1), 'gold')
+  assert.equal(noteHighlight('A', current, next, 1), 'preview')
+  assert.equal(noteHighlight('A', current, next, 0.25), 'preview')
+  assert.equal(noteHighlight('A', current, next, 0), null)
+  assert.equal(noteHighlight('B', current, next, 1), null)
 })
 
 test('a beat scheduled early does not wrap the loop or leave the count-in', () => {

@@ -17,9 +17,10 @@ import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
 import {
   ARPEGGIO_GOLD_PAINT,
-  ARPEGGIO_PREVIEW_PAINT,
   lookaheadState,
   previewNoteSet,
+  previewPaint,
+  quantizePulseOpacity,
 } from '../../lib/arpeggioLookahead.js';
 
 // PITCH_NAMES uses flats (Eb, Ab, Bb); CHROMATIC_SCALE uses sharps — normalize
@@ -128,9 +129,11 @@ export default function LiveFretboard({
     return () => cancelAnimationFrame(raf);
   }, [shape, isOpen]);
 
-  // Poll the audio transport while playing. Blink phase is derived from that
-  // clock (not a wall-clock timer), and stopping or turning look-ahead off
-  // drops the preview on the next frame.
+  // Poll the audio transport while playing. Pulse opacity is derived from
+  // that clock (not a CSS animation or a wall-clock timer). Opacity is
+  // quantized so the board re-renders through the breath without a setState
+  // on every float. Stopping or turning look-ahead off drops the preview
+  // on the next frame.
   useEffect(() => {
     if (!isPlaying || !lookAhead || !isOpen || typeof getTransportPosition !== 'function') {
       setTransportView(null);
@@ -150,9 +153,12 @@ export default function LiveFretboard({
           loopBeat: pos.loopBeat,
           secondsPerBeat: pos.secondsPerBeat,
         });
-        if (view) next = { index: view.index, nextIndex: view.nextIndex, blinkOn: view.blinkOn };
+        if (view) {
+          const opacity = quantizePulseOpacity(view.opacity);
+          next = { index: view.index, nextIndex: view.nextIndex, opacity };
+        }
       }
-      const sig = next ? `${next.index}:${next.blinkOn ? 1 : 0}` : '';
+      const sig = next ? `${next.index}:${next.nextIndex}:${next.opacity}` : '';
       if (sig !== lastSig) {
         lastSig = sig;
         setTransportView(next);
@@ -231,10 +237,16 @@ export default function LiveFretboard({
     if (chordToneNotes.size > 0) {
       overlays.push({ id: 'chord', notesSet: chordToneNotes, color: ARPEGGIO_GOLD_PAINT });
     }
-    if (isPlaying && lookAhead && transportView?.blinkOn && chords?.[transportView.nextIndex]) {
+    if (isPlaying && lookAhead && transportView?.opacity > 0 && chords?.[transportView.nextIndex]) {
       const nextTones = chordToneSet(chordDisplayName(chords[transportView.nextIndex]));
       const preview = previewNoteSet(chordToneNotes, nextTones);
-      if (preview.size > 0) overlays.push({ id: 'lookahead', notesSet: preview, color: ARPEGGIO_PREVIEW_PAINT });
+      if (preview.size > 0) {
+        overlays.push({
+          id: 'lookahead',
+          notesSet: preview,
+          color: previewPaint(transportView.opacity),
+        });
+      }
     }
     return overlays;
   }, [chordToneNotes, isPlaying, lookAhead, transportView, chords]);
