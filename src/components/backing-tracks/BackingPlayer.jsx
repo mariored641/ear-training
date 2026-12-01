@@ -287,7 +287,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     setGenre, setBarCount, loadPreset, loadJazzPreset, loadSavedProgression, loadLessonPreset,
     setChord, replaceChords, previewChord,
     setVolume,
-    currentChordSymbol, currentBeat, beatsPerBar,
+    currentChordSymbol, currentBeat, beatsPerBar, getTransportPosition,
     sfStatus, sfMsg,
     selectedKey, setKey,
     loopCount,
@@ -551,6 +551,8 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
                 currentBar={currentBar}
                 currentChordSymbol={currentChordSymbol}
                 isPlaying={isPlaying}
+                beatsPerBar={beatsPerBar}
+                getTransportPosition={getTransportPosition}
                 embedded
                 polyscaleEnabled={polyscaleState.enabled}
                 polyscaleMap={polyscaleState.map}

@@ -1105,6 +1105,8 @@ const en = {
     loadingSoundFont: 'Loading SoundFont…',
     noInstruments: 'No instruments in this style.',
     stopped: 'stopped',
+    lookAhead: 'Look ahead',
+    lookAheadHint: 'Blink the next chord from halfway through this one',
     scalePerChord: 'Scale per chord',
     enablePolyscale: 'Enable polyscale',
     polyscale: 'Polyscale — Scale per chord',

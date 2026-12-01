@@ -40,6 +40,7 @@ import {
   pickVariation, isFillOrBreak, getFillName,
   getTransitionFillName, getIntroName, getEndingName,
 } from './VariationSelector.js'
+import { resolveTransportBeat } from '../arpeggioLookahead.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
 // AccType names come from ChordEngine (BASS, CHORD1, RHYTHM, …)
@@ -90,6 +91,10 @@ export class BackingTrackEngine {
 
     // Runtime
     this._clock          = null
+    // Latest beat the scheduler has published (may be slightly in the future)
+    // and the beat that has actually started. The fretboard look-ahead reads these.
+    this._beatAnchor     = null
+    this._soundingAnchor = null
     this._noteTimers     = []
     this._partLoopCount  = 0
     this._lastChord      = null
@@ -307,6 +312,8 @@ export class BackingTrackEngine {
     this._pendingNotes = null
     this._playbackPhase = 'stopped'
     this._pendingStop   = false
+    this._beatAnchor = null
+    this._soundingAnchor = null
 
     SFP.allNotesOff()
 
@@ -316,6 +323,41 @@ export class BackingTrackEngine {
 
   get isPlaying() {
     return this._clock?.isRunning ?? false
+  }
+
+  /**
+   * Where the transport is, in audio-clock beats, for the fretboard look-ahead.
+   * `secondsPerBeat` follows the live tempo. Position stays on the beat that
+   * is actually sounding when the scheduler has already published the next one.
+   */
+  getTransportPosition() {
+    const tempo = this._clock?.tempo ?? this._style?.tempo ?? 120
+    const secondsPerBeat = 60 / (tempo || 120)
+    const playing = Boolean(this._clock?.isRunning)
+    const ctx = SFP.getAudioContext()
+    if (!playing || !this._beatAnchor || !ctx) {
+      return {
+        playing: false,
+        phase: this._playbackPhase,
+        inProgression: false,
+        loopBeat: 0,
+        secondsPerBeat,
+      }
+    }
+    const now = ctx.currentTime
+    if (now >= this._beatAnchor.audioTime) this._soundingAnchor = this._beatAnchor
+    const resolved = resolveTransportBeat({
+      scheduled: this._beatAnchor,
+      sounding: this._soundingAnchor,
+      now,
+    })
+    return {
+      playing: true,
+      phase: resolved?.phase ?? this._playbackPhase,
+      inProgression: Boolean(resolved?.inProgression),
+      loopBeat: resolved?.loopBeat ?? 0,
+      secondsPerBeat,
+    }
   }
 
   // ── Internal — beat dispatch ───────────────────────────────────────────────
@@ -402,6 +444,21 @@ export class BackingTrackEngine {
     // Schedule only the notes whose onset falls within this beat.
     if (this._pendingNotes) {
       this._scheduleBeatNotes(progBeat - this._windowStartProgBeat)
+    }
+
+    // Anchor after phase changes so the beat that leaves the count-in is already
+    // loop position 0. Intro beats stay at -1 and do not blink the next chord.
+    if (this._playbackPhase === 'stopped' || this._totalProgBeats <= 0) return
+    const inTune = this._playbackPhase !== 'intro'
+    const effective = progBeat - this._introOffsetBeats
+    const anchorLoop = inTune
+      ? ((effective % this._totalProgBeats) + this._totalProgBeats) % this._totalProgBeats
+      : -1
+    this._beatAnchor = {
+      audioTime,
+      beatDuration,
+      phase: this._playbackPhase,
+      loopBeat: anchorLoop,
     }
   }
 
