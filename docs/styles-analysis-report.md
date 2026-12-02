@@ -272,3 +272,5 @@ Nothing in the old catalog is deleted on this branch. Lessons, saved progression
 | `ambient_strings` | `ambient_cx_strings` |
 | `ambient_pad`, `ambient_synthstr` | `ambient_cx_pad` |
 | `ambient_choir` | `ambient_cx_choir` |
+
+The set is selectable on this branch only. See `docs/consolidated-styles.md`.
