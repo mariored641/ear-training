@@ -15,13 +15,27 @@ import { formatNoteName } from '../../i18n/musicTerms';
 import { SHAPE_GROUPS, SHAPE_COMBOS, parseShapeIds, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
 import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
+import {
+  ARPEGGIO_GOLD_PAINT,
+  lookaheadState,
+  previewNoteSet,
+  previewPaint,
+  quantizePulseOpacity,
+} from '../../lib/arpeggioLookahead.js';
 
 // PITCH_NAMES uses flats (Eb, Ab, Bb); CHROMATIC_SCALE uses sharps — normalize
 const ENHARMONIC = { 'Eb': 'D#', 'Ab': 'G#', 'Bb': 'A#', 'Db': 'C#', 'Gb': 'F#' };
 const toSharp = (n) => ENHARMONIC[n] || n;
 
-const CHORD_COLOR = '#4fc3f7';
 const CHROMATIC = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+
+function chordToneSet(symbol) {
+  if (!symbol) return new Set();
+  const { rootPitch, typeName } = parseChordSymbol(symbol);
+  const root = toSharp(PITCH_NAMES[rootPitch] ?? 'C');
+  const { intervals } = getChordData(typeName);
+  return new Set(computeNotes(root, intervals));
+}
 
 // polyscaleMap shape: { barIndex: { scaleId: string|null, root: 'auto'|noteName } }
 const defaultEntry = () => ({ scaleId: null, root: 'auto' });
@@ -39,6 +53,8 @@ export default function LiveFretboard({
   onPolyscaleChange,
   onOpenPolyscale,
   selectedKey = { root: 'C', type: 'major' },
+  beatsPerBar = 4,
+  getTransportPosition,
 }) {
   const { t, i18n } = useTranslation();
   const scaleName = (item) => t(`positions.musicItems.${item?.id}`, { defaultValue: item?.name ?? '' });
@@ -73,6 +89,9 @@ export default function LiveFretboard({
   // Highlight on top of the full scale: null (chord tones) | 'arpeggio' | 'pentatonic'.
   const [savedEmphasis, setEmphasis] = usePersistentState('backing-fretboard', 'emphasis', null);
   const emphasis = ['arpeggio', 'pentatonic'].includes(savedEmphasis) ? savedEmphasis : null;
+  // Next-chord blink. Default on; remembered with the other fretboard prefs.
+  const [lookAhead, setLookAhead] = usePersistentState('backing-fretboard', 'lookAhead', true);
+  const [transportView, setTransportView] = useState(null);
   // One shape id or a comma-joined combo (e.g. CAGED C,G,D) — several positions on one neck.
   const shapeIds = parseShapeIds(savedShapeId);
   const shapeId = shapeIds.length ? shapeIds.join(',') : null;
@@ -109,6 +128,50 @@ export default function LiveFretboard({
     });
     return () => cancelAnimationFrame(raf);
   }, [shape, isOpen]);
+
+  // Poll the audio transport while playing. Pulse opacity is derived from
+  // that clock (not a CSS animation or a wall-clock timer). Opacity is
+  // quantized so the board re-renders through the breath without a setState
+  // on every float. Stopping or turning look-ahead off drops the preview
+  // on the next frame.
+  useEffect(() => {
+    if (!isPlaying || !lookAhead || !isOpen || typeof getTransportPosition !== 'function') {
+      setTransportView(null);
+      return undefined;
+    }
+    let raf = 0;
+    let lastSig = '';
+    let cancelled = false;
+    const tick = () => {
+      if (cancelled) return;
+      const pos = getTransportPosition();
+      let next = null;
+      if (pos?.playing && pos.inProgression && pos.loopBeat >= 0) {
+        const view = lookaheadState({
+          chords,
+          beatsPerBar,
+          loopBeat: pos.loopBeat,
+          secondsPerBeat: pos.secondsPerBeat,
+        });
+        if (view) {
+          const opacity = quantizePulseOpacity(view.opacity);
+          next = { index: view.index, nextIndex: view.nextIndex, opacity };
+        }
+      }
+      const sig = next ? `${next.index}:${next.nextIndex}:${next.opacity}` : '';
+      if (sig !== lastSig) {
+        lastSig = sig;
+        setTransportView(next);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [isPlaying, lookAhead, isOpen, getTransportPosition, chords, beatsPerBar]);
+
   const comboLabel = (ids) => `${t(`positions.shapeGroups.${ids[0].split('_')[0]}`)} ${ids.map(shapeShortLabel).join(' + ')}`;
   const [fretRangeStart, setFretRangeStart] = usePersistentState('backing-fretboard', 'fretRangeStart', null);
   const [fretRangeEnd, setFretRangeEnd] = usePersistentState('backing-fretboard', 'fretRangeEnd', null);
@@ -118,10 +181,15 @@ export default function LiveFretboard({
   });
   useRemember('backing-fretboard-strings', 1, { strings: activeStrings ? [...activeStrings] : null });
 
-  // Which bar/symbol to display (playing = current, stopped = bar 0)
+  // Which bar/symbol to display (playing = current, stopped = bar 0).
+  // While look-ahead is running, the current chord follows the audio clock
+  // so the gold highlight switches on the downbeat, not a beat later.
+  const transportSymbol = (isPlaying && lookAhead && transportView && chords?.[transportView.index])
+    ? chordDisplayName(chords[transportView.index])
+    : null;
   const displayBar = isPlaying ? currentBar : 0;
   const displaySymbol = isPlaying
-    ? currentChordSymbol
+    ? (transportSymbol ?? currentChordSymbol)
     : (chords && chords.length > 0 ? chordDisplayName(chords[0]) : null);
 
   // Parse chord symbol → root pitch + type name
@@ -165,9 +233,23 @@ export default function LiveFretboard({
   }, [displaySymbol, typeName, chordRoot]);
 
   const chordOverlays = useMemo(() => {
-    if (chordToneNotes.size === 0) return [];
-    return [{ id: 'chord', notesSet: chordToneNotes, color: CHORD_COLOR }];
-  }, [chordToneNotes]);
+    const overlays = [];
+    if (chordToneNotes.size > 0) {
+      overlays.push({ id: 'chord', notesSet: chordToneNotes, color: ARPEGGIO_GOLD_PAINT });
+    }
+    if (isPlaying && lookAhead && transportView?.opacity > 0 && chords?.[transportView.nextIndex]) {
+      const nextTones = chordToneSet(chordDisplayName(chords[transportView.nextIndex]));
+      const preview = previewNoteSet(chordToneNotes, nextTones);
+      if (preview.size > 0) {
+        overlays.push({
+          id: 'lookahead',
+          notesSet: preview,
+          color: previewPaint(transportView.opacity),
+        });
+      }
+    }
+    return overlays;
+  }, [chordToneNotes, isPlaying, lookAhead, transportView, chords]);
 
   // Spell accidentals like the track key (flat keys and C/Am → flats), same as the exported video.
   const noteDisplayMap = useMemo(() => {
@@ -238,7 +320,7 @@ export default function LiveFretboard({
           {/* Current chord + scale info */}
           <div className="lf-chord-header">
             <span className="lf-chord-now">
-              {prettifyChord(isPlaying ? (currentChordSymbol ?? '…') : (displaySymbol ?? '—'))}
+              {prettifyChord(displaySymbol ?? (isPlaying ? '…' : '—'))}
             </span>
             {!isPlaying && <span className="lf-stopped-badge">{t('backing.stopped')}</span>}
             {scaleId && (
@@ -373,6 +455,17 @@ export default function LiveFretboard({
                 <option value="pentatonic">{t('backing.videoExport.emphasisPentatonic')}</option>
               </select>
             </div>
+
+            <button
+              type="button"
+              className={`lf-poly-btn lf-lookahead-btn${lookAhead ? ' active' : ''}`}
+              aria-pressed={lookAhead}
+              data-testid="lf-lookahead"
+              title={t('backing.lookAheadHint')}
+              onClick={() => setLookAhead(v => !v)}
+            >
+              {t('backing.lookAhead')} {lookAhead ? '●' : ''}
+            </button>
 
             {/* Lesson shape */}
             <div className="lf-ctrl-group">

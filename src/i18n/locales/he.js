@@ -1197,6 +1197,8 @@ const he = {
     loadingSoundFont: 'טוען SoundFont…',
     noInstruments: 'אין כלים בסגנון הזה.',
     stopped: 'עצור',
+    lookAhead: 'מבט קדימה',
+    lookAheadHint: 'הבהוב האקורד הבא מאמצע האקורד הנוכחי',
     scalePerChord: 'סולם לכל אקורד',
     enablePolyscale: 'הפעל פוליסקייל',
     polyscale: 'פוליסקייל — סולם לכל אקורד',

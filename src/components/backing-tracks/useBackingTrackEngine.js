@@ -1,4 +1,5 @@
 import { validProgression, progressionBarCount } from '../../utils/backingState.js';
+import { chordSpans } from '../../lib/arpeggioLookahead.js';
 /**
  * useBackingTrackEngine.js
  * Central state + audio hook for BackingPlayer — powered by BackingTrackEngine
@@ -1069,6 +1070,10 @@ export function useBackingTrackEngine() {
   const ambientBarIdxRef    = useRef(0)
   const ambientNotesRef     = useRef([])
   const ambientChannelRef   = useRef(3)
+  // Audio-clock anchor for the fretboard look-ahead while an ambient pad is playing.
+  const ambientAnchorRef    = useRef(null)
+  const scheduleAmbientRef  = useRef(null)
+  const rebaseAmbientTempoRef = useRef(() => {})
 
   useEffect(() => { chordsRef.current    = chords    }, [chords])
   useEffect(() => { volumesRef.current   = volumes   }, [volumes])
@@ -1201,6 +1206,7 @@ export function useBackingTrackEngine() {
   const stop = useCallback((hard = false) => {
     // Clean up ambient timers first (safe no-op for non-ambient genres)
     if (ambientBarTimerRef.current) { clearTimeout(ambientBarTimerRef.current); ambientBarTimerRef.current = null }
+    ambientAnchorRef.current = null
     if (ambientNotesRef.current.length > 0) {
       for (const note of ambientNotesRef.current) SFP.noteOff(ambientChannelRef.current, note)
       ambientNotesRef.current = []
@@ -1254,8 +1260,14 @@ export function useBackingTrackEngine() {
           const idx   = barIdx % chordsArr.length
           const chord = chordsArr[idx]
           const bpm   = tempoRef.current
-          const beats = chord.beats ?? 4
+          const beats = chord.beats ?? beatsPerBarRef.current ?? 4
           const barMs = beats * (60000 / bpm)
+          const span = chordSpans(chordsArr, beatsPerBarRef.current || 4)[idx]
+          ambientAnchorRef.current = {
+            audioTime: SFP.getAudioContext()?.currentTime ?? 0,
+            startBeat: span?.startBeat ?? 0,
+            beatDuration: 60 / bpm,
+          }
 
           // Note off previous chord
           for (const note of ambientNotesRef.current) SFP.noteOff(ambientChannelRef.current, note)
@@ -1284,6 +1296,7 @@ export function useBackingTrackEngine() {
           ambientBarTimerRef.current = setTimeout(() => scheduleAmbientChord(barIdx + 1), barMs)
         }
 
+        scheduleAmbientRef.current = scheduleAmbientChord
         scheduleAmbientChord(0)
         setIsPlaying(true)
         isPlayingRef.current = true
@@ -1360,6 +1373,7 @@ export function useBackingTrackEngine() {
             tempoRef.current = newTempo
             setTempoState(newTempo)
             engine.setTempo(newTempo)
+            rebaseAmbientTempoRef.current(newTempo)
           }
 
           // ── Practice mode: transposition ──
@@ -1448,10 +1462,32 @@ export function useBackingTrackEngine() {
   }, [stop, ensureSF2, ensureStyle])
 
   // ── Tempo ────────────────────────────────────────────────────────────────────
+  // Keep the ambient chord's audio-clock anchor and its change-timer on the new
+  // tempo. The style engine already does this inside setTempo; ambient chords
+  // are scheduled with setTimeout, so the remaining beats are rewritten here.
+  rebaseAmbientTempoRef.current = (bpm) => {
+    const anchor = ambientAnchorRef.current
+    if (!isPlayingRef.current || !anchor || !isAmbientGenre(genreRef.current)) return
+    const now = SFP.getAudioContext()?.currentTime
+    if (now == null || !(anchor.beatDuration > 0)) return
+    const elapsedBeats = Math.max(0, (now - anchor.audioTime) / anchor.beatDuration)
+    const idx = ambientBarIdxRef.current
+    const beats = chordsRef.current[idx]?.beats ?? beatsPerBarRef.current ?? 4
+    const remainingBeats = Math.max(0, beats - elapsedBeats)
+    const newBd = 60 / Math.max(20, Math.min(300, bpm))
+    anchor.audioTime = now - elapsedBeats * newBd
+    anchor.beatDuration = newBd
+    if (ambientBarTimerRef.current) clearTimeout(ambientBarTimerRef.current)
+    const fire = () => scheduleAmbientRef.current?.(idx + 1)
+    if (remainingBeats <= 0.001) fire()
+    else ambientBarTimerRef.current = setTimeout(fire, remainingBeats * newBd * 1000)
+  }
+
   const setTempo = useCallback((bpm) => {
     setTempoState(bpm)
     tempoRef.current = bpm
     engineRef.current?.setTempo(bpm)
+    rebaseAmbientTempoRef.current(bpm)
   }, [])
 
   // ── Max loops ────────────────────────────────────────────────────────────────
@@ -1730,6 +1766,29 @@ export function useBackingTrackEngine() {
   // ── Cleanup ──────────────────────────────────────────────────────────────────
   useEffect(() => () => stop(), [stop])
 
+  // Fretboard look-ahead. Style-engine playback reads the audio clock;
+  // ambient pads use the anchor recorded when each chord started.
+  const getTransportPosition = useCallback(() => {
+    const enginePos = engineRef.current?.getTransportPosition?.()
+    if (enginePos?.playing) return enginePos
+    const secondsPerBeat = 60 / (tempoRef.current || 120)
+    const anchor = ambientAnchorRef.current
+    if (!isPlayingRef.current || !anchor) {
+      return { playing: false, phase: 'stopped', inProgression: false, loopBeat: 0, secondsPerBeat }
+    }
+    const now = SFP.getAudioContext()?.currentTime
+    const elapsed = now == null || !(anchor.beatDuration > 0)
+      ? 0
+      : Math.max(0, (now - anchor.audioTime) / anchor.beatDuration)
+    return {
+      playing: true,
+      phase: 'main',
+      inProgression: true,
+      loopBeat: anchor.startBeat + elapsed,
+      secondsPerBeat,
+    }
+  }, [])
+
   return {
     // Original API (same as useBackingTrack)
     genre, barCount, chords, tempo, isPlaying, currentBar,
@@ -1744,6 +1803,7 @@ export function useBackingTrackEngine() {
     currentChordSymbol,
     currentBeat,
     beatsPerBar,
+    getTransportPosition,
     sfStatus,
     sfMsg,
     selectedKey,

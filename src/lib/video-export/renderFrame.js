@@ -4,6 +4,7 @@
  * with any 2D context. Layout is fixed left-to-right regardless of UI language.
  */
 import { drawRosewoodBackground, drawWoodGrain } from '../../utils/woodGrain.js'
+import { ARPEGGIO_GOLD } from '../arpeggioLookahead.js'
 
 export const DESIGN_W = 1280
 export const DESIGN_H = 720
@@ -14,7 +15,7 @@ const C = {
   paper: '#f3ead3', paperInk: '#2b1d12',
   brass: '#d4a94f', brassDark: '#7d5f22',
   text: '#f6ecd6', dim: '#a8977b',
-  chord: '#4fc3f7', root: '#ff5a4d', scale: 'rgba(235,225,205,0.55)', scaleSoft: 'rgba(235,225,205,0.38)',
+  chord: ARPEGGIO_GOLD, root: '#ff5a4d', scale: 'rgba(235,225,205,0.55)', scaleSoft: 'rgba(235,225,205,0.38)',
 }
 
 function setFont(ctx, px, weight = 'bold') { ctx.font = `${weight} ${px}px ${FONT}` }
