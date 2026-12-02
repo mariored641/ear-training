@@ -19,7 +19,6 @@ import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
 import { getInstrumentMap }    from '../../constants/genreInstrumentMap'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
-import { CONSOLIDATED_CATALOG, CONSOLIDATED_DEFAULTS, AMBIENT_CONSOLIDATED } from '../../lib/style-engine/consolidated/meta.js'
 
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
 // Each subtype loads native JSON via loadStyleById (ambient is the procedural exception).
@@ -134,33 +133,6 @@ for (const cat of GENRE_CATALOG) {
     GENRE_BPM[sub.id]    = sub.bpm
   }
 }
-for (const cat of CONSOLIDATED_CATALOG) {
-  for (const sub of cat.subtypes) {
-    GENRE_STYLES[sub.id] = sub.sty
-    GENRE_HUMAN[sub.id]  = sub.human
-    GENRE_BPM[sub.id]    = sub.bpm
-  }
-}
-
-/**
- * Old catalog with the consolidated styles appended inside each genre,
- * marked `consolidated: true`, so the picker can show both lists.
- */
-export function pickerCatalog() {
-  return GENRE_CATALOG.map(cat => {
-    const extra = CONSOLIDATED_CATALOG.find(item => item.category === cat.category)
-    if (!extra) return cat
-    return { ...cat, subtypes: [...cat.subtypes, ...extra.subtypes] }
-  })
-}
-
-export function findGenre(id) {
-  for (const cat of pickerCatalog()) {
-    const sub = cat.subtypes.find(style => style.id === id)
-    if (sub) return { category: cat, style: sub }
-  }
-  return null
-}
 
 // ─── Ambient mode — GM patch map ──────────────────────────────────────────────
 // Maps ambient genre id → { gm: GM program, channel: MIDI channel }
@@ -171,9 +143,6 @@ const AMBIENT_GENRE_MAP = {
   ambient_pad:      { gm: 89, channel: 7 },  // Warm Pad
   ambient_choir:    { gm: 52, channel: 5 },  // Choir Aahs
   ambient_synthstr: { gm: 50, channel: 6 },  // Synth Strings 1
-}
-for (const style of AMBIENT_CONSOLIDATED) {
-  AMBIENT_GENRE_MAP[style.id] = { gm: style.gm, channel: style.channel }
 }
 
 export function isAmbientGenre(id) {
@@ -924,7 +893,6 @@ export const GENRE_DEFAULTS = {
       { root: 'G', quality: 'major', extensions: ['7']    },
     ],
   },
-  ...CONSOLIDATED_DEFAULTS,
 }
 
 // ─── chordDisplayName (replaces lib/backing-tracks/chords.js dependency) ─────
@@ -1134,7 +1102,7 @@ function initialBackingState() {
     chords: null,
   }
   const saved = readLastState('backing-tracks', 1, fallback)
-  const genre = findGenre(saved.genre) ? saved.genre : DEFAULT_GENRE
+  const genre = GENRE_CATALOG.some(category => category.subtypes.some(style => style.id === saved.genre)) ? saved.genre : DEFAULT_GENRE
   const selectedKey = /^[A-G](?:#|b)?$/.test(saved.selectedKey?.root) && ['major', 'minor'].includes(saved.selectedKey?.type) ? saved.selectedKey : fallback.selectedKey
   const chords = validProgression(saved.chords)
     ? saved.chords

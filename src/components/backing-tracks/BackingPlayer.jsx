@@ -1,9 +1,9 @@
-import React, { Fragment, useState, useRef, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { readLastState, writeLastState, useRemember, usePersistentState } from '../../utils/lastState'
 import { sanitizeSettings, DEFAULT_SETTINGS } from '../../lib/video-export/exportPlan.js'
 import { useTranslation } from 'react-i18next'
-import { useBackingTrackEngine, pickerCatalog } from './useBackingTrackEngine.js'
+import { useBackingTrackEngine, GENRE_CATALOG } from './useBackingTrackEngine.js'
 import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { ChordPickerModal }       from './ChordPickerModal.jsx'
 import { Mixer }                  from './Mixer.jsx'
@@ -96,7 +96,7 @@ function GenrePopup({ genre, onGenreChange, onClose }) {
     <div className="bp-popup bp-popup--genre">
       <div className="bp-popup-title">{t('backing.style')}</div>
       <div className="bp-genre-list">
-        {pickerCatalog().map(cat => {
+        {GENRE_CATALOG.map(cat => {
           const CatIcon = GENRE_ICON_MAP[cat.category]
           return (
           <div key={cat.category} className="bp-genre-category">
@@ -107,19 +107,15 @@ function GenrePopup({ genre, onGenreChange, onClose }) {
               {t(`backing.genreCategories.${cat.category}`, { defaultValue: cat.label })}
             </div>
             <div className="bp-genre-items">
-              {cat.subtypes.map((sub, index) => (
-                <Fragment key={sub.id}>
-                  {sub.consolidated && !cat.subtypes[index - 1]?.consolidated && (
-                    <div className="bp-genre-group">{t('backing.consolidatedGroup')}</div>
-                  )}
-                  <button
-                    className={`bp-genre-item${genre === sub.id ? ' active' : ''}${sub.consolidated ? ' consolidated' : ''}`}
-                    onClick={() => { onGenreChange(sub.id); onClose() }}
-                  >
-                    <span>{t(`backing.styles.${sub.id}`, { defaultValue: sub.label })}</span>
-                    {sub.bpm && <span className="bp-genre-bpm">{sub.bpm}</span>}
-                  </button>
-                </Fragment>
+              {cat.subtypes.map(sub => (
+                <button
+                  key={sub.id}
+                  className={`bp-genre-item${genre === sub.id ? ' active' : ''}`}
+                  onClick={() => { onGenreChange(sub.id); onClose() }}
+                >
+                  <span>{t(`backing.styles.${sub.id}`, { defaultValue: sub.label })}</span>
+                  {sub.bpm && <span className="bp-genre-bpm">{sub.bpm}</span>}
+                </button>
               ))}
             </div>
           </div>
@@ -420,7 +416,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
 
   // Style display name + active genre icon
   const styleName = useMemo(() => {
-    for (const cat of pickerCatalog()) {
+    for (const cat of GENRE_CATALOG) {
       const sub = cat.subtypes.find(s => s.id === genre)
       if (sub) return t(`backing.styles.${sub.id}`, { defaultValue: sub.label })
     }
@@ -428,7 +424,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
   }, [genre, t])
 
   const ActiveGenreIcon = useMemo(() => {
-    const cat = pickerCatalog().find(c => c.subtypes.some(s => s.id === genre))
+    const cat = GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))
     return cat ? GENRE_ICON_MAP[cat.category] : null
   }, [genre])
 

@@ -1,7 +1,7 @@
 import { usePersistentState } from '../../utils/lastState';
 import React, { useState, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { pickerCatalog } from './useBackingTrackEngine'
+import { GENRE_CATALOG } from './useBackingTrackEngine'
 import { formatNoteName } from '../../i18n/musicTerms'
 import './MyProgressions.css'
 
@@ -21,7 +21,7 @@ function saveProgressions(list) {
 // ─── Genre label lookup ──────────────────────────────────────────────────────
 
 const GENRE_LABELS = {}
-for (const cat of pickerCatalog()) {
+for (const cat of GENRE_CATALOG) {
   for (const sub of cat.subtypes) {
     GENRE_LABELS[sub.id] = sub.label
   }
