@@ -16,7 +16,7 @@ import { loadStyleById } from '../style-engine/StyleLoader.js'
 import { PRESETS as HUMAN_PRESETS } from '../style-engine/Humanizer.js'
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import {
-  GENRE_CATALOG, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
+  pickerCatalog, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
   CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
 } from '../../components/backing-tracks/useBackingTrackEngine.js'
 import { buildScene } from './scene.js'
@@ -82,7 +82,7 @@ export async function prepareEngine({ genre, tempo, chords }) {
   const style = await loadStyleById(genre)
   const engine = new BackingTrackEngine()
   engine.setStyle(style)
-  const human = GENRE_CATALOG.flatMap(c => c.subtypes).find(s => s.id === genre)?.human
+  const human = pickerCatalog().flatMap(c => c.subtypes).find(s => s.id === genre)?.human
   engine.setHumanizerConfig(HUMAN_PRESETS[human] ?? HUMAN_PRESETS.jazz)
   const beatsPerBar = parseInt(style.timeSignature) || 4
   await engine.init(() => {}, presetsForGenre(genre, style))

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GENRE_CATALOG } from './useBackingTrackEngine'
+import { pickerCatalog } from './useBackingTrackEngine'
 import { GENRE_ICON_MAP } from '../icons/AppIcons'
 
 export function GenreSelector({ genre, onGenreChange }) {
@@ -17,11 +17,12 @@ export function GenreSelector({ genre, onGenreChange }) {
     return () => document.removeEventListener('mousedown', handle)
   }, [])
 
-  const activeCategory = GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))?.category
+  const catalog = pickerCatalog()
+  const activeCategory = catalog.find(c => c.subtypes.some(s => s.id === genre))?.category
 
   return (
     <div className="genre-selector" ref={containerRef}>
-      {GENRE_CATALOG.map(cat => {
+      {catalog.map(cat => {
         const isCatActive = activeCategory === cat.category
         const isOpen      = openCategory === cat.category
         const activeSub   = cat.subtypes.find(s => s.id === genre) ?? cat.subtypes[0]
@@ -66,18 +67,22 @@ export function GenreSelector({ genre, onGenreChange }) {
             {/* Dropdown */}
             {isOpen && (
               <div className="genre-dropdown">
-                {cat.subtypes.map(sub => (
-                  <button
-                    key={sub.id}
-                    className={`genre-dropdown-item ${genre === sub.id ? 'active' : ''}`}
-                    onClick={() => {
-                      onGenreChange(sub.id)
-                      setOpenCategory(null)
-                    }}
-                  >
-                    <span className="genre-dropdown-label">{t(`backing.styles.${sub.id}`, { defaultValue: sub.label })}</span>
-                    {sub.bpm && <span className="genre-dropdown-bpm">{sub.bpm}</span>}
-                  </button>
+                {cat.subtypes.map((sub, index) => (
+                  <React.Fragment key={sub.id}>
+                    {sub.consolidated && !cat.subtypes[index - 1]?.consolidated && (
+                      <div className="genre-dropdown-group">{t('backing.consolidatedGroup')}</div>
+                    )}
+                    <button
+                      className={`genre-dropdown-item ${genre === sub.id ? 'active' : ''}`}
+                      onClick={() => {
+                        onGenreChange(sub.id)
+                        setOpenCategory(null)
+                      }}
+                    >
+                      <span className="genre-dropdown-label">{t(`backing.styles.${sub.id}`, { defaultValue: sub.label })}</span>
+                      {sub.bpm && <span className="genre-dropdown-bpm">{sub.bpm}</span>}
+                    </button>
+                  </React.Fragment>
                 ))}
               </div>
             )}

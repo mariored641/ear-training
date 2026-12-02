@@ -111,7 +111,10 @@ const DEFAULTS_BY_CATEGORY = {
 const OVERRIDES_BY_ID = {
   // ── Jazz refinements ──
   jazz_gypsy:   { guitar: { program: GM.NYLON_GUITAR,   volume: 90 } },  // gypsy → nylon string
+  jazz_cx_gypsy: { guitar: { program: GM.NYLON_GUITAR,  volume: 90 } },
   jazz_ballad:  { piano:  { program: GM.ACOUSTIC_GRAND, volume: 95 } },  // piano-led ballad
+  jazz_cx_ballad: { piano: { program: GM.ACOUSTIC_GRAND, volume: 100 },
+                    guitar: { program: GM.JAZZ_GUITAR, volume: 62 } },
   jazz_bigband: { guitar: { program: GM.JAZZ_GUITAR,    volume: 65 } },  // brass-led, guitar quieter
   jazz_gospel:  { piano:  { program: GM.RHODES,         volume: 90 },
                   guitar: { program: GM.CLEAN_GUITAR,   volume: 80 } },
@@ -122,6 +125,8 @@ const OVERRIDES_BY_ID = {
   blues_koolfunk: { bass:   { program: GM.SLAP_BASS_1,        volume: 95 },
                     guitar: { program: GM.MUTED_GUITAR,       volume: 85 } },
   blues_rock60s:  { guitar: { program: GM.CLEAN_GUITAR,       volume: 90 } },
+  blues_cx_slow:  { piano:  { program: GM.ACOUSTIC_GRAND, volume: 90 } },
+  blues_cx_fast:  { bass:   { program: GM.ELECTRIC_BASS_PICK, volume: 100 } },
 
   // ── Rock / Pop refinements ──
   pop_chart:  { guitar: { program: GM.CLEAN_GUITAR, volume: 80 },
