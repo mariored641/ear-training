@@ -15096,5 +15096,14 @@
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 26,
+    "guitar": 24
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Cleanup only; CHORD1 is a guitar too.",
+    "script": "scripts/curate-styles.mjs"
   }
 }

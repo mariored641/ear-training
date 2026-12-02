@@ -21576,5 +21576,16 @@
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 0,
+    "guitar": 28,
+    "pad": 27,
+    "melody": 29
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Cleanup only; channels on matching instruments.",
+    "script": "scripts/curate-styles.mjs"
   }
 }

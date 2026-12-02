@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { renderPerformance } from './lib/offline-engine.mjs'
 import { performanceToMidi } from './lib/midi-write.mjs'
 import { loadProgression } from './lib/progressions.mjs'
-import { getInstrumentMap } from '../src/constants/genreInstrumentMap.js'
+import { getInstrumentMap, registerGenreInstruments } from '../src/constants/genreInstrumentMap.js'
 import { noteName } from '../src/lib/gen-engine/theory.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -50,8 +50,9 @@ export function programsFor(style, id) {
     const i = style.instruments ?? {}
     return { 0: i.piano ?? 0, 1: i.bass ?? 33, 2: i.guitar ?? 26, 3: i.pad ?? 48, 4: 0 }
   }
+  if (style.instruments) registerGenreInstruments(id, style.instruments, { overDefaults: true })
   const map = getInstrumentMap(id)
-  return { 0: map?.piano?.program ?? 0, 1: map?.bass?.program ?? 33, 2: map?.guitar?.program ?? 26, 3: 48, 4: 0 }
+  return { 0: map?.piano?.program ?? 0, 1: map?.bass?.program ?? 33, 2: map?.guitar?.program ?? 26, 3: map?.pad?.program ?? 48, 4: map?.melody?.program ?? 0 }
 }
 
 const NAMES = { 0: 'Keys', 1: 'Bass', 2: 'Guitar', 3: 'Pad', 4: 'Melody', 9: 'Drums' }

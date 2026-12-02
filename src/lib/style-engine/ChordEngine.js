@@ -90,6 +90,9 @@ export function generatePhrasesForChord(style, partName, chord, barIndex = 0) {
 
     // ── 3. Fit notes to destination chord ─────────────────────────────────
     const fitted = fitNotes(notes, ctab, destRoot, destType)
+    // Retrigger rule: unless the channel says STOP, a note that is still sounding when the
+    // chord changes carries on over the new chord (Yamaha PITCH_SHIFT / RETRIGGER / NOTE_GENERATOR).
+    if (ctb2.rtr && ctb2.rtr !== 'STOP') for (const n of fitted) n.carry = true
     if (!result[accType]) result[accType] = []
     result[accType].push(...fitted)
   }
@@ -143,6 +146,18 @@ export function generatePhrasesForChordSequence(style, partName, chordSequence, 
         }))
 
       result[accType].push(...sliced)
+
+      // Sustained notes that started before this chord and are still sounding at its start:
+      // re-voice them on this chord instead of leaving a hole (a pad held over a whole part
+      // otherwise only sounds on the part's first chord).
+      if (i > 0 && accType !== 'RHYTHM' && accType !== 'SUBRHYTHM') {
+        for (const n of notes) {
+          if (!n.carry || n.position >= beatStart) continue
+          const end = Math.min(n.position + n.duration, beatEnd)
+          if (end - beatStart < 0.5) continue
+          result[accType].push({ ...n, position: beatStart, duration: end - beatStart, velocity: Math.max(1, Math.round(n.velocity * 0.9)) })
+        }
+      }
     }
   }
 

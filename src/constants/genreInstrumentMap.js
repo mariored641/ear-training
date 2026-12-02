@@ -51,6 +51,11 @@ export const GM = {
   ELECTRIC_BASS_PICK: 34,
   FRETLESS_BASS: 35,
   SLAP_BASS_1: 36,
+  // Pads / voices
+  STRINGS: 48,
+  SYNTH_STRINGS: 50,
+  CHOIR_AAHS: 52,
+  WARM_PAD: 89,
   // Drum kits (live on drum channel; FluidSynth uses program # to pick kit)
   DRUMS_STANDARD: 0,
   DRUMS_ROOM: 8,
@@ -111,25 +116,18 @@ const DEFAULTS_BY_CATEGORY = {
 const OVERRIDES_BY_ID = {
   // ── Jazz refinements ──
   jazz_gypsy:   { guitar: { program: GM.NYLON_GUITAR,   volume: 90 } },  // gypsy → nylon string
-  jazz_ballad:  { piano:  { program: GM.ACOUSTIC_GRAND, volume: 95 } },  // piano-led ballad
-  jazz_bigband: { guitar: { program: GM.JAZZ_GUITAR,    volume: 65 } },  // brass-led, guitar quieter
   jazz_gospel:  { piano:  { program: GM.RHODES,         volume: 90 },
                   guitar: { program: GM.CLEAN_GUITAR,   volume: 80 } },
 
   // ── Blues refinements ──
   blues_funk:     { bass:   { program: GM.SLAP_BASS_1,        volume: 95 },
                     guitar: { program: GM.MUTED_GUITAR,       volume: 85 } },
-  blues_koolfunk: { bass:   { program: GM.SLAP_BASS_1,        volume: 95 },
-                    guitar: { program: GM.MUTED_GUITAR,       volume: 85 } },
   blues_rock60s:  { guitar: { program: GM.CLEAN_GUITAR,       volume: 90 } },
 
   // ── Rock / Pop refinements ──
   pop_chart:  { guitar: { program: GM.CLEAN_GUITAR, volume: 80 },
                 piano:  { program: GM.RHODES,       volume: 75 } },
-  pop_retro:  { guitar: { program: GM.CLEAN_GUITAR, volume: 80 } },
-  pop_80s:    { guitar: { program: GM.CLEAN_GUITAR, volume: 80 } },
   pop_uk:     { guitar: { program: GM.CLEAN_GUITAR, volume: 80 } },
-  pop_hiphop: { guitar: { program: GM.MUTED_GUITAR, volume: 75 } },
 
   // ── Country refinements ──
   country_brothers: { guitar: { program: GM.NYLON_GUITAR, volume: 90 } },
@@ -138,7 +136,7 @@ const OVERRIDES_BY_ID = {
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
-const CHANNELS = Object.freeze(['drums', 'bass', 'piano', 'guitar'])
+const CHANNELS = Object.freeze(['drums', 'bass', 'piano', 'guitar', 'pad', 'melody'])
 
 function getCategory(genreId) {
   if (!genreId || typeof genreId !== 'string') return null
@@ -157,10 +155,15 @@ function getCategory(genreId) {
 // Generative styles carry their own instruments ({ piano, bass, guitar, pad } → GM program).
 const REGISTERED = new Map()
 
-/** Register the instruments of a style that is not in the static tables (generative styles). */
-export function registerGenreInstruments(genreId, instruments = {}) {
-  const map = {}
-  for (const role of ['piano', 'bass', 'guitar', 'pad', 'drums']) {
+/**
+ * Register the instruments a style file carries itself ({ piano, bass, guitar, pad, melody } →
+ * GM program). Generative styles: the map is exactly what they list. Yamaha-derived styles
+ * (`overDefaults`): the listed roles override the category defaults / per-id overrides.
+ */
+export function registerGenreInstruments(genreId, instruments = {}, { overDefaults = false } = {}) {
+  REGISTERED.delete(genreId)
+  const map = overDefaults ? { ...(getInstrumentMap(genreId) ?? {}) } : {}
+  for (const role of ['piano', 'bass', 'guitar', 'pad', 'melody', 'drums']) {
     if (Number.isInteger(instruments[role])) map[role] = { program: instruments[role], volume: 90 }
   }
   REGISTERED.set(genreId, map)

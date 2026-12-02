@@ -19133,14 +19133,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 96,
-              "velocity": 116,
-              "position": 3,
-              "duration": 0.9895833333333334
-            }
-          ]
+          "notes": []
         },
         "1": {
           "ctab": {
@@ -20473,14 +20466,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 99,
-              "velocity": 114,
-              "position": 26.770833333333332,
-              "duration": 0.9895833333333334
-            }
-          ]
+          "notes": []
         },
         "1": {
           "ctab": {
@@ -37244,14 +37230,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 99,
-              "velocity": 100,
-              "position": 13.697916666666666,
-              "duration": 0.8333333333333334
-            }
-          ]
+          "notes": []
         },
         "1": {
           "ctab": {
@@ -39999,5 +39978,16 @@
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 27,
+    "guitar": 0,
+    "pad": 89,
+    "melody": 52
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Cleanup only; guitar/piano channels on matching instruments, choir on the melody channel.",
+    "script": "scripts/curate-styles.mjs"
   }
 }

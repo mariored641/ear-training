@@ -1,6 +1,6 @@
 {
   "name": "60'sRock&Roll.S605.prs",
-  "tempo": 170,
+  "tempo": 132,
   "timeSignature": "4/4",
   "ticksPerQuarter": 1920,
   "sffType": "SFF1",
@@ -17076,5 +17076,16 @@
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 27,
+    "guitar": 0,
+    "pad": 89,
+    "melody": 29
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Cleanup only; channels on matching instruments.",
+    "script": "scripts/curate-styles.mjs"
   }
 }

@@ -35,9 +35,7 @@ const STYLE_OPTIONS = [
   { id: 'jazz_cool',       label: '🎷 Jazz Cool',          sty: '/styles/Swing&Jazz/LACoolSwing.STY',              bpm: 110, prog: [{ symbol:'Dm7',beats:4},{symbol:'G7',beats:4},{symbol:'Cmaj7',beats:4},{symbol:'Cmaj7',beats:4}] },
   { id: 'jazz_waltz',      label: '🎷 Jazz Waltz',         sty: '/styles-appdata/Yamaha/JazzWaltzFast.S499.sty',   bpm: 180, prog: [{ symbol:'Cmaj7',beats:3},{symbol:'Am7',beats:3},{symbol:'Dm7',beats:3},{symbol:'G7',beats:3}] },
   // Blues
-  { id: 'blues_shuffle',   label: '🎸 Blues Shuffle',      sty: "/styles-appdata/Yamaha/MrMac'sBlues.T148.STY",    bpm: 100, prog: [{ symbol:'C7',beats:4},{symbol:'F7',beats:4},{symbol:'G7',beats:4},{symbol:'C7',beats:4}] },
   { id: 'blues_kool',      label: '🎸 Blues Kool',         sty: '/styles/R&B/KoolShuffle.STY',                     bpm: 110, prog: [{ symbol:'C7',beats:4},{symbol:'F7',beats:4},{symbol:'G7',beats:4},{symbol:'C7',beats:4}] },
-  { id: 'blues_soul',      label: '🎸 Blues Soul',         sty: '/styles/R&B/SoulShuffle.STY',                     bpm: 95,  prog: [{ symbol:'C7',beats:4},{symbol:'F7',beats:4},{symbol:'G7',beats:4},{symbol:'C7',beats:4}] },
   // Rock
   { id: 'rock_standard',   label: '🤘 Rock Standard',      sty: '/styles-appdata/Yamaha/StandardRock.STY',         bpm: 130, prog: [{ symbol:'C',beats:4},{symbol:'F',beats:4},{symbol:'G',beats:4},{symbol:'C',beats:4}] },
   { id: 'rock_pop',        label: '🤘 Pop Rock',           sty: '/styles/Pop&Rock/PopRock.STY',                    bpm: 125, prog: [{ symbol:'C',beats:4},{symbol:'Am',beats:4},{symbol:'F',beats:4},{symbol:'G',beats:4}] },

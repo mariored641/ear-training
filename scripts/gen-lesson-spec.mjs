@@ -7,6 +7,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import {
   COURSE, LESSONS, TRACKS, TRACKS_BY_ID, TRACK_TYPES, NECKS, trackBars, exportPlanFor, variantOf,
   TARGET_SEC, MIN_SEC, MAX_SEC, INTRO_ENDING_ALLOWANCE_SEC,
@@ -15,7 +16,7 @@ import { shapeCells, shapeSet } from '../src/constants/neckShapes.js'
 import { C_AM_POSITION_RANGES } from '../src/constants/positionData.js'
 import { formatDuration, MAX_REPETITIONS, MAX_ROTATE_EVERY, MAX_EXPORT_SEC, VIDEO_BITRATES, AUDIO_BITRATE } from '../src/lib/video-export/exportPlan.js'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'docs/lesson-backing-tracks-spec.md')
 
 // App style labels, read from the genre catalog source (that module is browser-only).
@@ -246,7 +247,7 @@ p('- Bar-highlight BPM assumes 4/4; the slow forms (60 BPM) were cross-checked b
 const doc = L.join('\n') + '\n'
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : ''
-  if (cur !== doc) { console.error('docs/lesson-backing-tracks-spec.md is stale — run node scripts/gen-lesson-spec.mjs'); process.exit(1) }
+  if (cur.replace(/\r\n/g, '\n') !== doc) { console.error('docs/lesson-backing-tracks-spec.md is stale — run node scripts/gen-lesson-spec.mjs'); process.exit(1) }
   console.log('lesson spec up to date')
 } else {
   fs.writeFileSync(OUT, doc)

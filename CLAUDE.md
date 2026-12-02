@@ -130,7 +130,10 @@ Production: https://ear-training-rose.vercel.app
 **6. באקינג טראקס / Backing Tracks**
 - Route: `/backing-tracks`
 - Component: `backing-tracks/BackingTracksPage.jsx`
-- ז'אנרים: 5 קטגוריות — Jazz (9), Latin (8), Blues (10), Rock & Pop (11), Country (8) — ~46 סגנונות
+- ז'אנרים: Jazz (6), World (8+reggae), Blues (4), Rock & Pop (7), Country (8)
+- **אוצרות 2026-12** (`docs/style-curation.md`): ג'אז/בלוז/רוק עברו לוח האזנה; סגנונות אוחדו/הוסרו. כל קובץ ג'אז/בלוז/רוק ב-`public/styles-native` נבנה ע"י `node scripts/curate-styles.mjs` (קורא את המקורות מ-git `e960a8c`) — לשנות את ה-recipe שם, לא את ה-JSON. סגנון שהוסר → `REMOVED_STYLE_ALIASES` ב-hook. לפני הסרת סגנון — למפות מחדש את `lessonBackingTracks.js`.
+- **משימות פתוחות של האוצרות** (לפי הסדר): `docs/style-curation.md` → "Round 2". להעיף Chart Pop (קודם למפות 8 טראקי שיעורים), להוריד את הקולות מ-Jazz Swing, לתקן מעבר B→C ב-Slow Blues (C ישר מול A/B/D בטריולות), גרוב גיטרה מתפתח ב-16 Beat Ballad. אחר כך: MIDI ארוך מ-BIAB על CMaj7.
+- לוח האזנה (מקומי, לא בגיט): `node scripts/render-audition.mjs` → `listening/audition/`, שרת: `node scripts/audition-server.mjs` (launch: `audition`, פורט 5199), דירוגים ב-`ratings.json`
 - Audio engine: BackingTrackEngine (FluidSynth WASM + JJazzLab SoundFont packs + native JSON style format)
 - **SoundFont packs (2026-11)**: ה-SF2 המקורי (356MB!) הוחלף ב-19 קבצי SF3 קטנים (Ogg Vorbis, ‏0.1–3.9MB כל אחד, 23.7MB סה"כ) ב-`public/soundfonts/packs-v1/` + `manifest.json`. נטענים **לפי כלי, רק מה שהז'אנר צריך** (~6–11MB בפעם הראשונה, אח"כ IndexedDB).
   - בנייה: `node scripts/build-soundfont-packs.mjs <JJazzLab-SoundFont.sf2>` (צריך ffmpeg+libvorbis; ה-SF2 ב-GitHub release `assets-v1`). להוספת כלי: להוסיף ל-`PRESETS` בסקריפט. שינוי קידוד קיים → להעלות `PACKS_VERSION` (תיקייה חדשה, cache immutable).

@@ -424,19 +424,46 @@ export class BackingTrackEngineCore {
     const partBeat = progBeat - this._windowStartProgBeat
 
     // ── Handle phase transitions at progression boundaries ──────────
-    if (isProgBoundary && this._playbackPhase === 'main') {
+    if (isProgBoundary && (this._playbackPhase === 'main' || this._playbackPhase === 'fill')) {
       this._progressionLoopCount++
 
       // Soft stop requested → play ending
       if (this._pendingStop) {
+        this._pendingPartAdvance = false
         this._startEnding()
         // Fall through to generate the ending window below
       }
-      // Time to advance to next Main part
+      // A fill played in the last bar(s) of the loop → the next Main part starts on the downbeat
+      else if (this._playbackPhase === 'fill' && this._pendingPartAdvance) {
+        this._pendingPartAdvance = false
+        this._doAdvanceMainPart()
+        this._progressionLoopCount = 0
+        this._pendingNotes = null
+      }
+      // Time to advance to next Main part (no fill fitted before the boundary)
       else if (this._progressionLoopCount >= this._progressionLoopsPerPart) {
         this._advanceMainPart()
         // If a fill was inserted, _playbackPhase is now 'fill'
         // and _pendingNotes will be regenerated below
+      }
+    }
+
+    // ── Fill in the last bar(s) of the loop, before a part change ───
+    // (an arranger plays the fill leading INTO the next section, not on its downbeat)
+    if (!isProgBoundary && this._playbackPhase === 'main' && !this._pendingStop &&
+        this._progressionLoopCount === this._progressionLoopsPerPart - 1) {
+      const fillName = this._nextFillName()
+      const fillSize = fillName
+        ? this._alignPartSize(this._style.parts[fillName].sizeInBeats, this._beatsPerBar)
+        : 0
+      if (fillSize > 0 && fillSize < this._totalProgBeats &&
+          loopBeat === this._totalProgBeats - fillSize) {
+        this._partName = fillName
+        this._partSize = fillSize
+        this._playbackPhase = 'fill'
+        this._pendingPartAdvance = true
+        this._pendingNotes = null
+        this._emitPhaseChange()
       }
     }
 
@@ -456,7 +483,9 @@ export class BackingTrackEngineCore {
       }
 
       // Fill just finished → do the actual main-part advance
-      if (this._pendingPartAdvance && this._playbackPhase === 'fill') {
+      // (only once the fill window has actually played — _pendingNotes is null right after
+      //  the fill was chosen, and the fill must not be skipped)
+      if (this._pendingPartAdvance && this._playbackPhase === 'fill' && this._pendingNotes !== null) {
         this._pendingPartAdvance = false
         this._doAdvanceMainPart()
       }
@@ -566,6 +595,17 @@ export class BackingTrackEngineCore {
     }
 
     this._progressionLoopCount = 0
+  }
+
+  /** The fill that leads from the current Main part into the next one (or null). */
+  _nextFillName() {
+    const parts = this._getAvailableMainParts()
+    if (parts.length <= 1) {
+      const name = getFillName(this._partName)
+      return name && this._style.parts[name]?.sizeInBeats > 0 ? name : null
+    }
+    const nextPart = parts[(this._mainPartIdx + 1) % parts.length]
+    return getTransitionFillName(this._partName, nextPart, this._style.parts)
   }
 
   _doAdvanceMainPart(parts) {

@@ -1,6 +1,6 @@
 {
   "name": "16BeatBallad2.S014.prs",
-  "tempo": 66,
+  "tempo": 72,
   "timeSignature": "4/4",
   "ticksPerQuarter": 1920,
   "sffType": "SFF1",
@@ -441,20 +441,20 @@
             {
               "pitch": 59,
               "velocity": 60,
-              "position": 0,
-              "duration": 1.9791666666666667
+              "position": 0.25,
+              "duration": 1.7291666666666667
             },
             {
               "pitch": 64,
               "velocity": 60,
-              "position": 0,
-              "duration": 1.9791666666666667
+              "position": 0.5,
+              "duration": 1.4791666666666667
             },
             {
               "pitch": 55,
               "velocity": 33,
               "position": 2,
-              "duration": 1.4791666666666667
+              "duration": 1.479166666666667
             },
             {
               "pitch": 55,
@@ -465,20 +465,20 @@
             {
               "pitch": 59,
               "velocity": 57,
-              "position": 2,
-              "duration": 1.9791666666666667
+              "position": 2.25,
+              "duration": 1.729166666666667
             },
             {
               "pitch": 64,
               "velocity": 57,
-              "position": 2,
-              "duration": 1.9791666666666667
+              "position": 2.5,
+              "duration": 1.479166666666667
             },
             {
               "pitch": 55,
               "velocity": 50,
               "position": 4,
-              "duration": 0.4791666666666667
+              "duration": 0.47916666666666696
             },
             {
               "pitch": 55,
@@ -489,20 +489,20 @@
             {
               "pitch": 59,
               "velocity": 60,
-              "position": 4,
-              "duration": 1.9791666666666667
+              "position": 4.25,
+              "duration": 1.729166666666667
             },
             {
               "pitch": 64,
               "velocity": 60,
-              "position": 4,
-              "duration": 1.9791666666666667
+              "position": 4.5,
+              "duration": 1.479166666666667
             },
             {
               "pitch": 55,
               "velocity": 33,
               "position": 6,
-              "duration": 1.4791666666666667
+              "duration": 1.479166666666667
             },
             {
               "pitch": 55,
@@ -513,14 +513,14 @@
             {
               "pitch": 59,
               "velocity": 57,
-              "position": 6,
-              "duration": 1.9791666666666667
+              "position": 6.25,
+              "duration": 1.729166666666667
             },
             {
               "pitch": 64,
               "velocity": 57,
-              "position": 6,
-              "duration": 1.9791666666666667
+              "position": 6.5,
+              "duration": 1.479166666666667
             }
           ]
         },
@@ -4308,20 +4308,20 @@
             {
               "pitch": 59,
               "velocity": 60,
-              "position": 0,
-              "duration": 1.9791666666666667
+              "position": 0.25,
+              "duration": 1.7291666666666667
             },
             {
               "pitch": 64,
               "velocity": 60,
-              "position": 0,
-              "duration": 1.9791666666666667
+              "position": 0.5,
+              "duration": 1.4791666666666667
             },
             {
               "pitch": 55,
               "velocity": 33,
               "position": 2,
-              "duration": 1.4791666666666667
+              "duration": 1.479166666666667
             },
             {
               "pitch": 55,
@@ -4332,14 +4332,14 @@
             {
               "pitch": 59,
               "velocity": 57,
-              "position": 2,
-              "duration": 1.9791666666666667
+              "position": 2.25,
+              "duration": 1.729166666666667
             },
             {
               "pitch": 64,
               "velocity": 57,
-              "position": 2,
-              "duration": 1.9791666666666667
+              "position": 2.5,
+              "duration": 1.479166666666667
             }
           ]
         },
@@ -14507,164 +14507,6 @@
             }
           ]
         },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Harm",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "1+5",
-              "1+8",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 2,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 74,
-              "velocity": 63,
-              "position": 0,
-              "duration": 0.10416666666666667
-            },
-            {
-              "pitch": 75,
-              "velocity": 92,
-              "position": 0.08333333333333333,
-              "duration": 0.6666666666666666
-            },
-            {
-              "pitch": 74,
-              "velocity": 94,
-              "position": 0.7604166666666666,
-              "duration": 0.7395833333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 90,
-              "position": 1.5104166666666667,
-              "duration": 2.0625
-            },
-            {
-              "pitch": 75,
-              "velocity": 92,
-              "position": 3.9916666666666667,
-              "duration": 0.6916666666666667
-            },
-            {
-              "pitch": 72,
-              "velocity": 43,
-              "position": 4.75,
-              "duration": 0.10416666666666667
-            },
-            {
-              "pitch": 74,
-              "velocity": 92,
-              "position": 4.833333333333333,
-              "duration": 0.6875
-            },
-            {
-              "pitch": 72,
-              "velocity": 90,
-              "position": 5.53125,
-              "duration": 1.5520833333333333
-            },
-            {
-              "pitch": 67,
-              "velocity": 94,
-              "position": 7.260416666666667,
-              "duration": 0.125
-            },
-            {
-              "pitch": 72,
-              "velocity": 77,
-              "position": 7.5,
-              "duration": 0.25
-            },
-            {
-              "pitch": 74,
-              "velocity": 78,
-              "position": 7.760416666666667,
-              "duration": 0.125
-            },
-            {
-              "pitch": 74,
-              "velocity": 60,
-              "position": 7.96875,
-              "duration": 0.16875
-            },
-            {
-              "pitch": 75,
-              "velocity": 102,
-              "position": 8.104166666666666,
-              "duration": 0.6458333333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 76,
-              "position": 8.760416666666666,
-              "duration": 0.9895833333333334
-            },
-            {
-              "pitch": 74,
-              "velocity": 80,
-              "position": 9.760416666666666,
-              "duration": 1.2291666666666667
-            },
-            {
-              "pitch": 70,
-              "velocity": 49,
-              "position": 11,
-              "duration": 0.09583333333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 81,
-              "position": 11.075,
-              "duration": 0.6708333333333333
-            },
-            {
-              "pitch": 72,
-              "velocity": 88,
-              "position": 11.760416666666666,
-              "duration": 4.145833333333333
-            }
-          ]
-        },
         "8": {
           "ctab": {
             "srcChannel": 8,
@@ -16232,152 +16074,6 @@
               "duration": 0.07291666666666667
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Harm",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 4,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 71,
-              "velocity": 92,
-              "position": 0.020833333333333332,
-              "duration": 0.7291666666666666
-            },
-            {
-              "pitch": 72,
-              "velocity": 94,
-              "position": 0.7604166666666666,
-              "duration": 0.7395833333333334
-            },
-            {
-              "pitch": 67,
-              "velocity": 90,
-              "position": 1.5104166666666667,
-              "duration": 2.0625
-            },
-            {
-              "pitch": 71,
-              "velocity": 92,
-              "position": 3.9916666666666667,
-              "duration": 0.7541666666666667
-            },
-            {
-              "pitch": 72,
-              "velocity": 91,
-              "position": 4.760416666666667,
-              "duration": 0.7916666666666666
-            },
-            {
-              "pitch": 78,
-              "velocity": 41,
-              "position": 5.5,
-              "duration": 0.09583333333333334
-            },
-            {
-              "pitch": 79,
-              "velocity": 76,
-              "position": 5.541666666666667,
-              "duration": 1.7083333333333333
-            },
-            {
-              "pitch": 67,
-              "velocity": 72,
-              "position": 7.260416666666667,
-              "duration": 0.125
-            },
-            {
-              "pitch": 72,
-              "velocity": 77,
-              "position": 7.5,
-              "duration": 0.25
-            },
-            {
-              "pitch": 74,
-              "velocity": 77,
-              "position": 7.760416666666667,
-              "duration": 0.125
-            },
-            {
-              "pitch": 74,
-              "velocity": 60,
-              "position": 7.96875,
-              "duration": 0.18958333333333333
-            },
-            {
-              "pitch": 75,
-              "velocity": 102,
-              "position": 8.125,
-              "duration": 0.6458333333333334
-            },
-            {
-              "pitch": 74,
-              "velocity": 76,
-              "position": 8.760416666666666,
-              "duration": 0.9895833333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 80,
-              "position": 9.760416666666666,
-              "duration": 1.2291666666666667
-            },
-            {
-              "pitch": 67,
-              "velocity": 41,
-              "position": 11,
-              "duration": 0.09583333333333334
-            },
-            {
-              "pitch": 69,
-              "velocity": 85,
-              "position": 11.075,
-              "duration": 0.41041666666666665
-            },
-            {
-              "pitch": 65,
-              "velocity": 35,
-              "position": 11.5,
-              "duration": 0.25
-            },
-            {
-              "pitch": 67,
-              "velocity": 84,
-              "position": 11.760416666666666,
-              "duration": 4.145833333333333
-            }
-          ]
         }
       }
     },
@@ -17232,134 +16928,6 @@
               "velocity": 65,
               "position": 1.2604166666666667,
               "duration": 0.07291666666666667
-            }
-          ]
-        },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Harm",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "1+5",
-              "1+8",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 2,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 72,
-              "velocity": 82,
-              "position": 1.21875,
-              "duration": 0.22083333333333333
-            },
-            {
-              "pitch": 75,
-              "velocity": 71,
-              "position": 1.6270833333333334,
-              "duration": 0.22291666666666668
-            },
-            {
-              "pitch": 82,
-              "velocity": 63,
-              "position": 1.85625,
-              "duration": 0.19166666666666668
-            },
-            {
-              "pitch": 82,
-              "velocity": 82,
-              "position": 2.1875,
-              "duration": 1.0208333333333333
-            },
-            {
-              "pitch": 80,
-              "velocity": 61,
-              "position": 3.21875,
-              "duration": 0.24166666666666667
-            },
-            {
-              "pitch": 79,
-              "velocity": 38,
-              "position": 3.46875,
-              "duration": 0.20833333333333334
-            },
-            {
-              "pitch": 75,
-              "velocity": 79,
-              "position": 3.7708333333333335,
-              "duration": 1.4708333333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 65,
-              "position": 5.25,
-              "duration": 0.23125
-            },
-            {
-              "pitch": 75,
-              "velocity": 53,
-              "position": 5.491666666666666,
-              "duration": 0.2604166666666667
-            },
-            {
-              "pitch": 74,
-              "velocity": 55,
-              "position": 5.7625,
-              "duration": 1.775
-            },
-            {
-              "pitch": 72,
-              "velocity": 46,
-              "position": 7.552083333333333,
-              "duration": 0.2625
-            },
-            {
-              "pitch": 71,
-              "velocity": 57,
-              "position": 7.822916666666667,
-              "duration": 0.28125
-            },
-            {
-              "pitch": 72,
-              "velocity": 57,
-              "position": 8.10625,
-              "duration": 4.629166666666666
             }
           ]
         },
@@ -18413,124 +17981,19 @@
               "duration": 0.07291666666666667
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Harm",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 4,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 67,
-              "velocity": 82,
-              "position": 1.21875,
-              "duration": 0.22083333333333333
-            },
-            {
-              "pitch": 72,
-              "velocity": 71,
-              "position": 1.6270833333333334,
-              "duration": 0.22291666666666668
-            },
-            {
-              "pitch": 79,
-              "velocity": 63,
-              "position": 1.85625,
-              "duration": 0.19166666666666668
-            },
-            {
-              "pitch": 79,
-              "velocity": 82,
-              "position": 2.1875,
-              "duration": 1.0208333333333333
-            },
-            {
-              "pitch": 77,
-              "velocity": 61,
-              "position": 3.21875,
-              "duration": 0.24166666666666667
-            },
-            {
-              "pitch": 76,
-              "velocity": 38,
-              "position": 3.46875,
-              "duration": 0.20833333333333334
-            },
-            {
-              "pitch": 72,
-              "velocity": 79,
-              "position": 3.7708333333333335,
-              "duration": 1.5125
-            },
-            {
-              "pitch": 74,
-              "velocity": 65,
-              "position": 5.25,
-              "duration": 0.25
-            },
-            {
-              "pitch": 76,
-              "velocity": 53,
-              "position": 5.491666666666666,
-              "duration": 0.275
-            },
-            {
-              "pitch": 74,
-              "velocity": 55,
-              "position": 5.7625,
-              "duration": 1.775
-            },
-            {
-              "pitch": 72,
-              "velocity": 46,
-              "position": 7.552083333333333,
-              "duration": 0.2625
-            },
-            {
-              "pitch": 71,
-              "velocity": 57,
-              "position": 7.822916666666667,
-              "duration": 0.28125
-            },
-            {
-              "pitch": 72,
-              "velocity": 57,
-              "position": 8.10625,
-              "duration": 4.8375
-            }
-          ]
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 4,
+    "guitar": 27,
+    "pad": 48,
+    "melody": 28
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Main A e-piano rolled into an arpeggio. The harsh background was the overdrive patch on a ballad guitar → clean guitar; muted-guitar line on muted guitar instead of piano.",
+    "script": "scripts/curate-styles.mjs"
   }
 }

@@ -205,22 +205,18 @@ const SUGGESTED = { kind: 'suggested' }
  * browser-only). The unit test fails if it drifts from the catalog.
  */
 export const STYLE_DEFAULT_BPM = {
-  blues_16beat: 80,
-  blues_kool: 90,
-  blues_koolfunk: 96,
-  blues_shuffle: 63,
-  blues_slow: 49,
-  blues_soul: 98,
+  blues_funk: 120,
+  blues_kool: 94,
+  blues_slow: 60,
   country_ballad: 77,
   country_brothers: 92,
   country_finger: 68,
   country_folkball: 72,
   country_modern: 96,
   country_train: 80,
-  jazz_ballad: 72,
-  jazz_club: 164,
   jazz_cool: 126,
   jazz_gospel: 110,
+  jazz_swing: 184,
   latin_bossa: 168,
   latin_chacha: 132,
   latin_fastbossa: 175,
@@ -228,11 +224,10 @@ export const STYLE_DEFAULT_BPM = {
   pop_chart: 92,
   reggae: 84,
   rock_16beat2: 72,
-  rock_brit: 108,
-  rock_funkpop: 100,
+  rock_brit: 104,
   rock_pop: 94,
   rock_power: 112,
-  rock_standard: 110,
+  rock_standard: 135,
 }
 
 const T = []
@@ -251,16 +246,16 @@ add('amg7-easy-rockballad', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_16beat2', 'Rock 
 add('amg7-easy-blues', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_kool', 'Blues shuffle', EASY)
 add('amg7-easy-country', 'am-g7', 'amg7_2x2', A_MINOR, 'country_ballad', 'Country ballad', EASY)
 add('amg7-easy-reggae', 'am-g7', 'amg7_2x2', A_MINOR, 'reggae', 'Reggae', EASY)
-add('amg7-easy-jazz', 'am-g7', 'amg7_2x2', A_MINOR, 'jazz_ballad', 'Jazz ballad', EASY)
-add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_16beat', 'Soul groove', EASY)
+add('amg7-easy-jazz', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_slow', 'Slow blues', EASY)
+add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'pop_chart', 'Pop groove', EASY)
 
 add('cg7-easy-pop', 'c-g7', 'cg7_2x2', C_MAJOR, 'pop_chart', 'Pop', EASY)
 add('cg7-easy-rockballad', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_16beat2', 'Rock ballad', EASY)
-add('cg7-easy-blues', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_soul', 'Soul shuffle', EASY)
+add('cg7-easy-blues', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_kool', 'Soul shuffle', EASY)
 add('cg7-easy-country', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_train', 'Country', EASY)
 add('cg7-easy-folk', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_finger', 'Finger picking', EASY)
 add('cg7-easy-reggae', 'c-g7', 'cg7_2x2', C_MAJOR, 'reggae', 'Reggae', EASY)
-add('cg7-easy-jazz', 'c-g7', 'cg7_2x2', C_MAJOR, 'jazz_ballad', 'Jazz ballad', EASY)
+add('cg7-easy-jazz', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_slow', 'Slow blues', EASY)
 
 // Am–G7 from Mario's videos (lessons 8, 10, 12). Chords/forms from the videos; tempo = style default.
 add('amg7-latin', 'am-g7', 'amg7_4', A_MINOR, 'latin_samba2', 'Latin', yt('K1AMW6RMqOs', 'Am G7 - Latin', 4, 40))
@@ -274,12 +269,12 @@ add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_ballad', 'Country ball
 add('amg7-punk', 'am-g7', 'amg7_24', A_MINOR, 'rock_power', 'Punk rock ballad', yt('CVbakqNZVhY', 'Am G7 - 2 - punk rock ballad', 24, 6))
 
 // C–G7 from Mario's videos (lessons 8, 12)
-add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_club', 'Jazz', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
+add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_swing', 'Jazz', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
 add('cg7-rockballad', 'c-g7', 'cg7_16', C_MAJOR, 'rock_16beat2', 'Rock ballad', yt('dxOLtSksx78', 'C-G7 - Rock Ballad', 16, 8))
-add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_soul', 'Blues', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
+add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_kool', 'Blues', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
 add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_modern', 'Country', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
 add('cg7-bossa', 'c-g7', 'cg7_4', C_MAJOR, 'latin_bossa', 'Bossa (new)', SUGGESTED)
-add('cg7-funk', 'c-g7', 'cg7_16', C_MAJOR, 'rock_funkpop', 'Funk pop (new)', SUGGESTED)
+add('cg7-funk', 'c-g7', 'cg7_16', C_MAJOR, 'blues_funk', 'Funk (new)', SUGGESTED)
 
 // 12-bar blues, all keys (lesson 4; reused in 9). Keys and forms from Mario's playlists;
 // lesson 4 is still a beginner lesson, so only calm styles (default tempo ≤ 98 BPM).
@@ -293,8 +288,8 @@ const MAJOR_BLUES = [
 ]
 // Answer 5: vary the styles; a style may come back, but never on neighbouring keys.
 const MAJOR_BLUES_STYLES = [
-  ['blues_shuffle', "Mr Mac's Blues", 66], ['blues_kool', 'Kool Shuffle'], ['blues_soul', 'Soul Shuffle'],
-  ['blues_16beat', '16 Beat Ferna'], ['blues_slow', 'Slow Blues'], ['country_train', 'Country Train Beat'],
+  ['blues_slow', 'Slow Blues'], ['blues_kool', 'Soul Shuffle'], ['rock_16beat2', '16 Beat Ballad'],
+  ['pop_chart', 'Chart Pop'], ['country_modern', 'Mod Pickin'], ['country_train', 'Country Train Beat'],
   ['rock_pop', 'Pop Rock'], ['reggae', 'Reggae'],
 ]
 MAJOR_BLUES.forEach(([k, vid, title], i) => {
@@ -310,8 +305,8 @@ const MINOR_BLUES = [
   ['Bb', null, null], ['B', null, null],
 ]
 const MINOR_BLUES_STYLES = [
-  ['blues_16beat', '16 Beat Ferna'], ['blues_koolfunk', 'Kool Funk'], ['rock_16beat2', '16 Beat Ballad 2'],
-  ['blues_slow', 'Slow Blues'], ['country_folkball', 'Folk Ballad'], ['jazz_ballad', 'Orch Jazz Ballad'],
+  ['blues_kool', 'Soul Shuffle'], ['pop_chart', 'Chart Pop'], ['rock_16beat2', '16 Beat Ballad'],
+  ['blues_slow', 'Slow Blues'], ['country_folkball', 'Folk Ballad'], ['country_ballad', 'Pop Ballad'],
   ['rock_pop', 'Pop Rock'], ['reggae', 'Reggae'],
 ]
 MINOR_BLUES.forEach(([k, vid, title], i) => {
@@ -324,7 +319,7 @@ MINOR_BLUES.forEach(([k, vid, title], i) => {
 add('cfg-rock', 'c-f-g', 'cgfc', C_MAJOR, 'rock_standard', 'Rock', yt('csvL9jF5bmI', 'C F G - Rock', 4, 30))
 add('cfg-spanish', 'c-f-g', 'cgfc', C_MAJOR, 'latin_chacha', 'Spanish dance', yt('zAnirdGcRK8', 'C F G - Spanish dance', 4, 20))
 add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_cool', 'Jazz, quick changes', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
-add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_shuffle', 'Simple blues', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
+add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_kool', 'Simple blues', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
 add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_train', 'Simple country', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
 add('cfg-pop', 'c-f-g', 'cfgc', C_MAJOR, 'pop_chart', 'Chart pop (new)', SUGGESTED)
 
@@ -339,16 +334,16 @@ add('amdmem-bossa', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'latin_bossa', 'Bossa (n
 // C / Am diatonic chords (lesson 7; reused in 8)
 add('cam-easy', 'c-am-chords', 'easy_c_16', C_MAJOR, 'country_ballad', 'Easy chords ballad', yt('Y3DvRERF4Jc', 'Easy chords - C Major ballad', 16, 8))
 add('cam-ballad', 'c-am-chords', 'ballad_c_20', C_MAJOR, 'rock_16beat2', 'C major ballad', yt('zaAwbG0rONQ', 'C major - ballad', 20, 3))
-add('cam-slowrock', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_16beat', 'Slow rock', yt('TGjr87jho14', 'slow chords - C major+A minor - slow rock', 24, 8))
+add('cam-slowrock', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'rock_pop', 'Pop rock', yt('TGjr87jho14', 'slow chords - C major+A minor - slow rock', 24, 8))
 add('cam-slowblues', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_slow', 'Slow blues', yt('-t0qDsSYBqg', 'slow chords - C major+A minor - slow blues', 24, 8))
 add('cam-pop', 'c-am-chords', 'pop_c_am_f_g', C_MAJOR, 'pop_chart', 'Chart pop (new)', SUGGESTED)
 
 // Lesson 11 — 7th chords (no source tracks; all new)
 add('sevenths-jazz', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_cool', 'LA Cool Swing (new)', SUGGESTED)
 add('sevenths-bossa', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'latin_bossa', 'Cool Bossa (new)', SUGGESTED)
-add('sevenths-ballad', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_ballad', 'Orch Jazz Ballad (new)', SUGGESTED)
+add('sevenths-ballad', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_16beat2', '16 Beat Ballad (new)', SUGGESTED)
 add('sevenths-gospel', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_gospel', 'Gospel Swing (new)', SUGGESTED)
-add('sevenths-funk', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_funkpop', 'Funk Pop Rock (new)', SUGGESTED)
+add('sevenths-funk', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_brit', 'Brit Pop Rock (new)', SUGGESTED)
 
 export const TRACKS = T
 export const TRACKS_BY_ID = Object.fromEntries(T.map(t => [t.id, t]))

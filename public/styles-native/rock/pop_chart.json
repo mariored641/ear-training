@@ -1452,104 +1452,6 @@
               "duration": 0.1875
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 79,
-              "velocity": 25,
-              "position": 2,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 25,
-              "position": 2.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 71,
-              "velocity": 25,
-              "position": 2.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 25,
-              "position": 2.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 25,
-              "position": 2.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 71,
-              "velocity": 25,
-              "position": 2.8333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 25,
-              "position": 3,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 25,
-              "position": 3.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 71,
-              "velocity": 25,
-              "position": 3.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 25,
-              "position": 3.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 25,
-              "position": 3.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 71,
-              "velocity": 25,
-              "position": 3.8333333333333335,
-              "duration": 0.15625
-            }
-          ]
         }
       }
     },
@@ -1640,140 +1542,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 1,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 5.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 5.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 5.791666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 7.270833333333333,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 7.479166666666667,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 7.770833333333333,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 9,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 9.291666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 9.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 9.791666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 13,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 13.291666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 13.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 13.791666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 15.270833333333334,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 15.479166666666666,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 15.770833333333334,
-              "duration": 0.17708333333333334
-            }
-          ]
+          "notes": []
         },
         "3": {
           "ctab": {
@@ -1818,121 +1587,121 @@
           "notes": [
             {
               "pitch": 60,
-              "velocity": 45,
+              "velocity": 29,
               "position": 0.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 60,
-              "velocity": 46,
+              "velocity": 30,
               "position": 1.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 60,
-              "velocity": 39,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 60,
-              "velocity": 47,
+              "velocity": 31,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 60,
-              "velocity": 49,
+              "velocity": 32,
               "position": 3.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 60,
-              "velocity": 50,
+              "velocity": 33,
               "position": 4.5,
               "duration": 0.23125
             },
             {
               "pitch": 60,
-              "velocity": 50,
+              "velocity": 33,
               "position": 5.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 60,
-              "velocity": 47,
+              "velocity": 31,
               "position": 6.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 60,
-              "velocity": 49,
+              "velocity": 32,
               "position": 7,
               "duration": 0.25416666666666665
             },
             {
               "pitch": 60,
-              "velocity": 48,
+              "velocity": 31,
               "position": 7.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 60,
-              "velocity": 51,
+              "velocity": 33,
               "position": 8.5,
               "duration": 0.29583333333333334
             },
             {
               "pitch": 60,
-              "velocity": 51,
+              "velocity": 33,
               "position": 9.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 60,
-              "velocity": 39,
+              "velocity": 25,
               "position": 10.5,
               "duration": 0.3229166666666667
             },
             {
               "pitch": 60,
-              "velocity": 39,
+              "velocity": 25,
               "position": 11,
               "duration": 0.21875
             },
             {
               "pitch": 60,
-              "velocity": 48,
+              "velocity": 31,
               "position": 11.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 60,
-              "velocity": 49,
+              "velocity": 32,
               "position": 12.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 60,
-              "velocity": 48,
+              "velocity": 31,
               "position": 13.5,
               "duration": 0.2625
             },
             {
               "pitch": 60,
-              "velocity": 45,
+              "velocity": 29,
               "position": 14.5,
               "duration": 0.28125
             },
             {
               "pitch": 60,
-              "velocity": 48,
+              "velocity": 31,
               "position": 15,
               "duration": 0.25
             },
             {
               "pitch": 60,
-              "velocity": 59,
+              "velocity": 38,
               "position": 15.5,
               "duration": 0.2604166666666667
             }
@@ -3327,361 +3096,361 @@
           "notes": [
             {
               "pitch": 59,
-              "velocity": 45,
+              "velocity": 29,
               "position": 0.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 64,
-              "velocity": 48,
+              "velocity": 31,
               "position": 0.5,
               "duration": 0.28125
             },
             {
               "pitch": 67,
-              "velocity": 47,
+              "velocity": 31,
               "position": 0.5,
               "duration": 0.28125
             },
             {
               "pitch": 59,
-              "velocity": 46,
+              "velocity": 30,
               "position": 1.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 64,
-              "velocity": 49,
+              "velocity": 32,
               "position": 1.5,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 67,
-              "velocity": 52,
+              "velocity": 34,
               "position": 1.5,
               "duration": 0.25416666666666665
             },
             {
               "pitch": 59,
-              "velocity": 39,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 64,
-              "velocity": 38,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.34375
             },
             {
               "pitch": 67,
-              "velocity": 44,
+              "velocity": 29,
               "position": 2.5,
               "duration": 0.3854166666666667
             },
             {
               "pitch": 59,
-              "velocity": 47,
+              "velocity": 31,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 64,
-              "velocity": 54,
+              "velocity": 35,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 67,
-              "velocity": 57,
+              "velocity": 37,
               "position": 3,
               "duration": 0.28541666666666665
             },
             {
               "pitch": 59,
-              "velocity": 49,
+              "velocity": 32,
               "position": 3.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 64,
-              "velocity": 55,
+              "velocity": 36,
               "position": 3.5,
               "duration": 0.28125
             },
             {
               "pitch": 67,
-              "velocity": 58,
+              "velocity": 38,
               "position": 3.5,
               "duration": 0.30625
             },
             {
               "pitch": 59,
-              "velocity": 50,
+              "velocity": 33,
               "position": 4.5,
               "duration": 0.23125
             },
             {
               "pitch": 64,
-              "velocity": 55,
+              "velocity": 36,
               "position": 4.5,
               "duration": 0.28541666666666665
             },
             {
               "pitch": 67,
-              "velocity": 55,
+              "velocity": 36,
               "position": 4.5,
               "duration": 0.29583333333333334
             },
             {
               "pitch": 59,
-              "velocity": 50,
+              "velocity": 33,
               "position": 5.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 64,
-              "velocity": 52,
+              "velocity": 34,
               "position": 5.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 67,
-              "velocity": 54,
+              "velocity": 35,
               "position": 5.5,
               "duration": 0.28125
             },
             {
               "pitch": 59,
-              "velocity": 47,
+              "velocity": 31,
               "position": 6.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 64,
-              "velocity": 45,
+              "velocity": 29,
               "position": 6.5,
               "duration": 0.34375
             },
             {
               "pitch": 67,
-              "velocity": 48,
+              "velocity": 31,
               "position": 6.5,
               "duration": 0.375
             },
             {
               "pitch": 59,
-              "velocity": 49,
+              "velocity": 32,
               "position": 7,
               "duration": 0.25416666666666665
             },
             {
               "pitch": 64,
-              "velocity": 45,
+              "velocity": 29,
               "position": 7,
               "duration": 0.28541666666666665
             },
             {
               "pitch": 67,
-              "velocity": 57,
+              "velocity": 37,
               "position": 7,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 59,
-              "velocity": 48,
+              "velocity": 31,
               "position": 7.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 64,
-              "velocity": 50,
+              "velocity": 33,
               "position": 7.5,
               "duration": 0.28125
             },
             {
               "pitch": 67,
-              "velocity": 52,
+              "velocity": 34,
               "position": 7.5,
               "duration": 0.30625
             },
             {
               "pitch": 59,
-              "velocity": 51,
+              "velocity": 33,
               "position": 8.5,
               "duration": 0.29583333333333334
             },
             {
               "pitch": 64,
-              "velocity": 52,
+              "velocity": 34,
               "position": 8.5,
               "duration": 0.3125
             },
             {
               "pitch": 67,
-              "velocity": 54,
+              "velocity": 35,
               "position": 8.5,
               "duration": 0.3229166666666667
             },
             {
               "pitch": 59,
-              "velocity": 51,
+              "velocity": 33,
               "position": 9.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 64,
-              "velocity": 49,
+              "velocity": 32,
               "position": 9.5,
               "duration": 0.325
             },
             {
               "pitch": 67,
-              "velocity": 49,
+              "velocity": 32,
               "position": 9.5,
               "duration": 0.33541666666666664
             },
             {
               "pitch": 59,
-              "velocity": 39,
+              "velocity": 25,
               "position": 10.5,
               "duration": 0.3229166666666667
             },
             {
               "pitch": 64,
-              "velocity": 40,
+              "velocity": 26,
               "position": 10.5,
               "duration": 0.3333333333333333
             },
             {
               "pitch": 67,
-              "velocity": 40,
+              "velocity": 26,
               "position": 10.5,
               "duration": 0.3458333333333333
             },
             {
               "pitch": 59,
-              "velocity": 39,
+              "velocity": 25,
               "position": 11,
               "duration": 0.21875
             },
             {
               "pitch": 64,
-              "velocity": 49,
+              "velocity": 32,
               "position": 11,
               "duration": 0.2604166666666667
             },
             {
               "pitch": 67,
-              "velocity": 51,
+              "velocity": 33,
               "position": 11,
               "duration": 0.2833333333333333
             },
             {
               "pitch": 59,
-              "velocity": 48,
+              "velocity": 31,
               "position": 11.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 64,
-              "velocity": 50,
+              "velocity": 33,
               "position": 11.5,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 67,
-              "velocity": 48,
+              "velocity": 31,
               "position": 11.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 64,
-              "velocity": 51,
+              "velocity": 33,
               "position": 12.5,
               "duration": 0.2916666666666667
             },
             {
               "pitch": 59,
-              "velocity": 49,
+              "velocity": 32,
               "position": 12.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 67,
-              "velocity": 48,
+              "velocity": 31,
               "position": 12.5,
               "duration": 0.32708333333333334
             },
             {
               "pitch": 59,
-              "velocity": 48,
+              "velocity": 31,
               "position": 13.5,
               "duration": 0.2625
             },
             {
               "pitch": 64,
-              "velocity": 57,
+              "velocity": 37,
               "position": 13.5,
               "duration": 0.27291666666666664
             },
             {
               "pitch": 67,
-              "velocity": 53,
+              "velocity": 34,
               "position": 13.5,
               "duration": 0.30625
             },
             {
               "pitch": 59,
-              "velocity": 45,
+              "velocity": 29,
               "position": 14.5,
               "duration": 0.28125
             },
             {
               "pitch": 64,
-              "velocity": 48,
+              "velocity": 31,
               "position": 14.5,
               "duration": 0.29583333333333334
             },
             {
               "pitch": 67,
-              "velocity": 46,
+              "velocity": 30,
               "position": 14.5,
               "duration": 0.3333333333333333
             },
             {
               "pitch": 64,
-              "velocity": 51,
+              "velocity": 33,
               "position": 15,
               "duration": 0.24375
             },
             {
               "pitch": 59,
-              "velocity": 48,
+              "velocity": 31,
               "position": 15,
               "duration": 0.25
             },
             {
               "pitch": 67,
-              "velocity": 49,
+              "velocity": 32,
               "position": 15,
               "duration": 0.2708333333333333
             },
             {
               "pitch": 67,
-              "velocity": 57,
+              "velocity": 37,
               "position": 15.5,
               "duration": 0.22291666666666668
             },
             {
               "pitch": 64,
-              "velocity": 55,
+              "velocity": 36,
               "position": 15.5,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 59,
-              "velocity": 59,
+              "velocity": 38,
               "position": 15.5,
               "duration": 0.2604166666666667
             }
@@ -4322,31 +4091,6 @@
               "duration": 0.4895833333333333
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -4437,20 +4181,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 110,
-              "velocity": 48,
-              "position": 0.5,
-              "duration": 0.14583333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 48,
-              "position": 4.5,
-              "duration": 0.14583333333333334
-            }
-          ]
+          "notes": []
         },
         "3": {
           "ctab": {
@@ -4883,12 +4614,6 @@
           },
           "notes": [
             {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 0,
-              "duration": 0.010416666666666666
-            },
-            {
               "pitch": 36,
               "velocity": 77,
               "position": 0,
@@ -4898,12 +4623,6 @@
               "pitch": 59,
               "velocity": 43,
               "position": 0,
-              "duration": 0.010416666666666666
-            },
-            {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 0.7916666666666666,
               "duration": 0.010416666666666666
             },
             {
@@ -4943,12 +4662,6 @@
               "duration": 0.010416666666666666
             },
             {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 2.2916666666666665,
-              "duration": 0.010416666666666666
-            },
-            {
               "pitch": 16,
               "velocity": 43,
               "position": 2.7916666666666665,
@@ -4961,21 +4674,9 @@
               "duration": 0.010416666666666666
             },
             {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 3,
-              "duration": 0.010416666666666666
-            },
-            {
               "pitch": 36,
               "velocity": 77,
               "position": 3.5,
-              "duration": 0.010416666666666666
-            },
-            {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 4,
               "duration": 0.010416666666666666
             },
             {
@@ -4988,12 +4689,6 @@
               "pitch": 59,
               "velocity": 43,
               "position": 4,
-              "duration": 0.010416666666666666
-            },
-            {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 4.791666666666667,
               "duration": 0.010416666666666666
             },
             {
@@ -5033,12 +4728,6 @@
               "duration": 0.010416666666666666
             },
             {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 6.291666666666667,
-              "duration": 0.010416666666666666
-            },
-            {
               "pitch": 16,
               "velocity": 42,
               "position": 6.791666666666667,
@@ -5048,12 +4737,6 @@
               "pitch": 34,
               "velocity": 60,
               "position": 6.791666666666667,
-              "duration": 0.010416666666666666
-            },
-            {
-              "pitch": 20,
-              "velocity": 48,
-              "position": 7,
               "duration": 0.010416666666666666
             },
             {
@@ -5739,31 +5422,6 @@
               "duration": 0.23333333333333334
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -6817,31 +6475,6 @@
               "duration": 0.1875
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -6932,98 +6565,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 0,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 0.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.7916666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 1,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 108,
-              "velocity": 73,
-              "position": 2,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 107,
-              "velocity": 73,
-              "position": 2.2916666666666665,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 106,
-              "velocity": 73,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 105,
-              "velocity": 73,
-              "position": 2.7916666666666665,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 3.2708333333333335,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 3.4791666666666665,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 3.7708333333333335,
-              "duration": 0.17708333333333334
-            }
-          ]
+          "notes": []
         },
         "3": {
           "ctab": {
@@ -7068,31 +6610,31 @@
           "notes": [
             {
               "pitch": 60,
-              "velocity": 45,
+              "velocity": 29,
               "position": 0.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 60,
-              "velocity": 46,
+              "velocity": 30,
               "position": 1.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 60,
-              "velocity": 39,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 60,
-              "velocity": 47,
+              "velocity": 31,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 60,
-              "velocity": 49,
+              "velocity": 32,
               "position": 3.5,
               "duration": 0.2520833333333333
             }
@@ -7496,91 +7038,91 @@
           "notes": [
             {
               "pitch": 59,
-              "velocity": 45,
+              "velocity": 29,
               "position": 0.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 64,
-              "velocity": 48,
+              "velocity": 31,
               "position": 0.5,
               "duration": 0.28125
             },
             {
               "pitch": 67,
-              "velocity": 47,
+              "velocity": 31,
               "position": 0.5,
               "duration": 0.28125
             },
             {
               "pitch": 59,
-              "velocity": 46,
+              "velocity": 30,
               "position": 1.5,
               "duration": 0.21041666666666667
             },
             {
               "pitch": 64,
-              "velocity": 49,
+              "velocity": 32,
               "position": 1.5,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 67,
-              "velocity": 52,
+              "velocity": 34,
               "position": 1.5,
               "duration": 0.25416666666666665
             },
             {
               "pitch": 59,
-              "velocity": 39,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.3020833333333333
             },
             {
               "pitch": 64,
-              "velocity": 38,
+              "velocity": 25,
               "position": 2.5,
               "duration": 0.34375
             },
             {
               "pitch": 67,
-              "velocity": 44,
+              "velocity": 29,
               "position": 2.5,
               "duration": 0.3854166666666667
             },
             {
               "pitch": 59,
-              "velocity": 47,
+              "velocity": 31,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 64,
-              "velocity": 54,
+              "velocity": 35,
               "position": 3,
               "duration": 0.22916666666666666
             },
             {
               "pitch": 67,
-              "velocity": 57,
+              "velocity": 37,
               "position": 3,
               "duration": 0.28541666666666665
             },
             {
               "pitch": 59,
-              "velocity": 49,
+              "velocity": 32,
               "position": 3.5,
               "duration": 0.2520833333333333
             },
             {
               "pitch": 64,
-              "velocity": 55,
+              "velocity": 36,
               "position": 3.5,
               "duration": 0.28125
             },
             {
               "pitch": 67,
-              "velocity": 58,
+              "velocity": 38,
               "position": 3.5,
               "duration": 0.30625
             }
@@ -7800,31 +7342,6 @@
               "duration": 0.4895833333333333
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -7915,26 +7432,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 110,
-              "velocity": 46,
-              "position": 0.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 46,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 46,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            }
-          ]
+          "notes": []
         },
         "3": {
           "ctab": {
@@ -8238,12 +7736,6 @@
               "velocity": 70,
               "position": 3.2604166666666665,
               "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 22,
-              "velocity": 45,
-              "position": 3.625,
-              "duration": 0.010416666666666666
             },
             {
               "pitch": 17,
@@ -8669,31 +8161,6 @@
               "duration": 1.1979166666666667
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -9177,31 +8644,6 @@
             "ctb2High": null
           },
           "notes": []
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -9663,31 +9105,6 @@
               "duration": 3.7395833333333335
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -9778,38 +9195,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 113,
-              "velocity": 87,
-              "position": 0,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 113,
-              "velocity": 87,
-              "position": 1,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 3.2708333333333335,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 3.4791666666666665,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 3.7708333333333335,
-              "duration": 0.17708333333333334
-            }
-          ]
+          "notes": []
         },
         "3": {
           "ctab": {
@@ -10324,31 +9710,6 @@
               "duration": 0.9520833333333333
             }
           ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj7",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_FIXED",
-              "ntt": "CHORD",
-              "bassOn": false,
-              "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": []
         }
       }
     },
@@ -12961,112 +12322,6 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 2,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 2.3125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 2.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 3,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 3.3125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 3.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 3.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 108,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 105,
-              "velocity": 73,
-              "position": 4.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 108,
-              "velocity": 73,
-              "position": 5,
-              "duration": 0.23958333333333334
-            }
-          ]
-        },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+5",
-              "1+8",
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
           "notes": []
         },
         "8": {
@@ -13970,120 +13225,6 @@
               "ntt": "BYPASS",
               "bassOn": false,
               "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 2,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 2.3125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 2.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 112,
-              "velocity": 73,
-              "position": 3,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 3.3125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 3.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 109,
-              "velocity": 73,
-              "position": 3.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 108,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 105,
-              "velocity": 73,
-              "position": 4.8125,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 108,
-              "velocity": 73,
-              "position": 5,
-              "duration": 0.23958333333333334
-            }
-          ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
               "noteLowLimit": 0,
               "noteHighLimit": 127,
               "rtr": "PITCH_SHIFT"
@@ -15435,264 +14576,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 2,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 2.2916666666666665,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 4.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 4.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 6,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 6.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 6.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 8,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 8.291666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 8.5,
-              "duration": 0.23958333333333334
-            }
-          ]
-        },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+5",
-              "1+8",
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 2,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 2.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 2.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 2.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 2.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 2.8333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 3,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 3.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 3.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 3.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 3.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 3.8333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 10,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 10.166666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 10.333333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 10.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 10.666666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 10.833333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 11,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 11.166666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 11.333333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 11.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 76,
-              "velocity": 47,
-              "position": 11.666666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 11.833333333333334,
-              "duration": 0.15625
-            }
-          ]
+          "notes": []
         },
         "8": {
           "ctab": {
@@ -17645,272 +16529,7 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 2,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 2.2916666666666665,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 2.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 4.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 4.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 6,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 6.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 6.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 104,
-              "velocity": 73,
-              "position": 8,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 103,
-              "velocity": 73,
-              "position": 8.291666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 102,
-              "velocity": 73,
-              "position": 8.5,
-              "duration": 0.23958333333333334
-            }
-          ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 2,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 2.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 2.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 2.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 2.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 2.8333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 3,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 3.1666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 3.3333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 3.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 3.6666666666666665,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 3.8333333333333335,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 10,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 10.166666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 10.333333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 10.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 10.666666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 10.833333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 11,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 11.166666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 11.333333333333334,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 79,
-              "velocity": 47,
-              "position": 11.5,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 75,
-              "velocity": 47,
-              "position": 11.666666666666666,
-              "duration": 0.15625
-            },
-            {
-              "pitch": 72,
-              "velocity": 47,
-              "position": 11.833333333333334,
-              "duration": 0.15625
-            }
-          ]
+          "notes": []
         }
       }
     },
@@ -18432,64 +17051,6 @@
               "ntt": "BYPASS",
               "bassOn": false,
               "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            }
-          ]
-        },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+5",
-              "1+8",
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
               "noteLowLimit": 0,
               "noteHighLimit": 127,
               "rtr": "PITCH_SHIFT"
@@ -19494,72 +18055,6 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            }
-          ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
           "notes": []
         }
       }
@@ -20299,142 +18794,6 @@
               "ntt": "BYPASS",
               "bassOn": false,
               "chordRootUpperLimit": 7,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 0,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 0.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.7916666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 4.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 4.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 4.791666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 5.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 5.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 5.791666666666667,
-              "duration": 0.17708333333333334
-            }
-          ]
-        },
-        "7": {
-          "ctab": {
-            "srcChannel": 7,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+5",
-              "1+8",
-              "dim7",
-              "dim",
-              "minMaj7(9)",
-              "minMaj7",
-              "min7(11)",
-              "min7(9)",
-              "min(9)",
-              "m7b5",
-              "min7",
-              "min6",
-              "min"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "Maj",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
               "noteLowLimit": 0,
               "noteHighLimit": 127,
               "rtr": "PITCH_SHIFT"
@@ -21668,178 +20027,20 @@
             },
             "ctb2High": null
           },
-          "notes": [
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 0,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 0.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 0.7916666666666666,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.2916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 1.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 1.7916666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 4,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 4.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 4.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 4.791666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 5.291666666666667,
-              "duration": 0.17708333333333334
-            },
-            {
-              "pitch": 110,
-              "velocity": 73,
-              "position": 5.5,
-              "duration": 0.23958333333333334
-            },
-            {
-              "pitch": 111,
-              "velocity": 73,
-              "position": 5.791666666666667,
-              "duration": 0.17708333333333334
-            }
-          ]
-        },
-        "15": {
-          "ctab": {
-            "srcChannel": 15,
-            "name": "Flute",
-            "accType": "PHRASE2",
-            "editable": false,
-            "mutedNotes": [],
-            "mutedChords": [
-              "1+2+5",
-              "sus4",
-              "7aug",
-              "Maj7aug",
-              "7(#9)",
-              "7(b13)",
-              "7(b9)",
-              "7(13)",
-              "7#11",
-              "7(9)",
-              "7b5",
-              "7sus4",
-              "7th",
-              "aug",
-              "Maj6(9)",
-              "Maj7(9)",
-              "Maj(9)",
-              "Maj7#11",
-              "Maj7",
-              "Maj6",
-              "Maj"
-            ],
-            "autoStart": false,
-            "sourceChordNote": 0,
-            "sourceChordType": "min",
-            "ctb2Low": null,
-            "ctb2Main": {
-              "ntr": "ROOT_TRANSPOSITION",
-              "ntt": "BYPASS",
-              "bassOn": false,
-              "chordRootUpperLimit": 8,
-              "noteLowLimit": 0,
-              "noteHighLimit": 127,
-              "rtr": "PITCH_SHIFT"
-            },
-            "ctb2High": null
-          },
-          "notes": [
-            {
-              "pitch": 79,
-              "velocity": 35,
-              "position": 2.0416666666666665,
-              "duration": 0.7708333333333334
-            },
-            {
-              "pitch": 77,
-              "velocity": 53,
-              "position": 2.8229166666666665,
-              "duration": 0.0625
-            },
-            {
-              "pitch": 75,
-              "velocity": 51,
-              "position": 2.8958333333333335,
-              "duration": 0.1375
-            },
-            {
-              "pitch": 72,
-              "velocity": 48,
-              "position": 3.0541666666666667,
-              "duration": 0.09375
-            }
-          ]
+          "notes": []
         }
       }
     }
+  },
+  "instruments": {
+    "piano": 4,
+    "guitar": 27,
+    "pad": 48,
+    "melody": 25
+  },
+  "curated": {
+    "source": "e960a8c",
+    "note": "Main C e-piano was too loud (×0.65). Steel-guitar line on steel guitar; flute line removed (no flute sound).",
+    "script": "scripts/curate-styles.mjs"
   }
 }

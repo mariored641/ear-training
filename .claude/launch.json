@@ -8,6 +8,12 @@
       "port": 7823
     },
     {
+      "name": "audition",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/audition-server.mjs", "5199"],
+      "port": 5199
+    },
+    {
       "name": "dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],

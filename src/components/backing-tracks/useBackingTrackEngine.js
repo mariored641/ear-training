@@ -24,20 +24,37 @@ import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
 // Each subtype loads native JSON via loadStyleById (ambient is the procedural exception).
 
+/**
+ * Styles removed in the 2026-12 curation (dropped, or merged into another style) →
+ * the style that replaces them. Used to restore saved state. See docs/style-curation.md.
+ */
+export const REMOVED_STYLE_ALIASES = {
+  jazz_club: 'jazz_cool',
+  jazz_ballad: 'rock_16beat2',
+  jazz_bigband: 'jazz_swing',
+  blues_gospel: 'jazz_gospel',
+  blues_simple: 'blues_kool',
+  blues_koolfunk: 'blues_funk',
+  blues_soul: 'blues_kool',
+  blues_shuffle: 'blues_slow',
+  blues_16beat: 'blues_slow',
+  rock_funkpop: 'rock_brit',
+  pop_retro: 'pop_uk',
+  pop_80s: 'pop_uk',
+  pop_hiphop: 'pop_uk'
+}
+
 export const GENRE_CATALOG = [
   {
     category: 'jazz',
     label: 'Jazz',
     icon: '🎷',
     subtypes: [
-      { id: 'jazz_swing',   label: 'Jazz Vocal',       bpm: 192, sty: '/styles-appdata/Yamaha/Jazzvocal.s264.sty',        human: 'jazz' },
+      { id: 'jazz_swing',   label: 'Jazz Swing',       bpm: 184, sty: '/styles-appdata/Yamaha/Jazzvocal.s264.sty',        human: 'jazz' },
       { id: 'jazz_cool',    label: 'LA Cool Swing',    bpm: 126, sty: '/styles/Swing&Jazz/LACoolSwing.STY',               human: 'jazz' },
-      { id: 'jazz_waltz',   label: 'Jazz Waltz Fast',  bpm: 194, sty: '/styles-appdata/Yamaha/JazzWaltzFast.S499.sty',    human: 'jazz' },
+      { id: 'jazz_waltz',   label: 'Jazz Waltz',  bpm: 86, sty: '/styles-appdata/Yamaha/JazzWaltzFast.S499.sty',    human: 'jazz' },
       { id: 'jazz_bebop',   label: 'Bebop',            bpm: 240, sty: '/styles/Swing&Jazz/Bebop.S468.sst',                human: 'jazz' },
-      { id: 'jazz_bigband', label: 'Big Band Fast',    bpm: 180, sty: '/styles/Swing&Jazz/BigBandFast1.S198.sst',         human: 'jazz' },
-      { id: 'jazz_club',    label: 'Jazz Club',        bpm: 164, sty: '/styles/Swing&Jazz/JazzClub.S120.prs',             human: 'jazz' },
       { id: 'jazz_gypsy',   label: 'Gypsy Swing',      bpm: 232, sty: '/styles/Swing&Jazz/GypsySwing.S173.prs',           human: 'jazz' },
-      { id: 'jazz_ballad',  label: 'Orch Jazz Ballad', bpm: 72,  sty: '/styles/Swing&Jazz/OrchJazzBallad.S158.prs',       human: 'jazz' },
       { id: 'jazz_gospel',  label: 'Gospel Swing',     bpm: 110, sty: '/styles/Swing&Jazz/GospelSwing.S046.sst',          human: 'jazz' },
     ],
   },
@@ -62,15 +79,9 @@ export const GENRE_CATALOG = [
     label: 'Blues',
     icon: '🎸',
     subtypes: [
-      { id: 'blues_shuffle', label: "Mr Mac's Blues",  bpm: 63,  sty: "/styles-appdata/Yamaha/MrMac'sBlues.T148.STY", human: 'blues' },
-      { id: 'blues_kool',    label: 'Kool Shuffle',   bpm: 90,  sty: '/styles/R&B/KoolShuffle.STY',                  human: 'blues' },
-      { id: 'blues_soul',    label: 'Soul Shuffle',   bpm: 98,  sty: '/styles/R&B/SoulShuffle.STY',                  human: 'blues' },
-      { id: 'blues_slow',    label: 'Slow Blues',     bpm: 49,  sty: '/styles/R&B/SlowBlues.S594.sst',               human: 'blues' },
-      { id: 'blues_gospel',  label: 'Gospel Swing',   bpm: 110, sty: '/styles/Swing&Jazz/GospelSwing.S046.sst',      human: 'blues' },
+      { id: 'blues_kool',    label: 'Soul Shuffle',   bpm: 94,  sty: '/styles/R&B/KoolShuffle.STY',                  human: 'blues' },
+      { id: 'blues_slow',    label: 'Slow Blues',     bpm: 60,  sty: '/styles/R&B/SlowBlues.S594.sst',               human: 'blues' },
       { id: 'blues_funk',    label: 'Jazz Funk',      bpm: 120, sty: '/styles/R&B/JazzFunk.STY',                     human: 'blues' },
-      { id: 'blues_16beat',  label: '16 Beat Ferna',  bpm: 80,  sty: '/styles/R&B/16BeatFerna.sty',                  human: 'blues' },
-      { id: 'blues_simple',  label: 'Simple Shuffle', bpm: 132, sty: '/styles/Swing&Jazz/SimpleShuffle.S643.bcs',    human: 'blues' },
-      { id: 'blues_koolfunk',  label: 'Kool Funk',    bpm: 96,  sty: '/styles/R&B/KoolFunk.STY',                     human: 'blues' },
       { id: 'blues_rock60s',   label: "60's Rock & Roll", bpm: 132, sty: "/styles/R&B/60'sRock&Roll.S605.prs",       human: 'blues' },
     ],
   },
@@ -79,17 +90,13 @@ export const GENRE_CATALOG = [
     label: 'Rock & Pop',
     icon: '🤘',
     subtypes: [
-      { id: 'rock_standard', label: 'Standard Rock',  bpm: 110, sty: '/styles-appdata/Yamaha/StandardRock.STY',   human: 'rock' },
+      { id: 'rock_standard', label: 'Standard Rock',  bpm: 135, sty: '/styles-appdata/Yamaha/StandardRock.STY',   human: 'rock' },
       { id: 'rock_pop',      label: 'Pop Rock',      bpm: 94,  sty: '/styles/Pop&Rock/PopRock.STY',              human: 'rock' },
       { id: 'rock_power',    label: 'Power Rock',    bpm: 112, sty: '/styles/Pop&Rock/PowerRock.STY',            human: 'rock' },
-      { id: 'rock_brit',     label: 'Brit Rock Pop',   bpm: 108, sty: '/styles/Pop&Rock/BritRockPop7.T310.prs',    human: 'rock' },
-      { id: 'rock_funkpop',  label: 'Funk Pop Rock',   bpm: 100, sty: '/styles/Pop&Rock/FunkPopRock.STY',          human: 'rock' },
-      { id: 'rock_16beat2',  label: '16 Beat Ballad 2', bpm: 72, sty: '/styles/Pop&Rock/16BeatBallad2.S014.prs',   human: 'rock' },
+      { id: 'rock_brit',     label: 'Brit Pop Rock',   bpm: 104, sty: '/styles/Pop&Rock/BritRockPop7.T310.prs',    human: 'rock' },
+      { id: 'rock_16beat2',  label: '16 Beat Ballad', bpm: 72, sty: '/styles/Pop&Rock/16BeatBallad2.S014.prs',   human: 'rock' },
       { id: 'pop_chart',     label: 'Chart Pop',     bpm: 92,  sty: '/styles/Dance/ChartPop.S321.prs',           human: 'rock' },
-      { id: 'pop_retro',     label: 'Retro Pop',     bpm: 128, sty: '/styles/Dance/RetroPop.S502.prs',           human: 'rock' },
-      { id: 'pop_80s',       label: "80's Dance",    bpm: 120, sty: "/styles/Dance/80'sDance.S305.prs",          human: 'rock' },
-      { id: 'pop_uk',        label: 'UK Pop',        bpm: 124, sty: '/styles/Dance/UKPop.S583.prs',              human: 'rock' },
-      { id: 'pop_hiphop',    label: 'Hip Hop Pop',   bpm: 104, sty: '/styles/Dance/HipHopPop.S585.prs',          human: 'rock' },
+      { id: 'pop_uk',        label: 'UK Pop',        bpm: 116, sty: '/styles/Dance/UKPop.S583.prs',              human: 'rock' },
     ],
   },
   {
@@ -192,7 +199,7 @@ export function channelProgramsForGenre(genreId) {
     1: map?.bass?.program   ?? 33,
     2: map?.guitar?.program ?? 26,
     3: map?.pad?.program    ?? 48,
-    4: 0,
+    4: map?.melody?.program ?? 0,
   }
 }
 
@@ -248,7 +255,7 @@ const BLUES_PRESET_12 = [
 export const GENRE_DEFAULTS = {
   // ── Jazz ──
   jazz_swing: {
-    tempo: 120,
+    tempo: 184,
     defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
     presetBarCount: 8,
     preset: [
@@ -263,7 +270,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   jazz_cool: {
-    tempo: 110,
+    tempo: 126,
     defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
     presetBarCount: 8,
     preset: [
@@ -278,7 +285,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   jazz_waltz: {
-    tempo: 180,
+    tempo: 86,
     defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
     presetBarCount: 6,
     preset: [
@@ -306,36 +313,6 @@ export const GENRE_DEFAULTS = {
       { root: 'C', quality: 'major',  extensions: ['maj7'] },
     ],
   },
-  jazz_bigband: {
-    tempo: 180,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
-    presetBarCount: 8,
-    preset: [
-      { root: 'D', quality: 'minor', extensions: ['7'] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'A', quality: 'minor', extensions: ['7'] },
-      { root: 'D', quality: 'minor', extensions: ['7'] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-    ],
-  },
-  jazz_club: {
-    tempo: 164,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
-    presetBarCount: 8,
-    preset: [
-      { root: 'D', quality: 'minor', extensions: ['7'] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'A', quality: 'minor', extensions: ['7'] },
-      { root: 'D', quality: 'minor', extensions: ['7'] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-    ],
-  },
   jazz_gypsy: {
     tempo: 232,
     defaultChord: { root: 'D', quality: 'minor', extensions: [] },
@@ -349,21 +326,6 @@ export const GENRE_DEFAULTS = {
       { root: 'D', quality: 'minor', extensions: [] },
       { root: 'A', quality: 'major', extensions: ['7'] },
       { root: 'D', quality: 'minor', extensions: [] },
-    ],
-  },
-  jazz_ballad: {
-    tempo: 72,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
-    presetBarCount: 8,
-    preset: [
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'A', quality: 'minor', extensions: ['7'] },
-      { root: 'D', quality: 'minor', extensions: ['7'] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-      { root: 'C', quality: 'major', extensions: ['maj7'] },
-      { root: 'E', quality: 'minor', extensions: ['7'] },
-      { root: 'A', quality: 'minor', extensions: ['7'] },
-      { root: 'D', quality: 'minor', extensions: ['7'] },
     ],
   },
   jazz_gospel: {
@@ -497,65 +459,20 @@ export const GENRE_DEFAULTS = {
   },
 
   // ── Blues ──
-  blues_shuffle: {
-    tempo: 100,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
-    presetBarCount: 12,
-    preset: BLUES_PRESET_12,
-  },
   blues_kool: {
-    tempo: 110,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
-    presetBarCount: 12,
-    preset: BLUES_PRESET_12,
-  },
-  blues_soul: {
-    tempo: 98,
+    tempo: 94,
     defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
     presetBarCount: 12,
     preset: BLUES_PRESET_12,
   },
   blues_slow: {
-    tempo: 49,
+    tempo: 60,
     defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
     presetBarCount: 12,
     preset: BLUES_PRESET_12,
-  },
-  blues_gospel: {
-    tempo: 110,
-    defaultChord: { root: 'C', quality: 'major', extensions: [] },
-    presetBarCount: 8,
-    preset: [
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'C', quality: 'major', extensions: ['7'] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'F', quality: 'minor', extensions: [] },
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'G', quality: 'major', extensions: ['7'] },
-    ],
   },
   blues_funk: {
     tempo: 120,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
-    presetBarCount: 12,
-    preset: BLUES_PRESET_12,
-  },
-  blues_16beat: {
-    tempo: 80,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
-    presetBarCount: 12,
-    preset: BLUES_PRESET_12,
-  },
-  blues_simple: {
-    tempo: 132,
-    defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
-    presetBarCount: 12,
-    preset: BLUES_PRESET_12,
-  },
-  blues_koolfunk: {
-    tempo: 96,
     defaultChord: { root: 'C', quality: 'major', extensions: ['7'] },
     presetBarCount: 12,
     preset: BLUES_PRESET_12,
@@ -569,7 +486,7 @@ export const GENRE_DEFAULTS = {
 
   // ── Rock ──
   rock_standard: {
-    tempo: 130,
+    tempo: 135,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -584,7 +501,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   rock_pop: {
-    tempo: 125,
+    tempo: 94,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -614,7 +531,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   rock_brit: {
-    tempo: 108,
+    tempo: 104,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -626,25 +543,10 @@ export const GENRE_DEFAULTS = {
       { root: 'Bb', quality: 'major', extensions: [] },
       { root: 'F',  quality: 'major', extensions: [] },
       { root: 'C',  quality: 'major', extensions: [] },
-    ],
-  },
-  rock_funkpop: {
-    tempo: 100,
-    defaultChord: { root: 'C', quality: 'major', extensions: [] },
-    presetBarCount: 8,
-    preset: [
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'G', quality: 'major', extensions: [] },
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'G', quality: 'major', extensions: [] },
     ],
   },
   rock_16beat2: {
-    tempo: 66,
+    tempo: 72,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -669,30 +571,8 @@ export const GENRE_DEFAULTS = {
       { root: 'G', quality: 'major', extensions: [] },
     ],
   },
-  pop_retro: {
-    tempo: 128,
-    defaultChord: { root: 'C', quality: 'major', extensions: [] },
-    presetBarCount: 4,
-    preset: [
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'A', quality: 'minor', extensions: [] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'G', quality: 'major', extensions: [] },
-    ],
-  },
-  pop_80s: {
-    tempo: 120,
-    defaultChord: { root: 'C', quality: 'major', extensions: [] },
-    presetBarCount: 4,
-    preset: [
-      { root: 'C', quality: 'major', extensions: [] },
-      { root: 'A', quality: 'minor', extensions: [] },
-      { root: 'F', quality: 'major', extensions: [] },
-      { root: 'G', quality: 'major', extensions: [] },
-    ],
-  },
   pop_uk: {
-    tempo: 124,
+    tempo: 116,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 4,
     preset: [
@@ -700,17 +580,6 @@ export const GENRE_DEFAULTS = {
       { root: 'A', quality: 'minor', extensions: [] },
       { root: 'F', quality: 'major', extensions: [] },
       { root: 'G', quality: 'major', extensions: [] },
-    ],
-  },
-  pop_hiphop: {
-    tempo: 104,
-    defaultChord: { root: 'C', quality: 'minor', extensions: [] },
-    presetBarCount: 4,
-    preset: [
-      { root: 'C', quality: 'minor', extensions: [] },
-      { root: 'Ab', quality: 'major', extensions: [] },
-      { root: 'Eb', quality: 'major', extensions: [] },
-      { root: 'Bb', quality: 'major', extensions: [] },
     ],
   },
 
@@ -1093,6 +962,8 @@ function initialBackingState() {
     chords: null,
   }
   const saved = readLastState('backing-tracks', 1, fallback)
+  const aliased = REMOVED_STYLE_ALIASES[saved.genre]
+  if (aliased) { saved.genre = aliased; saved.tempo = null }
   const genre = (GENRE_CATALOG.some(category => category.subtypes.some(style => style.id === saved.genre)) || isGenerativeId(saved.genre)) ? saved.genre : DEFAULT_GENRE
   const selectedKey = /^[A-G](?:#|b)?$/.test(saved.selectedKey?.root) && ['major', 'minor'].includes(saved.selectedKey?.type) ? saved.selectedKey : fallback.selectedKey
   const chords = validProgression(saved.chords)
@@ -1281,6 +1152,7 @@ export function useBackingTrackEngine() {
     if (!(genreName in GENRE_STYLES) && !isGenerativeId(genreName)) throw new Error(`Unknown genre: ${genreName}`)
     const style = await loadStyleById(genreName)
     if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
+    else if (style.instruments) registerGenreInstruments(genreName, style.instruments, { overDefaults: true })
     styleCache.current[genreName] = style
     engine.setStyle(style)
     engine.setHumanizerConfig(HUMAN_PRESETS[GENRE_HUMAN[genreName]] ?? HUMAN_PRESETS.jazz)

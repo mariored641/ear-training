@@ -270,9 +270,9 @@ test('reggae Intro_A is a one-bar drums-only count-in, like the common shipped s
   // Same drums-only Intro_A convention as the common shipped styles.
   // Outliers whose Intro_A still has chords or bass, and which this test does
   // not treat as the model: latin_salsa, latin_samba2, latin_mambo,
-  // blues_shuffle, country_train, country_modern.
+  // country_train, country_modern.
   const index = JSON.parse(fs.readFileSync(new URL('../public/styles-native/index.json', import.meta.url), 'utf8'))
-  for (const id of ['latin_bossa', 'rock_pop', 'rock_standard', 'country_shuffle', 'jazz_swing', 'blues_simple']) {
+  for (const id of ['latin_bossa', 'rock_pop', 'rock_standard', 'country_shuffle', 'jazz_swing', 'blues_kool']) {
     const entry = index.styles.find(item => item.id === id)
     assert.ok(entry, id)
     const other = JSON.parse(fs.readFileSync(new URL(`../public/styles-native/${entry.path}`, import.meta.url), 'utf8'))
