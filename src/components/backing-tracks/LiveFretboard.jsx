@@ -16,7 +16,7 @@ import { SHAPE_GROUPS, SHAPE_COMBOS, parseShapeIds, shapeSet, shapeShortLabel, m
 import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
 import {
-  ARPEGGIO_GOLD_PAINT,
+  ARPEGGIO_RING_PAINT,
   lookaheadState,
   previewNoteSet,
   previewPaint,
@@ -235,7 +235,8 @@ export default function LiveFretboard({
   const chordOverlays = useMemo(() => {
     const overlays = [];
     if (chordToneNotes.size > 0) {
-      overlays.push({ id: 'chord', notesSet: chordToneNotes, color: ARPEGGIO_GOLD_PAINT });
+      // Orbiting ring: motion + a cool color, so the current chord stands out from the warm note fills.
+      overlays.push({ id: 'chord', notesSet: chordToneNotes, color: ARPEGGIO_RING_PAINT, orbit: true });
     }
     if (isPlaying && lookAhead && transportView?.opacity > 0 && chords?.[transportView.nextIndex]) {
       const nextTones = chordToneSet(chordDisplayName(chords[transportView.nextIndex]));

@@ -42,6 +42,9 @@
   --brass:           #b8923d;
   --brass-bright:    #cd9575;
   --brass-glow:      #e0b66c;
+  /* Verdigris — the patina aged brass takes on. Cool counterpoint to the warm
+     paper/brass note fills: marks the chord sounding now on the live neck. */
+  --patina:          #5cbfa4;
 
   /* Paper / parchment — toned to match public/textures/paper-stain.png (aged tan, not bright cream) */
   --paper-cream:     #d9c8a4;   /* lightest paper tone — was too bright at #f0e0c0 */

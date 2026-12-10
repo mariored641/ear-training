@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   ARPEGGIO_GOLD,
+  ARPEGGIO_RING,
+  ARPEGGIO_RING_PAINT,
   ARPEGGIO_PREVIEW,
   ARPEGGIO_PREVIEW_ALPHA,
   ARPEGGIO_PREVIEW_PAINT,
@@ -64,6 +66,20 @@ test('gold and preview red reuse the workshop tokens and stay readable on rosewo
   }
   assert.notEqual(ARPEGGIO_GOLD.toLowerCase(), ARPEGGIO_PREVIEW.toLowerCase())
   assert.notEqual(ARPEGGIO_PREVIEW.toLowerCase(), '#ff5a4d')
+})
+
+test('live current-chord ring is the patina token, readable on rosewood and apart from the note fills', () => {
+  assert.equal(ARPEGGIO_RING.toLowerCase(), token('--patina'))
+  assert.match(ARPEGGIO_RING_PAINT, /var\(--patina, #5cbfa4\)/)
+  for (const bg of ['#2d1810', '#5a3525']) {
+    assert.ok(contrast(ARPEGGIO_RING, bg) >= 4.5, `ring on ${bg}`)
+  }
+  // Not the warm family the note dots are filled with.
+  for (const warm of ['--brass-glow', '--brass', '--paper-cream', '--paper-aged']) {
+    assert.notEqual(ARPEGGIO_RING.toLowerCase(), token(warm))
+  }
+  const live = fs.readFileSync(new URL('../src/components/backing-tracks/LiveFretboard.jsx', import.meta.url), 'utf8')
+  assert.match(live, /color:\s*ARPEGGIO_RING_PAINT,\s*orbit:\s*true/)
 })
 
 test('preview starts at half the current chord, including chords that are not 4 beats', () => {

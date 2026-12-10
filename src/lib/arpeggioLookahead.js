@@ -11,9 +11,11 @@
  *
  * Colors:
  *   ARPEGGIO_GOLD is the hex of :root --brass-glow (workshop-theme.css),
- *   the brightest brass token. On the rosewood fretboard (#2d1810 / #5a3525)
- *   it stays above 5:1, so the ring reads clearly without leaving the palette.
- *   The live board paints var(--brass-glow) so it follows the token.
+ *   the brightest brass token. The video export fills chord tones with it.
+ *   ARPEGGIO_RING is :root --patina (verdigris). The live board draws the
+ *   current chord as an orbiting ring in that color: gold blended into the
+ *   cream/brass note fills, while the cool green-blue stands apart from them
+ *   and stays above 4.5:1 on both rosewood stripes (#2d1810 / #5a3525).
  *   ARPEGGIO_PREVIEW is :root --control-danger, drawn at 65% opacity —
  *   still about 3:1 on the lighter rosewood stripe, and a different hue from
  *   the gold and from the video-export root red (#ff5a4d).
@@ -21,8 +23,10 @@
 
 /** Solid --brass-glow. Canvas export cannot resolve CSS variables. */
 export const ARPEGGIO_GOLD = '#e0b66c'
+/** Solid --patina: the current-chord ring on the live fretboard. */
+export const ARPEGGIO_RING = '#5cbfa4'
 /** Live fretboard ring. Falls back to the same hex if the token is missing. */
-export const ARPEGGIO_GOLD_PAINT = 'var(--brass-glow, #e0b66c)'
+export const ARPEGGIO_RING_PAINT = 'var(--patina, #5cbfa4)'
 
 /** Solid --control-danger. */
 export const ARPEGGIO_PREVIEW = '#ff9b8f'
