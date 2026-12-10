@@ -93,13 +93,37 @@ body.workshop-active {
   background-attachment: fixed;
 }
 
-/* Home only: layer the photographic walnut desk over the workshop bg. */
+/* Home only: walnut desk. The wood itself is drawn in code on a canvas
+   (.home-wood-layer, see src/utils/walnutDesk.js). Until it is ready the body
+   shows the same light — warm spot top-left, dark corners — as a gradient. */
 body.home-wood-bg {
-  background-image: url('/textures/desk-walnut.png');
-  background-size: cover;
-  background-position: center;
+  background-color: #1f130b;
+  background-image:
+    radial-gradient(ellipse 55% 70% at 30% 0%,
+      rgba(214, 158, 118, 0.95) 0%,
+      rgba(150, 96, 64, 0.8) 30%,
+      rgba(92, 56, 34, 0.55) 60%,
+      rgba(31, 19, 11, 0) 100%),
+    linear-gradient(180deg, #4a2d1b 0%, #2c1a0e 70%, #1a0f07 100%);
   background-attachment: fixed;
-  background-repeat: no-repeat;
+}
+
+.home-wood-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.home-wood-layer.is-ready {
+  opacity: 1;
+}
+.home-wood-layer .home-wood-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Global grain overlay — feTurbulence stamp on top of wood, below UI */

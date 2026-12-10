@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import WalnutDeskLayer from './WalnutDeskLayer';
 
 const HOME_ROUTE = '/';
 
 /**
  * Visual layer for the Workshop theme:
  *  - `body.workshop-active` (every route): wood/brass token palette + solid dark wood bg.
- *  - `body.home-wood-bg` (homepage only): photographic walnut desk JPG + SVG grain overlay.
+ *  - `body.home-wood-bg` (homepage only): walnut desk drawn in code
+ *    (WalnutDeskLayer, utils/walnutDesk.js) + SVG grain overlay.
  */
 export default function GrainOverlay() {
   const { pathname } = useLocation();
@@ -24,6 +26,8 @@ export default function GrainOverlay() {
   if (!home) return null;
 
   return (
+    <>
+    <WalnutDeskLayer />
     <svg
       className="grain-overlay"
       aria-hidden="true"
@@ -48,5 +52,6 @@ export default function GrainOverlay() {
       </filter>
       <rect width="100%" height="100%" filter="url(#workshopGrain)" />
     </svg>
+    </>
   );
 }
