@@ -1,53 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { getCachedWalnutDeskCanvas, getWalnutDeskCanvas } from '../../utils/walnutDeskCanvas';
+import React from 'react';
+import { WALNUT_DESK_SVG } from './walnutDeskSvg';
+
+// A CSS background (data URI), not inline SVG: the browser paints the
+// filtered SVG once and reuses it. Inline, its filters re-ran on every
+// animation frame of the home page.
+const style = {
+  backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(WALNUT_DESK_SVG)}")`,
+};
 
 /**
- * Home-page backdrop: the walnut desk, drawn in code (see utils/walnutDesk.js).
- * A fixed layer behind everything; fades in once the canvas is ready.
- * Until then the body shows a CSS gradient with the same light.
+ * Home-page backdrop: the walnut desk as a static SVG (see walnutDeskSvg.js).
+ * No file to download and no script work at runtime — it is in the page
+ * code and painted in the same frame as the rest of the home page.
  */
 export default function WalnutDeskLayer() {
-  const hostRef = useRef(null);
-  const [ready, setReady] = useState(() => !!getCachedWalnutDeskCanvas());
-
-  useEffect(() => {
-    let alive = true;
-    let timer = 0;
-
-    const mount = (canvas) => {
-      const host = hostRef.current;
-      if (!alive || !host) return;
-      if (canvas.parentNode !== host) host.replaceChildren(canvas);
-      setReady(true);
-    };
-
-    const update = () => {
-      getWalnutDeskCanvas(window.innerWidth, window.innerHeight, window.devicePixelRatio)
-        .then(mount)
-        .catch(() => {}); // keep the CSS gradient
-    };
-
-    const cached = getCachedWalnutDeskCanvas();
-    if (cached) mount(cached);
-    update();
-
-    const onResize = () => {
-      clearTimeout(timer);
-      timer = setTimeout(update, 400);
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      window.removeEventListener('resize', onResize);
-    };
-  }, []);
-
-  return (
-    <div
-      ref={hostRef}
-      className={`home-wood-layer${ready ? ' is-ready' : ''}`}
-      aria-hidden="true"
-    />
-  );
+  return <div className="home-wood-layer" aria-hidden="true" style={style} />;
 }

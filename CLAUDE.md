@@ -40,9 +40,9 @@ Production: https://ear-training-rose.vercel.app
 - 3 חטיבות עברו מיגרציה: HomePage, Positions, Backing Tracks.
 - שאר החטיבות (Ear Training, Dictation, Rhythm, Feedback) — נשארות זמנית ב-Aurora הכחול.
 - **עמוד הבית בלבד** מציג שולחן אגוז **מצויר בקוד** (לא תמונה — התמונה הישנה `desk-walnut.png` של ג'מיני, 8MB עם סימן מים, נמחקה) + SVG grain overlay. שאר ה-2 — רקע צבע אחיד כהה (radial-gradient של `--wood-darkest`).
-  - גנרטור: `src/utils/walnutDesk.js` — רעש פרוצדורלי (סיבים, אדוות, נקבוביות, טבעות) + מפת אור 33×19, צבעים ומיקומי קשרים שנמדדו מהתמונה המקורית. ממופה כמו `background-size: cover`.
-  - רץ ב-Web Workers (`walnutDesk.worker.js`, עד 4 רצועות) דרך `walnutDeskCanvas.js` → `<canvas>` קבוע ב-`common/WalnutDeskLayer.jsx` (z-index -1, fade-in). עד שהוא מוכן — גרדיאנט CSS עם אותו אור ב-`body.home-wood-bg`. הקנבס נשמר בזיכרון בין ניווטים; מצויר מחדש רק בשינוי גודל משמעותי.
-  - טסטים: `unit-tests/walnutDesk.test.js`.
+  - `src/components/common/walnutDeskSvg.js` — SVG סטטי: מפת אור 33×19 (גרדיאנטים לכל שורה + מסכת fade = אור בילינארי), קשרים במקומות של התמונה המקורית, וגרעין מפילטרים (feTurbulence + feDisplacementMap) שממופה לצבעי אגוז ב-feComponentTransfer.
+  - `common/WalnutDeskLayer.jsx` שם אותו כ-**background-image (data URI)** על שכבה קבועה (z-index -1). ⚠️ לא inline SVG: ככה הפילטרים רצו מחדש בכל פריים של האנימציות בעמוד הבית. כ-background הוא מצויר פעם אחת ומופיע באותו פריים של הכפתורים, בלי טעינה.
+  - טסטים: `unit-tests/walnutDeskSvg.test.js`.
 - ניהול ניתוב: `src/components/common/GrainOverlay.jsx` — מוסיף `body.workshop-active` ב-3 הנתיבים (לפלטה), ו-`body.home-wood-bg` רק ב-`/` (לתמונה+grain).
 - ה-tokens: `src/styles/workshop-theme.css` — wood/brass/paper/leather/glass + פונטים (RealBook + Special Elite + Patrick Hand).
 - צוואר הגיטרה: wood-grain פרוצדורלי על Canvas, יובא מ-`fretboard-realtime/src/fretboard/woodGrain.ts` → `src/utils/woodGrain.js`.

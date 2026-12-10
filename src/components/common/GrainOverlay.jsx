@@ -7,8 +7,8 @@ const HOME_ROUTE = '/';
 /**
  * Visual layer for the Workshop theme:
  *  - `body.workshop-active` (every route): wood/brass token palette + solid dark wood bg.
- *  - `body.home-wood-bg` (homepage only): walnut desk drawn in code
- *    (WalnutDeskLayer, utils/walnutDesk.js) + SVG grain overlay.
+ *  - `body.home-wood-bg` (homepage only): walnut desk drawn as inline SVG
+ *    (WalnutDeskLayer, walnutDeskSvg.js) + SVG grain overlay.
  */
 export default function GrainOverlay() {
   const { pathname } = useLocation();
