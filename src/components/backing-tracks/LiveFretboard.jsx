@@ -12,7 +12,8 @@ import { chordDisplayName, prettifyChord } from './useBackingTrackEngine';
 import { ChordPreviewStrip } from './ChordPreviewStrip';
 import './LiveFretboard.css';
 import { formatNoteName } from '../../i18n/musicTerms';
-import { SHAPE_GROUPS, SHAPE_COMBOS, parseShapeIds, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
+import { SHAPE_GROUPS, isShapeId, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
+import { NECK_STATE_ID, DEFAULT_POSITION, positionGroupOf } from './neckMode.js';
 import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
 import {
@@ -55,6 +56,8 @@ export default function LiveFretboard({
   selectedKey = { root: 'C', type: 'major' },
   beatsPerBar = 4,
   getTransportPosition,
+  neckMode: neckModeProp,
+  onNeckModeChange,
 }) {
   const { t, i18n } = useTranslation();
   const scaleName = (item) => t(`positions.musicItems.${item?.id}`, { defaultValue: item?.name ?? '' });
@@ -84,32 +87,33 @@ export default function LiveFretboard({
       setPolyscaleMapInternal(newMap);
     }
   };
-  // Lesson shape (CAGED window / octave position / 3-per-string), placed in the backing track's key.
-  const [savedShapeId, setShapeId] = usePersistentState('backing-fretboard', 'shapeId', null);
-  // Highlight on top of the full scale: null (chord tones) | 'arpeggio' | 'pentatonic'.
-  const [savedEmphasis, setEmphasis] = usePersistentState('backing-fretboard', 'emphasis', null);
+  // Neck mode (see neckMode.js): 'positions' = one position in the track's key, on the key scale;
+  // 'free' = whole neck, any scale/root, fret range. The parent owns it (a lesson switches it).
+  const [neckModeInternal, setNeckModeInternal] = usePersistentState(NECK_STATE_ID, 'neckMode', 'free');
+  const neckMode = (neckModeProp ?? neckModeInternal) === 'positions' ? 'positions' : 'free';
+  const setNeckMode = onNeckModeChange ?? setNeckModeInternal;
+  const positionsMode = neckMode === 'positions';
+
+  // Positions mode: ONE position (CAGED window / octave position / 3-per-string), placed in the key.
+  const [savedPosition, setPosition] = usePersistentState(NECK_STATE_ID, 'posShapeId', DEFAULT_POSITION);
+  const activePosition = isShapeId(savedPosition) ? savedPosition : DEFAULT_POSITION;
+  const positionGroup = positionGroupOf(activePosition);
+  const shape = useMemo(
+    () => (positionsMode ? shapeSet(activePosition, majorRootOf(selectedKey.root, selectedKey.type)) : null),
+    [positionsMode, activePosition, selectedKey.root, selectedKey.type],
+  );
+  const positionLabel = (id) => (id === 'octave_hybrid' ? t('backing.lessons.variants.hybrid') : shapeShortLabel(id));
+
+  // Highlight on top of the full scale: null (chord tones) | 'arpeggio' | 'pentatonic'. One per mode,
+  // so a lesson's highlight never leaks into the free neck.
+  const [freeEmphasis, setFreeEmphasis] = usePersistentState(NECK_STATE_ID, 'emphasis', null);
+  const [posEmphasis, setPosEmphasis] = usePersistentState(NECK_STATE_ID, 'posEmphasis', null);
+  const savedEmphasis = positionsMode ? posEmphasis : freeEmphasis;
+  const setEmphasis = positionsMode ? setPosEmphasis : setFreeEmphasis;
   const emphasis = ['arpeggio', 'pentatonic'].includes(savedEmphasis) ? savedEmphasis : null;
   // Next-chord blink. Default on; remembered with the other fretboard prefs.
-  const [lookAhead, setLookAhead] = usePersistentState('backing-fretboard', 'lookAhead', true);
+  const [lookAhead, setLookAhead] = usePersistentState(NECK_STATE_ID, 'lookAhead', true);
   const [transportView, setTransportView] = useState(null);
-  // One shape id or a comma-joined combo (e.g. CAGED C,G,D) — several positions on one neck.
-  const shapeIds = parseShapeIds(savedShapeId);
-  const shapeId = shapeIds.length ? shapeIds.join(',') : null;
-  const shape = useMemo(
-    () => (shapeId ? shapeSet(shapeId, majorRootOf(selectedKey.root, selectedKey.type)) : null),
-    [shapeId, selectedKey.root, selectedKey.type],
-  );
-  // Position picker: round buttons for the current shape family (CAGED / octave / 3-per-string).
-  // Single-select — clicking one replaces the previous one, so the neck shows ONE position.
-  const positionGroup = useMemo(
-    () => (shapeIds.length ? SHAPE_GROUPS.find(g => shapeIds.every(id => g.shapes.includes(id))) ?? null : null),
-    [shapeId], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const activePosition = shapeIds.length === 1 ? shapeIds[0] : null;
-  const positionLabel = (id) => (id === 'octave_hybrid' ? t('backing.lessons.variants.hybrid') : shapeShortLabel(id));
-  // With a position picker on screen the other settings stay folded away (simple for beginners).
-  const [showMore, setShowMore] = usePersistentState('backing-fretboard', 'showMore', false);
-  const showAdvanced = !positionGroup || showMore;
   // Narrow screens scroll the neck: bring the chosen position into view.
   const neckWrapRef = useRef(null);
   useEffect(() => {
@@ -172,7 +176,6 @@ export default function LiveFretboard({
     };
   }, [isPlaying, lookAhead, isOpen, getTransportPosition, chords, beatsPerBar]);
 
-  const comboLabel = (ids) => `${t(`positions.shapeGroups.${ids[0].split('_')[0]}`)} ${ids.map(shapeShortLabel).join(' + ')}`;
   const [fretRangeStart, setFretRangeStart] = usePersistentState('backing-fretboard', 'fretRangeStart', null);
   const [fretRangeEnd, setFretRangeEnd] = usePersistentState('backing-fretboard', 'fretRangeEnd', null);
   const [activeStrings, setActiveStrings] = useState(() => {
@@ -202,18 +205,20 @@ export default function LiveFretboard({
   const chordRoot = useMemo(() => toSharp(PITCH_NAMES[rootPitch] ?? 'C'), [rootPitch]);
 
   // Effective scale root: fixed root if chosen, otherwise follows chord root
-  const activeEntry = polyscaleEnabled
+  // Positions are built on the key scale, so per-chord scales only apply on the free neck.
+  const polyActive = polyscaleEnabled && !positionsMode;
+  const activeEntry = polyActive
     ? (polyscaleMap[displayBar] ?? defaultEntry())
     : null;
 
   // The working scale is always shown (Mario, round 3): with no scale chosen, use the track key's scale.
   const keyScale = keyScaleOf(selectedKey);
-  const chosenScaleId = polyscaleEnabled ? (activeEntry.scaleId ?? null) : globalScaleId;
+  const chosenScaleId = positionsMode ? null : polyActive ? (activeEntry.scaleId ?? null) : globalScaleId;
   const usesKeyScale = !ALL_SCALES_MAP[chosenScaleId];
   const scaleId = usesKeyScale ? keyScale.scaleId : chosenScaleId;
   const selectedRoot = usesKeyScale
     ? keyScale.root
-    : polyscaleEnabled
+    : polyActive
       ? (activeEntry.root !== 'auto' ? activeEntry.root : chordRoot)
       : (globalRoot !== 'auto' ? globalRoot : chordRoot);
 
@@ -337,9 +342,34 @@ export default function LiveFretboard({
             isPlaying={isPlaying}
           />
 
-          {/* Position picker — one position at a time */}
-          {positionGroup && (
+          {/* Neck mode: positions (one position in the key) ↔ the whole neck */}
+          <div className="lf-neck-mode" role="group" aria-label={t('backing.neckMode.label')} data-testid="lf-neck-mode">
+            {['positions', 'free'].map(m => (
+              <button
+                key={m}
+                type="button"
+                className={`lf-neck-mode-btn${neckMode === m ? ' active' : ''}`}
+                aria-pressed={neckMode === m}
+                data-testid={`lf-mode-${m}`}
+                onClick={() => setNeckMode(m)}
+              >{t(`backing.neckMode.${m}`)}</button>
+            ))}
+          </div>
+
+          {/* Position picker — one position at a time, from one family */}
+          {positionsMode && (
             <div className="lf-positions" role="group" aria-label={t('backing.lessons.pickPosition')} data-testid="lf-positions">
+              <select
+                className="lf-select lf-pos-family"
+                data-testid="lf-pos-family"
+                aria-label={t('positions.shapeLabel')}
+                value={positionGroup.id}
+                onChange={e => setPosition(SHAPE_GROUPS.find(g => g.id === e.target.value).shapes[0])}
+              >
+                {SHAPE_GROUPS.map(group => (
+                  <option key={group.id} value={group.id}>{t(`positions.shapeGroups.${group.id}`)}</option>
+                ))}
+              </select>
               <span className="lf-positions-label">
                 {positionGroup.id === 'caged' ? t('backing.lessons.positionCaged')
                   : positionGroup.id === 'octave' ? t('backing.lessons.positionOctave')
@@ -355,7 +385,7 @@ export default function LiveFretboard({
                     aria-label={t(`positions.shapes.${id}`)}
                     title={t(`positions.shapes.${id}`)}
                     data-testid={`lf-pos-${id}`}
-                    onClick={() => setShapeId(id)}
+                    onClick={() => setPosition(id)}
                   >{positionLabel(id)}</button>
                 ))}
               </div>
@@ -368,14 +398,14 @@ export default function LiveFretboard({
             activeNoteClasses={scaleNotes}
             selectedRoot={selectedRoot}
             highlightColors={{}}
-            fretRangeStart={fretRangeStart}
-            fretRangeEnd={fretRangeEnd}
+            fretRangeStart={positionsMode ? null : fretRangeStart}
+            fretRangeEnd={positionsMode ? null : fretRangeEnd}
             chordOverlays={chordOverlays}
             displayMode={displayMode}
             activeStrings={activeStrings}
             onNoteClick={() => {}}
             onNoteLongPress={() => {}}
-            onFretClick={handleFretClick}
+            onFretClick={positionsMode ? () => {} : handleFretClick}
             onStringClick={handleStringClick}
             cellMask={shape ? shape.cells : null}
             softNotes={softNotes}
@@ -400,19 +430,8 @@ export default function LiveFretboard({
               </div>
             </div>
 
-            {positionGroup && (
-              <button
-                type="button"
-                className={`lf-action-btn lf-more-btn${showMore ? ' active' : ''}`}
-                aria-expanded={showMore}
-                data-testid="lf-more"
-                onClick={() => setShowMore(v => !v)}
-              >⚙️ {showMore ? t('backing.lessons.lessSettings') : t('backing.lessons.moreSettings')}</button>
-            )}
-
-            {showAdvanced && (<>
-            {/* Global root + scale selectors (when polyscale OFF) */}
-            {!polyscaleEnabled && (
+            {/* Free neck: root + scale (when polyscale is off) */}
+            {!positionsMode && !polyscaleEnabled && (
               <>
                 <div className="lf-ctrl-group">
                   <span className="lf-ctrl-label">{t('common.root')}</span>
@@ -430,6 +449,7 @@ export default function LiveFretboard({
                   <span className="lf-ctrl-label">{t('positions.scale')}</span>
                   <select
                     className="lf-select"
+                    data-testid="lf-scale"
                     value={globalScaleId || ''}
                     onChange={e => setGlobalScaleId(e.target.value || null)}
                   >
@@ -467,31 +487,8 @@ export default function LiveFretboard({
               {t('backing.lookAhead')} {lookAhead ? '●' : ''}
             </button>
 
-            {/* Lesson shape */}
-            <div className="lf-ctrl-group">
-              <span className="lf-ctrl-label">{t('positions.shapeLabel')}</span>
-              <select
-                className="lf-select"
-                data-testid="lf-shape"
-                value={shapeId || ''}
-                onChange={e => setShapeId(e.target.value || null)}
-              >
-                <option value="">— {t('positions.allNeck')} —</option>
-                {SHAPE_GROUPS.map(group => (
-                  <optgroup key={group.id} label={t(`positions.shapeGroups.${group.id}`)}>
-                    {group.shapes.map(id => <option key={id} value={id}>{t(`positions.shapes.${id}`)}</option>)}
-                  </optgroup>
-                ))}
-                <optgroup label={t('backing.videoExport.shapeCombos')}>
-                  {SHAPE_COMBOS.map(c => <option key={c.join()} value={c.join(',')}>{comboLabel(c)}</option>)}
-                  {shapeId && shapeIds.length > 1 && !SHAPE_COMBOS.some(c => c.join(',') === shapeId) && (
-                    <option value={shapeId}>{comboLabel(shapeIds)}</option>
-                  )}
-                </optgroup>
-              </select>
-            </div>
-
-            {/* Polyscale toggle — in embedded mode, opens a separate popup-on-popup */}
+            {/* Polyscale toggle — free neck only; in embedded mode, opens a separate popup-on-popup */}
+            {!positionsMode && (
             <button
               className={`lf-poly-btn${polyscaleEnabled ? ' active' : ''}`}
               onClick={() => {
@@ -505,10 +502,13 @@ export default function LiveFretboard({
             >
               {t('backing.polyscale')} {polyscaleEnabled ? '●' : ''}
             </button>
-            </>)}
+            )}
 
-            {/* Clear fret range */}
-            {hasRange && (
+            {/* Free neck: tap fret numbers to pick a range */}
+            {!positionsMode && !hasRange && (
+              <span className="lf-range-hint">{t('backing.neckMode.rangeHint')}</span>
+            )}
+            {!positionsMode && hasRange && (
               <button className="lf-action-btn" onClick={clearRange}>
                 {t('positions.clearRange')}
               </button>
@@ -517,7 +517,7 @@ export default function LiveFretboard({
           </div>
 
           {/* Polyscale per-chord settings — hidden in embedded mode (lives in its own popup) */}
-          {polyscaleEnabled && !embedded && (
+          {polyActive && !embedded && (
             <div className="lf-polyscale">
               <div className="lf-polyscale-header">
                 <span className="lf-ctrl-label">{t('backing.scalePerChord')}</span>

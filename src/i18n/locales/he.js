@@ -1150,6 +1150,12 @@ const he = {
     add: 'הוסף',
     transpose: 'העבר',
     semitones: 'חצאי טון',
+    neckMode: {
+      label: 'תצוגת הצוואר',
+      positions: 'פוזיציות',
+      free: 'כל הצוואר',
+      rangeHint: 'הקישו על מספרי הסרגים כדי לבחור טווח',
+    },
     lessons: {
       tab: 'שיעורים',
       pickLesson: 'בחרו את השיעור שלכם',

@@ -12,28 +12,39 @@ import {
 } from '../../lib/video-export/exportPlan.js'
 import { SHAPE_GROUPS, SHAPE_COMBOS, parseShapeIds, shapeShortLabel } from '../../constants/neckShapes.js'
 import { runExport, ExportCancelled } from '../../lib/video-export/VideoExporter.js'
+import { keyScaleOf } from '../../lib/video-export/scene.js'
 import './VideoExportDialog.css'
 
 const CHROMATIC = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#']
 export const STORAGE_ID = 'backing-video-export'
 
 /** The neck view the student currently has on the live fretboard. */
-function currentNeckView(shapeKey) {
+function currentNeckView(shapeKey, key) {
   const read = (field, fallback) => readLastState(`backing-fretboard.${field}`, 1, { value: fallback }).value
+  const displayMode = read('displayMode', 'notes') === 'degrees' ? 'degrees' : 'notes'
+  // Positions mode: the key scale and the one chosen position.
+  if (read('neckMode', 'free') === 'positions') {
+    const keyScale = keyScaleOf(key)
+    return sanitizeView({
+      scaleId: keyScale?.scaleId ?? null, root: keyScale?.root ?? 'auto', fretStart: null, fretEnd: null, displayMode,
+      shapeId: read('posShapeId', null), emphasis: read('posEmphasis', null), shapeKey,
+    })
+  }
   return sanitizeView({
     scaleId: read('globalScaleId', null),
     root: read('globalRoot', 'auto'),
     fretStart: read('fretRangeStart', null),
     fretEnd: read('fretRangeEnd', null),
-    displayMode: read('displayMode', 'notes') === 'degrees' ? 'degrees' : 'notes',
-    shapeId: read('shapeId', null),
+    displayMode,
+    shapeId: null,
+    emphasis: read('emphasis', null),
     shapeKey,
   })
 }
 
-function initialSettings(shapeKey) {
+function initialSettings(shapeKey, key) {
   const saved = sanitizeSettings(readLastState(STORAGE_ID, 1, DEFAULT_SETTINGS))
-  return saved.views.length ? saved : { ...saved, views: [currentNeckView(shapeKey)] }
+  return saved.views.length ? saved : { ...saved, views: [currentNeckView(shapeKey, key)] }
 }
 
 function Stepper({ value, min, max, onChange, label, disabled }) {
@@ -55,7 +66,7 @@ function Stepper({ value, min, max, onChange, label, disabled }) {
  */
 export function VideoExportDialog({ getLive, meta, chords, beatsPerBar, genre, prepare, play, stop, onClose, shapeKey = 'C' }) {
   const { t, i18n } = useTranslation()
-  const [settings, setSettings] = useState(() => initialSettings(shapeKey))
+  const [settings, setSettings] = useState(() => initialSettings(shapeKey, meta?.key))
   const rawSettings = settings
   useRemember(STORAGE_ID, 1, settings)
   const [status, setStatus] = useState({ stage: 'idle', progress: 0 })

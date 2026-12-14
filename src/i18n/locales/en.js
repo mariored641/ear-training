@@ -1138,6 +1138,12 @@ const en = {
     add: 'Add',
     transpose: 'Transpose',
     semitones: 'semitones',
+    neckMode: {
+      label: 'Neck view',
+      positions: 'Positions',
+      free: 'Whole neck',
+      rangeHint: 'Tap fret numbers to pick a range',
+    },
     lessons: {
       tab: 'Lessons',
       pickLesson: 'Choose your lesson',

@@ -54,14 +54,12 @@ test('lesson module: pick lesson, load preset (no playback), state + export sett
   await page.getByTitle('Fretboard').click();
   await expect(page.getByTestId('lf-positions').getByRole('button')).toHaveCount(3);
   await expect(page.getByTestId('lf-pos-octave_134')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lf-shape')).toHaveCount(0);                 // extra settings folded away
+  await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lf-scale')).toHaveCount(0);                 // free-neck settings hidden
   await page.getByTestId('lf-pos-octave_124').click();
   await expect(page.getByTestId('lf-pos-octave_124')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-pos-octave_134')).toHaveAttribute('aria-pressed', 'false');
-  await page.getByTestId('lf-more').click();
-  await expect(page.getByTestId('lf-shape')).toHaveValue('octave_124');
-  await page.getByTestId('lf-more').click();                                  // fold the settings back
-  await expect(page.getByTestId('lf-shape')).toHaveCount(0);
+  await expect(page.getByTestId('lf-pos-family')).toHaveValue('octave');
   await page.getByTitle('Fretboard').click();                                 // tap again = close
 
   // 🎬 dialog is pre-filled from the lesson data
@@ -108,8 +106,7 @@ test('CAGED lesson presets default to all positions on two necks (C·G·D | A·E
   await page.getByTestId('lf-pos-caged_E').click();
   await expect(picker.locator('[aria-pressed=true]')).toHaveCount(1);
   await expect(page.getByTestId('lf-pos-caged_E')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('lf-more').click();
-  await expect(page.getByTestId('lf-shape')).toHaveValue('caged_E');
+  await expect(page.getByTestId('lf-pos-family')).toHaveValue('caged');
 });
 
 test('lessons 1–3 are calm: 2 bars per chord and ≤ 100 BPM in the list', async ({ page }) => {
@@ -162,7 +159,6 @@ test('round 3: the live neck always shows the full scale with the arpeggio highl
   await page.getByTestId('lesson-load-amdmem-rock').click();
   await page.getByTitle('Fretboard').click();
   await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');   // lesson text: G and E
-  await page.getByTestId('lf-more').click();
   await expect(page.getByTestId('lf-emphasis')).toHaveValue('arpeggio');
   const neck = page.locator('.lf-panel');
   // Am chord on A minor, G position: chord tones ringed, the rest of the scale still drawn (softened).
@@ -189,4 +185,50 @@ test('round 3: with no scale chosen the live neck still shows the key scale (nev
   const scaleNotes = page.locator('.lf-panel .asf-note.active, .lf-panel .asf-note.root');
   // a 7-note key scale over the whole neck shows dozens of notes
   await expect(scaleNotes.nth(30)).toBeAttached();
+});
+
+test('neck modes: a lesson opens positions, transposing keeps them, new chords go back to the whole neck', async ({ page }) => {
+  await page.goto('/backing-tracks');
+  await page.getByTitle('Templates').click();
+  await page.getByTestId('templates-tab-lessons').click();
+  await page.getByTestId('lesson-btn-6').click();
+  await page.getByTestId('lesson-load-amdmem-rock').click();
+  const firstBar = page.locator('.chord-bar-btn').first();
+  await expect(firstBar).toContainText('Am');
+
+  await page.getByTitle('Fretboard').click();
+  await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.lf-scale-badge')).toContainText('A');
+  // Switch to the whole neck and back, freely.
+  await page.getByTestId('lf-mode-free').click();
+  await expect(page.getByTestId('lf-positions')).toHaveCount(0);
+  await expect(page.getByTestId('lf-scale')).toBeVisible();
+  await page.getByTestId('lf-mode-positions').click();
+  await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTitle('Fretboard').click();
+
+  // Transpose (A minor → D minor): still the lesson, still positions, the scale follows the key.
+  await page.locator('.bp-info-btn').filter({ hasText: /^A/ }).first().click();
+  await page.locator('.bp-transpose-key', { hasText: /^D$/ }).click();
+  await expect(firstBar).toContainText('Dm');
+  await page.locator('.bp-chord-layer').click({ position: { x: 5, y: 5 } });
+  await page.getByTitle('Fretboard').click();
+  await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.lf-scale-badge')).toContainText('D');
+  await page.getByTitle('Fretboard').click();
+
+  // New chords (edit bar 1) leave the lesson: the neck goes back to the whole neck.
+  await firstBar.click();
+  const picker = page.locator('.chord-picker-modal');
+  await expect(picker).toBeVisible();
+  await picker.locator('.root-btn', { hasText: /^E$/ }).click();
+  await picker.locator('.confirm-btn').click();
+  await expect(firstBar).toContainText('E');
+  await page.getByTitle('Fretboard').click();
+  await expect(page.getByTestId('lf-mode-free')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lf-positions')).toHaveCount(0);
+  // …and positions are still one tap away.
+  await page.getByTestId('lf-mode-positions').click();
+  await expect(page.getByTestId('lf-positions')).toBeVisible();
 });

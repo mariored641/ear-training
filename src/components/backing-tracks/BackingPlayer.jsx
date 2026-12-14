@@ -8,9 +8,9 @@ import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { ChordPickerModal }       from './ChordPickerModal.jsx'
 import { Mixer }                  from './Mixer.jsx'
 import LiveFretboard              from './LiveFretboard.jsx'
+import { NECK_STATE_ID, applyLessonNeck, migrateNeckState, progressionSignature } from './neckMode.js'
 import { PresetLibrary }          from './PresetLibrary.jsx'
 import { MyProgressions }         from './MyProgressions.jsx'
-import { ChordPreviewStrip }      from './ChordPreviewStrip.jsx'
 import { PolyscalePopup }         from './PolyscalePopup.jsx'
 import { VideoExportDialog, STORAGE_ID as VIDEO_EXPORT_STORAGE_ID } from './VideoExportDialog.jsx'
 import { LessonPresets }          from './LessonPresets.jsx'
@@ -465,22 +465,41 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
 
   // Lesson module: fill the track, the live neck view and the 🎬 export settings. No playback.
   const [loadedLessonId, setLoadedLessonId] = usePersistentState('backing-lessons', 'loaded', null)
+  // The lesson's progression, independent of key: while it still matches, the lesson stays loaded.
+  const [lessonSignature, setLessonSignature] = usePersistentState('backing-lessons', 'signature', null)
+  // Live neck mode: 'positions' (one position, key scale) | 'free' (whole neck, any scale).
+  const [neckMode, setNeckMode] = useState(() => (
+    migrateNeckState(loadedLessonId !== null)
+      ?? readLastState(`${NECK_STATE_ID}.neckMode`, 1, { value: 'free' }).value
+  ))
+  useRemember(`${NECK_STATE_ID}.neckMode`, 1, { value: neckMode })
+
   const handleLoadLesson = useCallback((preset) => {
     loadLessonPreset(preset)
-    // Live neck: one position at a time (the round position buttons pick another one).
+    // Live neck: positions mode, one position at a time (the round buttons pick another one).
+    // The scale always follows the track key, so transposing keeps the neck right.
     // The multi-neck layouts are only for the 🎬 export below.
-    const { live } = preset
-    const neck = {
-      globalScaleId: live.scaleId, globalRoot: live.root, shapeId: live.shapeId,
-      emphasis: live.emphasis, fretRangeStart: null, fretRangeEnd: null, showMore: false,
-    }
-    for (const [field, value] of Object.entries(neck)) writeLastState(`backing-fretboard.${field}`, 1, { value })
+    applyLessonNeck(preset.live)
+    setNeckMode('positions')
     const saved = sanitizeSettings(readLastState(VIDEO_EXPORT_STORAGE_ID, 1, DEFAULT_SETTINGS))
     writeLastState(VIDEO_EXPORT_STORAGE_ID, 1, sanitizeSettings({ ...saved, ...preset.export }))
     setPolyscaleState(prev => ({ ...prev, enabled: false }))
     setLoadedLessonId(preset.id)
+    setLessonSignature(progressionSignature(preset.chords, preset.key))
     setActivePopup(null)
   }, [loadLessonPreset])
+
+  // Leaving the lesson: new chords (edit, standard, saved progression) → the neck goes back to free mode.
+  // Changing the key keeps the lesson (the signature is relative to the key).
+  const currentSignature = useMemo(() => progressionSignature(chords, selectedKey), [chords, selectedKey])
+  useEffect(() => {
+    if (loadedLessonId === null) return
+    if (lessonSignature === null) { setLessonSignature(currentSignature); return }   // lesson saved before signatures
+    if (currentSignature === lessonSignature) return
+    setLoadedLessonId(null)
+    setLessonSignature(null)
+    setNeckMode('free')
+  }, [currentSignature, loadedLessonId, lessonSignature]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="backing-player" onClick={closeAll}>
@@ -586,12 +605,9 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           )}
           {activePopup === 'fretboard' && !hideFretboard && (
             <>
-              <ChordPreviewStrip
-                chords={chords}
-                currentBar={currentBar}
-                isPlaying={isPlaying}
-              />
               <LiveFretboard
+                neckMode={neckMode}
+                onNeckModeChange={setNeckMode}
                 chords={chords}
                 currentBar={currentBar}
                 currentChordSymbol={currentChordSymbol}

@@ -289,6 +289,47 @@
 }
 
 /* ── Position picker (one position at a time) ── */
+.lf-neck-mode {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 14px 0;
+}
+.lf-neck-mode-btn {
+  min-width: 120px;
+  min-height: 36px;
+  padding: 4px 16px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--brass-dark);
+  color: var(--paper-aged);
+  font-size: 14px;
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.lf-neck-mode-btn:first-child { border-start-start-radius: 18px; border-end-start-radius: 18px; }
+.lf-neck-mode-btn:last-child { border-start-end-radius: 18px; border-end-end-radius: 18px; border-inline-start: none; }
+.lf-neck-mode-btn.active {
+  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
+  border-color: var(--brass-bright);
+  color: var(--wood-darkest);
+  font-weight: 700;
+}
+.lf-neck-mode-btn:hover:not(.active) {
+  background: rgba(184, 146, 61, 0.18);
+  color: var(--paper-cream);
+}
+.lf-neck-mode-btn:focus-visible {
+  outline: 2px solid var(--brass-glow);
+  outline-offset: 2px;
+}
+.lf-pos-family { flex: 0 0 auto; width: auto; min-width: 0; }
+.lf-range-hint {
+  font-size: 12px;
+  color: var(--paper-aged);
+  opacity: 0.8;
+}
+
 .lf-positions {
   display: flex;
   align-items: center;
