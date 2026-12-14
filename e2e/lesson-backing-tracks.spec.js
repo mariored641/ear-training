@@ -107,6 +107,7 @@ test('CAGED lesson presets default to all positions on two necks (C·G·D | A·E
   await expect(picker.locator('[aria-pressed=true]')).toHaveCount(1);
   await expect(page.getByTestId('lf-pos-caged_E')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-pos-family')).toHaveValue('caged');
+  await expect(page.getByTestId('lf-pos-family').locator('option')).toHaveCount(2);   // CAGED + 3-per-string only
 });
 
 test('lessons 1–3 are calm: 2 bars per chord and ≤ 100 BPM in the list', async ({ page }) => {

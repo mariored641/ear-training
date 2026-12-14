@@ -23,6 +23,13 @@ const setField = (name, value) => writeLastState(`${NECK_STATE_ID}.${name}`, 1, 
 export const positionGroupOf = (id) => SHAPE_GROUPS.find(g => g.shapes.includes(id)) ?? SHAPE_GROUPS[0];
 
 /**
+ * Families offered in the live neck's menu (Mario, 2026-12): CAGED and 3-per-string only.
+ * An octave-position lesson still opens on its octave buttons; that family is listed only while active.
+ */
+export const MENU_GROUP_IDS = ['caged', 'nps3'];
+export const menuGroups = (activeGroupId) => SHAPE_GROUPS.filter(g => MENU_GROUP_IDS.includes(g.id) || g.id === activeGroupId);
+
+/**
  * Key-independent fingerprint of a progression: every chord as its distance from the key's
  * relative-major tonic, plus quality, extensions, bass and length. Transposing (or switching
  * major/minor, which moves the chords by a third) leaves it unchanged; any chord edit changes it.

@@ -13,7 +13,7 @@ import { ChordPreviewStrip } from './ChordPreviewStrip';
 import './LiveFretboard.css';
 import { formatNoteName } from '../../i18n/musicTerms';
 import { SHAPE_GROUPS, isShapeId, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
-import { NECK_STATE_ID, DEFAULT_POSITION, positionGroupOf } from './neckMode.js';
+import { NECK_STATE_ID, DEFAULT_POSITION, positionGroupOf, menuGroups } from './neckMode.js';
 import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
 import {
@@ -366,7 +366,7 @@ export default function LiveFretboard({
                 value={positionGroup.id}
                 onChange={e => setPosition(SHAPE_GROUPS.find(g => g.id === e.target.value).shapes[0])}
               >
-                {SHAPE_GROUPS.map(group => (
+                {menuGroups(positionGroup.id).map(group => (
                   <option key={group.id} value={group.id}>{t(`positions.shapeGroups.${group.id}`)}</option>
                 ))}
               </select>

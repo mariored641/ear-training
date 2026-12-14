@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progressionSignature } from '../src/components/backing-tracks/neckMode.js';
+import { progressionSignature, menuGroups } from '../src/components/backing-tracks/neckMode.js';
 import { lessonPreset, LESSONS } from '../src/data/lessonBackingTracks.js';
 
 const ch = (root, quality = 'maj', extensions = [], beats) => ({ root, quality, extensions, ...(beats ? { beats } : {}) });
@@ -42,4 +42,10 @@ test('every lesson preset keeps its signature through all 12 keys', () => {
       }
     }
   }
+});
+
+test('the position menu offers CAGED and 3-per-string; octave only while an octave lesson is on it', () => {
+  assert.deepEqual(menuGroups('caged').map(g => g.id), ['caged', 'nps3']);
+  assert.deepEqual(menuGroups('nps3').map(g => g.id), ['caged', 'nps3']);
+  assert.deepEqual(menuGroups('octave').map(g => g.id), ['caged', 'octave', 'nps3']);
 });
