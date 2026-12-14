@@ -145,19 +145,30 @@ const AllScalesFretboard = ({
     return '';
   }, [displayMode, selectedRoot, noteDisplayMap, noteLang]);
 
-  // Build chord ring shadows for a note
+  // Build chord ring shadows for a note.
+  // Overlays with `orbit: true` are not a shadow: they set --orbit-color and the
+  // note gets the .chord-orbit class (an animated ring drawn in CSS).
   const getChordRingStyle = useCallback((noteName) => {
     if (!chordOverlays.length) return undefined;
     const matching = chordOverlays.filter(c => c.notesSet.has(noteName));
     if (!matching.length) return undefined;
+    const style = {};
     const shadows = [];
-    matching.forEach((ov, i) => {
-      const slot = RING_SLOTS[Math.min(i, RING_SLOTS.length - 1)];
+    let slotIndex = 0;
+    matching.forEach((ov) => {
+      if (ov.orbit) {
+        if (!style['--orbit-color']) style['--orbit-color'] = ov.color;
+        return;
+      }
+      const slot = RING_SLOTS[Math.min(slotIndex++, RING_SLOTS.length - 1)];
       if (slot.bg > 0) shadows.push(`0 0 0 ${slot.bg}px ${BG}`);
       shadows.push(`0 0 0 ${slot.color}px ${ov.color}`);
     });
-    return { boxShadow: shadows.join(', ') };
+    if (shadows.length) style.boxShadow = shadows.join(', ');
+    return style;
   }, [chordOverlays]);
+
+  const hasOrbit = useMemo(() => chordOverlays.some(c => c.orbit), [chordOverlays]);
 
   const isStringDimmed = useCallback((stringNum) => {
     if (!activeStrings) return false;
@@ -186,6 +197,7 @@ const AllScalesFretboard = ({
       'asf-note',
       marked ? 'marked' : isRoot ? 'root' : isActive ? 'active' : isChordOnly ? 'chord-only' : 'inactive',
       isActive && !isRoot && !ringStyle && softNotes?.has(noteName) ? 'soft' : '',
+      ringStyle?.['--orbit-color'] ? 'chord-orbit' : '',
       highlightColor && !marked ? 'highlighted' : '',
       displayMode === 'dots' && !marked ? 'dot-mode' : '',
       displayMode === 'notes' && noteLang === 'hebrew' ? 'note-hebrew' : '',
@@ -238,6 +250,7 @@ const AllScalesFretboard = ({
       'asf-note',
       marked ? 'marked' : isRoot ? 'root' : isActive ? 'active' : isChordOnly ? 'chord-only' : 'inactive',
       isActive && !isRoot && !ringStyle && softNotes?.has(noteName) ? 'soft' : '',
+      ringStyle?.['--orbit-color'] ? 'chord-orbit' : '',
       highlightColor && !marked ? 'highlighted' : '',
       displayMode === 'dots' && !marked ? 'dot-mode' : '',
       displayMode === 'notes' && noteLang === 'hebrew' ? 'note-hebrew' : '',
@@ -286,7 +299,7 @@ const AllScalesFretboard = ({
   };
 
   return (
-    <div className="asf-container">
+    <div className={`asf-container${hasOrbit ? ' asf-orbiting' : ''}`}>
       {/* Fret numbers (top) */}
       <div className="asf-fret-numbers">
         <div className="asf-fret-num nut-spacer" />

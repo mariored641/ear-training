@@ -94,7 +94,8 @@ export const FORMS = {
 }
 export function blues12(key, minor) {
   const sharps = key.includes('#') || key === 'B'   // B major / B minor spell the V as F#
-  const s = minor ? 'm7' : '7'
+  // Plain triads, no 7ths: lesson 4 comes before the 7th chords are taught (Mario, 2026-12).
+  const s = minor ? 'm' : ''
   const I = key + s, IV = up(key, 5, sharps) + s, V = up(key, 7, sharps) + s
   return [I, IV, I, I, IV, IV, I, I, V, IV, I, V]
 }

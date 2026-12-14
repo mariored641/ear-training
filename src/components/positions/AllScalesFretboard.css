@@ -302,6 +302,66 @@
   opacity: 1;
 }
 
+/* ── Orbiting chord ring (live fretboard: chord sounding now) ──────────────
+   A steady ring in --orbit-color with a brighter "comet" that circles it.
+   The angle is animated once on the container and inherited, so every ring
+   on the neck turns in step, and a ring added on a chord change joins the
+   same rotation instead of starting its own. */
+@property --asf-orbit {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes asf-orbit-spin {
+  to { --asf-orbit: 360deg; }
+}
+
+@keyframes asf-orbit-in {
+  from { opacity: 0; transform: scale(1.35); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.asf-container.asf-orbiting {
+  animation: asf-orbit-spin 2.4s linear infinite;
+}
+
+.asf-note.chord-orbit::before,
+.asf-note.chord-orbit::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: asf-orbit-in 0.22s ease-out;
+}
+
+/* The ring: a dimmer full circle, a tail brightening clockwise, a near-white head. */
+.asf-note.chord-orbit::before {
+  background: conic-gradient(
+    from var(--asf-orbit),
+    color-mix(in srgb, var(--orbit-color) 50%, transparent) 0deg 170deg,
+    var(--orbit-color) 290deg,
+    color-mix(in srgb, var(--orbit-color) 25%, #f2fff9) 352deg,
+    color-mix(in srgb, var(--orbit-color) 50%, transparent) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+}
+
+/* Soft halo outside the ring, so the chord reads from a distance. */
+.asf-note.chord-orbit::after {
+  z-index: -1;
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--orbit-color) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asf-container.asf-orbiting { animation: none; }
+  .asf-note.chord-orbit::before,
+  .asf-note.chord-orbit::after { animation: none; }
+  .asf-note.chord-orbit::before { background: var(--orbit-color); }
+}
+
 /* Marked cell — used by ear-training exercises (G1) */
 .asf-note.marked {
   background: radial-gradient(circle at 30% 25%, #6fcb91 0%, #2d8a4a 60%, #1a5530 100%);
