@@ -157,25 +157,32 @@ function addPulse(notes, length, ratio, feel, meter) {
   return result.sort(byTime)
 }
 
-// Fill gaps in the jazz waltz with the part's brush tap. Bring out beat 1
-// and play the long-short subdivision gently under the written accents.
+// The playback kit has left/right brush taps on 25/28. Give each quarter
+// and each late swung eighth a clear attack over the original brush sweeps.
 function waltzBrushes(notes, length, ratio) {
-  const tap = notes.find(n => n.pitch === 25)
+  const isBrushTap = n => n.pitch === 25 || n.pitch === 28
+  const tap = notes.find(isBrushTap)
   if (!tap) return addPulse(notes, length, ratio, 'swing', 3)
-  const brushes = new Set([25, 26, 27, 28])
-  const strength = clamp01((0.86 - ratio) / 0.28)
-  const result = notes.map(n => ({ ...n }))
+  const strength = clamp01((0.86 - ratio) / 0.24)
+  const taps = new Set(notes.filter(isBrushTap))
+  const result = notes.filter(n => !taps.has(n))
+  const onBeat = [86, 74, 72]
+  const upbeat = [65, 63, 67]
   for (let beat = 0; beat < length; beat++) {
-    for (const [offset, target] of [[0, beat % 3 === 0 ? 65 : 49], [2 / 3, 38]]) {
+    const inBar = beat % 3
+    for (const [offset, pitch, target] of [[0, 25, onBeat[inBar]], [2 / 3, 28, upbeat[inBar]]]) {
       const position = beat + offset
-      const stroke = result.find(n => brushes.has(n.pitch) && Math.abs(n.position - position) < 0.09)
-      if (stroke) {
-        if (stroke.velocity < target) stroke.velocity += Math.round((target - stroke.velocity) * strength)
-      } else {
-        result.push({ ...tap, position, velocity: Math.max(1, Math.round(target * strength)) })
+      let marked = 0
+      for (const stroke of taps) {
+        if (Math.abs(stroke.position - position) >= 0.085) continue
+        marked = Math.max(marked, stroke.velocity)
+        taps.delete(stroke)
       }
+      const velocity = marked + Math.round(Math.max(0, target - marked) * strength)
+      result.push({ ...tap, pitch, position, velocity: Math.max(1, velocity) })
     }
   }
+  result.push(...taps)
   return result.sort(byTime)
 }
 

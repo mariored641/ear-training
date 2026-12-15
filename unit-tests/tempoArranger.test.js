@@ -66,18 +66,19 @@ test('Jazz Swing voices its pad on the Strings patch', () => {
   assert.equal(programsFor(load('jazz_swing'), 'jazz_swing')[3], 48)
 })
 
-test('slow Jazz Waltz marks all three beats and the late swung upbeats with brushes', () => {
+test('slow Jazz Waltz plays distinct brush taps on all three beats and the late swung upbeats', () => {
   const style = load('jazz_waltz')
   const mainParts = Object.keys(style.parts).filter(name => name.startsWith('Main_'))
   for (const tempo of [32, 47]) for (const part of mainParts) {
     const notes = phrases(style, tempo, part).RHYTHM
-    const brush = position => notes.find(n =>
-      [25, 26, 27, 28].includes(n.pitch) && Math.abs(n.position - position) < 0.09)
+    const original = phrases(style, 86, part).RHYTHM
+    const brush = (position, pitch) => notes.find(n => n.pitch === pitch && n.position === position)
     for (let beat = 0; beat < style.parts[part].sizeInBeats; beat++) {
-      assert.ok(brush(beat)?.velocity >= 46, `${part} missing pulse at ${beat}`)
-      assert.ok(brush(beat + 2 / 3)?.velocity >= 35, `${part} missing swung upbeat at ${beat}`)
+      assert.ok(brush(beat, 25)?.velocity >= 72, `${part} missing pulse at ${beat}`)
+      assert.ok(brush(beat + 2 / 3, 28)?.velocity >= 63, `${part} missing swung upbeat at ${beat}`)
     }
-    assert.ok(brush(0).velocity > brush(1).velocity)
+    assert.ok(brush(0, 25).velocity > brush(1, 25).velocity)
+    assert.deepEqual(notes.filter(n => n.pitch === 26), original.filter(n => n.pitch === 26))
   }
   assert.equal(arrangeForTempo(style, 'Main_A', 86), style)
 })
