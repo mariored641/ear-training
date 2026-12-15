@@ -59,6 +59,8 @@ function wavBuffer(left, right) {
  * @param {object} perf      result of renderPerformance()
  * @param {object} o
  * @param {object} o.programs  { [channel]: GM program }  (drums always the bank-128 kit)
+ * @param {object} [o.presets]  { [channel]: { bank, program } } — wins over o.programs for that channel
+ *                              (e.g. the bank-1 MS Basic guitars of tpl_dreamy_d_mixo)
  * @param {object} [o.volumes] { [channel]: 0..1 }
  * @param {object} [o.controls] { [channel]: { [cc]: value } } extra controllers (pan 10, reverb 91, chorus 93)
  * @param {number} [o.tail=2.5] seconds of release after the last beat
@@ -89,8 +91,8 @@ export async function performanceToWav(perf, o = {}) {
   for (const ch of usedChannels) {
     if (ch === DRUM_CHANNEL) synth.midiProgramSelect(ch, await loadPreset(128, 0), 128, 0)
     else {
-      const program = o.programs?.[ch] ?? 0
-      synth.midiProgramSelect(ch, await loadPreset(0, program), 0, program)
+      const { bank = 0, program } = o.presets?.[ch] ?? { program: o.programs?.[ch] ?? 0 }
+      synth.midiProgramSelect(ch, await loadPreset(bank, program), bank, program)
     }
     synth.midiControl(ch, 7, Math.round((o.volumes?.[ch] ?? 0.85) * 127))
     for (const [cc, v] of Object.entries(o.controls?.[ch] ?? {})) synth.midiControl(ch, Number(cc), v)

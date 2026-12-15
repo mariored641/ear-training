@@ -22,6 +22,7 @@
  *
  * Requirements: ffmpeg with libvorbis on PATH.
  *
+ * Extra packs (not from the SF2): scripts/soundfont-packs-extra.json is merged into the manifest.
  * To add an instrument: add its [bank, program] to PRESETS, re-run, commit the
  * new .sf3 + manifest.json. If you change the encoding of existing packs, bump
  * PACKS_VERSION (new folder name → no stale HTTP/IndexedDB caches).
@@ -416,6 +417,16 @@ function main() {
       `${(pack.pcmBytes / 1e6).toFixed(2)} MB → ${(pack.file.length / 1e6).toFixed(2)} MB (q${quality})`,
       `(${Date.now() - t0} ms)`,
     )
+  }
+  // Hand-added packs that don't come from the JJazzLab SF2 (e.g. the MS Basic guitars of
+  // tpl_dreamy_d_mixo, bank 1). Their .sf3 files already sit in outDir — keep their manifest entries.
+  const extraPath = path.join(__dirname, 'soundfont-packs-extra.json')
+  if (fs.existsSync(extraPath)) {
+    const extra = JSON.parse(fs.readFileSync(extraPath, 'utf8'))
+    for (const [key, entry] of Object.entries(extra.packs ?? {})) {
+      if (manifest.packs[key]) throw new Error(`soundfont-packs-extra.json: ${key} collides with a built pack`)
+      manifest.packs[key] = entry
+    }
   }
   fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
   console.log(`\nTotal: ${(totalPcm / 1e6).toFixed(1)} MB PCM → ${(totalOut / 1e6).toFixed(2)} MB SF3 in ${outDir}`)

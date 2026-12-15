@@ -1,0 +1,10 @@
+{
+  "_comment": "Hand-added packs that are not built from the JJazzLab SF2. build-soundfont-packs.mjs merges these into manifest.json so a rebuild keeps them. Files live in public/soundfonts/packs-v1/ (MS Basic, see MS Basic_License.md).",
+  "packs": {
+    "1:26": { "file": "msb-v1-001-026.sf3", "name": "MS Basic - Jazz Guitar", "bytes": 107674 },
+    "1:27": { "file": "msb-v1-001-027.sf3", "name": "MS Basic - Clean Guitar", "bytes": 92464 },
+    "1:28": { "file": "msb-v1-001-028.sf3", "name": "MS Basic - Palm Muted Guitar", "bytes": 81854 },
+    "1:29": { "file": "msb-v1-001-029.sf3", "name": "MS Basic - Overdrive Guitar", "bytes": 309058 },
+    "1:30": { "file": "msb-v1-001-030.sf3", "name": "MS Basic - Distortion Guitar", "bytes": 277492 }
+  }
+}

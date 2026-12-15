@@ -17,6 +17,7 @@ import { Timeline, chartSpans, chordSlots, encodePitch, decodePitch, transposeSy
 import { barsToMidi } from '../src/lib/template-engine/midiWrite.js'
 import { parseChord, mod12 } from '../src/lib/gen-engine/theory.js'
 import { renderPerformance } from '../scripts/lib/offline-engine.mjs'
+import { templatePresetsByChannel, usesMsBasicGuitars } from '../src/lib/template-engine/templatePresets.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = path.join(ROOT, 'templates', 'dreamy_d_mixo')
@@ -190,4 +191,57 @@ test('MIDI writer output reads back', () => {
   assert.equal(back.tracks.reduce((n, t) => n + t.notes.length, 0), count)
   assert.equal(playableProgram(30), 29)
   assert.equal(playableProgram(49), 48)
+})
+
+// ── MS Basic guitars of tpl_dreamy_d_mixo (bank 1) ────────────────────────────────
+
+test('dreamy guitars map to the MS Basic bank 1 by sourceProgram (Overdrive ≠ Distortion)', () => {
+  assert.equal(style.id, 'tpl_dreamy_d_mixo')
+  assert.ok(usesMsBasicGuitars(style))
+  const m = templatePresetsByChannel(style)
+  // channel → [bank, program]: left rhythm / right chords / arpeggios / muted / fills
+  assert.deepEqual([0, 2, 3, 4, 7].map(c => [m[c].bank, m[c].program]),
+    [[1, 29], [1, 30], [1, 27], [1, 28], [1, 26]])
+  // the other parts keep the JJazzLab library, strings stay on 48 (49 is a separate decision)
+  assert.deepEqual([1, 5, 6].map(c => [m[c].bank, m[c].program]), [[0, 33], [0, 48], [0, 89]])
+  assert.equal(m[9], undefined)              // drums are not in the map (bank-128 kit)
+  // the app-wide fallback is untouched
+  assert.equal(playableProgram(30), 29)
+  assert.equal(style.tracks.find(t => t.channel === 2).program, 29)
+})
+
+test('fallback map is plain bank 0 (old manifest, full SF2, load failure)', () => {
+  const m = templatePresetsByChannel(style, false)
+  for (const t of style.tracks) if (t.channel !== 9) assert.deepEqual(m[t.channel], { bank: 0, program: t.program })
+})
+
+test('only tpl_dreamy_d_mixo is remapped', () => {
+  const other = { ...style, id: 'tpl_other', tracks: style.tracks.map(t => ({ ...t })) }
+  assert.ok(!usesMsBasicGuitars(other))
+  for (const p of Object.values(templatePresetsByChannel(other))) assert.equal(p.bank, 0)
+  assert.ok(!usesMsBasicGuitars({ ...style, kind: 'generative' }))
+})
+
+test('every preset the dreamy map needs exists in the packs manifest and on disk', () => {
+  const dir = path.join(ROOT, 'public', 'soundfonts', 'packs-v1')
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
+  const need = [{ bank: 128, program: 0 }, ...Object.values(templatePresetsByChannel(style))]
+  for (const { bank, program } of need) {
+    const pack = manifest.packs[`${bank}:${program}`]
+    assert.ok(pack, `${bank}:${program} missing from manifest`)
+    assert.equal(fs.statSync(path.join(dir, pack.file)).size, pack.bytes, pack.file)
+  }
+  // all 19 JJazzLab packs are still there, and a rebuild keeps the extras
+  assert.equal(Object.keys(manifest.packs).filter(k => !k.startsWith('1:')).length, 19)
+  const extra = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'soundfont-packs-extra.json'), 'utf8'))
+  assert.deepEqual(Object.keys(extra.packs).sort(), ['1:26', '1:27', '1:28', '1:29', '1:30'])
+  for (const [k, v] of Object.entries(extra.packs)) assert.deepEqual(manifest.packs[k], v)
+})
+
+test('Original chords at 89 BPM still replays all 2,100 notes (922 of them guitar)', () => {
+  const bars = play(style.chart)
+  const count = bars.reduce((n, b) => n + Object.values(b.notes).reduce((m, x) => m + x.length, 0), 0)
+  assert.equal(count, 2100)
+  const guitar = style.tracks.filter(t => [0, 2, 3, 4, 7].includes(t.channel)).reduce((n, t) => n + t.notes.length, 0)
+  assert.equal(guitar, 922)
 })

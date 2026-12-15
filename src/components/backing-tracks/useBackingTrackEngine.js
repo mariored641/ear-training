@@ -13,11 +13,13 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
 import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
-import { templateChannels, templatePrograms } from '../../lib/template-engine/schema.js'
+import { templateChannels } from '../../lib/template-engine/schema.js'
 import { PRESETS as HUMAN_PRESETS } from '../../lib/style-engine/Humanizer'
 import { parseChordSymbol, PITCH_NAMES, NOTE_PITCHES } from '../../lib/style-engine/YamChordMap'
 import { getChordData }        from '../../lib/style-engine/YamChordMap'
+import { templatePresetsByChannel, usesMsBasicGuitars } from '../../lib/template-engine/templatePresets.js'
 import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
+import { getDefaultLibrary, isPackLibrary } from '../../lib/soundfont/SoundFontRegistry'
 import { getInstrumentMap, registerGenreInstruments } from '../../constants/genreInstrumentMap'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
@@ -231,6 +233,18 @@ export function usedChannelsOfStyle(style) {
   return used
 }
 
+// ─── MS Basic guitars (tpl_dreamy_d_mixo) ───────────────────────────────────────
+// That template plays its guitars from the MS Basic packs in bank 1 (see
+// lib/template-engine/templatePresets.js). They need the SF3 pack library; if they cannot be
+// loaded (old manifest, download failure) the style falls back to the bank-0 JJazzLab map.
+const msBasicFailed = new Set()   // style ids that fell back to bank 0 this session
+
+/** Should this template style use its MS Basic packs right now? */
+function msBasicActive(style) {
+  if (!usesMsBasicGuitars(style) || msBasicFailed.has(style.id)) return false
+  return isPackLibrary(SFP.getCurrentLibrary() ?? getDefaultLibrary())
+}
+
 /**
  * Presets ({ bank, program }) to load before playing `genreId`.
  * @param {string} genreId
@@ -239,8 +253,9 @@ export function usedChannelsOfStyle(style) {
 export function presetsForGenre(genreId, style) {
   if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRE_MAP[genreId].gm }]
   if (style?.kind === 'template') {
-    const programs = [...new Set(Object.values(templatePrograms(style)))]
-    return [SFP.DRUM_KIT, ...programs.map(program => ({ bank: 0, program }))]
+    const byChannel = templatePresetsByChannel(style, msBasicActive(style))
+    const unique = new Map(Object.values(byChannel).map(p => [`${p.bank}:${p.program}`, p]))
+    return [SFP.DRUM_KIT, ...unique.values()]
   }
   const used = usedChannelsOfStyle(style)
   const presets = []
@@ -1226,8 +1241,12 @@ export function useBackingTrackEngine() {
     // flagged as percussion and plays the GM bank-128 kit.
     const cached = styleCache.current[genreId]
     if (cached?.kind === 'template') {
-      // every track of a template has its own channel and program
-      for (const [channel, program] of Object.entries(templatePrograms(cached))) SFP.programChange(Number(channel), program)
+      // every track of a template has its own channel and preset
+      for (const [channel, { bank, program }] of Object.entries(templatePresetsByChannel(cached, msBasicActive(cached)))) {
+        // MS Basic packs still downloading: leave the channel alone — play() re-applies once they are loaded
+        if (bank !== 0 && !SFP.arePresetsLoaded([{ bank, program }])) continue
+        SFP.programChange(Number(channel), program, bank)
+      }
       return
     }
     const used = usedChannelsOfStyle(cached)
@@ -1238,6 +1257,21 @@ export function useBackingTrackEngine() {
     // eslint-disable-next-line no-console
     console.info('[engine] applied genre instrument overrides for', genreId)
   }, [])
+
+  // Loads the instrument packs of a style. For a template with MS Basic guitars: if those packs
+  // cannot be loaded (old manifest → skipped, download/decoder failure), mark the style as
+  // failed and load the plain bank-0 map instead, so it always plays.
+  const ensureStyleSounds = useCallback(async (genreName) => {
+    const style = styleCache.current[genreName]
+    if (style?.kind === 'template' && msBasicActive(style)) {
+      const wanted = presetsForGenre(genreName, style)
+      try { await ensureSF2(wanted) } catch (err) { console.warn('[engine] MS Basic guitars failed to load:', err?.message) }
+      if (SFP.arePresetsLoaded(wanted)) return
+      console.warn(`[engine] ${style.id}: MS Basic guitars unavailable — using the JJazzLab guitars`)
+      msBasicFailed.add(style.id)
+    }
+    await ensureSF2(presetsForGenre(genreName, style))
+  }, [ensureSF2])
 
   // ── Style loading ────────────────────────────────────────────────────────────
   const ensureStyle = useCallback(async (genreName, { keepTempo = false } = {}) => {
@@ -1400,7 +1434,7 @@ export function useBackingTrackEngine() {
 
       await ensureStyle(genreRef.current, { keepTempo: true })
       // Load exactly the instrument packs this style uses (cached after first time)
-      await ensureSF2(presetsForGenre(genreRef.current, styleCache.current[genreRef.current]))
+      await ensureStyleSounds(genreRef.current)
       // SF2 might have just finished loading — re-apply program overrides now
       // that programChange() will actually take effect.
       applyInstrumentOverrides(genreRef.current)
@@ -1541,7 +1575,7 @@ export function useBackingTrackEngine() {
       setIsLoading(false)
     }
     return started
-  }, [stop, ensureSF2, ensureStyle])
+  }, [stop, ensureSF2, ensureStyle, ensureStyleSounds])
 
   // Video export: load style + instrument packs up front so recording can start with playback.
   // Does not start any sound.
@@ -1552,8 +1586,8 @@ export function useBackingTrackEngine() {
       return
     }
     await ensureStyle(genreRef.current, { keepTempo: true })
-    await ensureSF2(presetsForGenre(genreRef.current, styleCache.current[genreRef.current]))
-  }, [stop, ensureSF2, ensureStyle])
+    await ensureStyleSounds(genreRef.current)
+  }, [stop, ensureStyleSounds, ensureStyle])
 
   // ── Tempo ────────────────────────────────────────────────────────────────────
   // Keep the ambient chord's audio-clock anchor and its change-timer on the new
@@ -1806,12 +1840,16 @@ export function useBackingTrackEngine() {
     try {
       const pianoPreset = { bank: 0, program: channelProgramsForGenre(genreRef.current)[0] }
       await ensureSF2([pianoPreset])
-      await SFP.programChange(0, pianoPreset.program)
+      // A template style plays its own parts on channel 0 (a guitar in tpl_dreamy_d_mixo): preview
+      // on a channel the style does not use, so a click never swaps the guitar for a piano.
+      const style = styleCache.current[genreRef.current]
+      const taken = style?.kind === 'template' ? new Set(templateChannels(style)) : new Set()
+      const ch = [0, 8, 10, 11, 12].find(c => !taken.has(c)) ?? 8
+      await SFP.programChange(ch, pianoPreset.program)
       const symbol           = oldChordToSymbol(chord)
       const { rootPitch, typeName } = parseChordSymbol(symbol)
       const { intervals }    = getChordData(typeName)
       const baseNote         = 48 + rootPitch  // C3 = MIDI 48
-      const ch               = 0               // piano channel
       intervals.forEach(semi => {
         const pitch = baseNote + semi
         SFP.noteOn(ch, pitch, 80)

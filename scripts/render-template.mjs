@@ -64,6 +64,7 @@ if (args.includes('--mp3')) {
   const { renderPerformance } = await import('./lib/offline-engine.mjs')
   const { performanceToWav, wavToMp3 } = await import('./lib/wav-render.mjs')
   const { templatePrograms } = await import('../src/lib/template-engine/schema.js')
+  const { templatePresetsByChannel } = await import('../src/lib/template-engine/templatePresets.js')
   const perf = await renderPerformance({ style, progression, tempo: Number(opt('--tempo') ?? style.tempo), passes })
   const volumes = {}, controls = {}
   for (const t of style.tracks) {
@@ -71,7 +72,7 @@ if (args.includes('--mp3')) {
     controls[t.channel] = { 10: t.pan ?? 64, 91: t.reverb ?? 40, 93: t.chorus ?? 0 }
   }
   const base = (out ?? `${style.id}.mid`).replace(/\.mid$/i, '')
-  fs.writeFileSync(`${base}.wav`, await performanceToWav(perf, { programs: templatePrograms(style), volumes, controls }))
+  fs.writeFileSync(`${base}.wav`, await performanceToWav(perf, { programs: templatePrograms(style), presets: templatePresetsByChannel(style), volumes, controls }))
   const mp3 = wavToMp3(`${base}.wav`)
   console.log(`wrote ${mp3 ?? base + '.wav'} (${perf.duration.toFixed(1)} s, ${perf.events.length} notes)`)
 }

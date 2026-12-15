@@ -115,6 +115,31 @@
       "name": "Std Kit 1",
       "bytes": 3897728,
       "quality": 7
+    },
+    "1:26": {
+      "file": "msb-v1-001-026.sf3",
+      "name": "MS Basic - Jazz Guitar",
+      "bytes": 107674
+    },
+    "1:27": {
+      "file": "msb-v1-001-027.sf3",
+      "name": "MS Basic - Clean Guitar",
+      "bytes": 92464
+    },
+    "1:28": {
+      "file": "msb-v1-001-028.sf3",
+      "name": "MS Basic - Palm Muted Guitar",
+      "bytes": 81854
+    },
+    "1:29": {
+      "file": "msb-v1-001-029.sf3",
+      "name": "MS Basic - Overdrive Guitar",
+      "bytes": 309058
+    },
+    "1:30": {
+      "file": "msb-v1-001-030.sf3",
+      "name": "MS Basic - Distortion Guitar",
+      "bytes": 277492
     }
   }
 }

@@ -87,6 +87,23 @@ picker automatically (from `tpl/index.json`); add a Hebrew label in `backing.sty
 Track roles are guessed (bass by program/name, "fill/lead/solo" → lead); override with
 `"roles": { "<track name>": "bass|harmony|lead|drums" }` in the spec.
 
+## MS Basic guitars (tpl_dreamy_d_mixo only)
+
+The reference MP3 was rendered with MuseScore's *MS Basic* SoundFont. Its five guitars are shipped as
+SF3 packs in **bank 1** (`public/soundfonts/packs-v1/msb-v1-001-026…030.sf3`, credits in
+`MS Basic_License.md`): 26 Jazz, 27 Clean, 28 Palm Muted, 29 Overdrive, 30 Distortion.
+
+- `src/lib/template-engine/templatePresets.js` → `templatePresetsByChannel(style, useMsBasic)` maps each
+  channel to `{ bank, program }`. Guitars use `track.sourceProgram` (so 29 Overdrive ≠ 30 Distortion);
+  everything else, and every other style, keeps `track.program` from bank 0. `track.program` and
+  `playableProgram(30) === 29` are unchanged (that is the fallback).
+- Hook: `presetsForGenre` / `applyInstrumentOverrides` use that map; `ensureStyleSounds` falls back to the
+  bank-0 map for the session if the packs are missing from the manifest or fail to load.
+- The manifest entries live in `scripts/soundfont-packs-extra.json`; `build-soundfont-packs.mjs` merges
+  them, so rebuilding the JJazzLab packs keeps them. Never run the SF2→SF3 converter on these files.
+- Node: `render-template.mjs` passes the same map to `performanceToWav({ presets })`.
+- `previewChord` on a template style no longer overwrites channel 0 (a guitar here) with a piano.
+
 ## Limits / next steps
 
 - Chart grid is half bars. A riff with chords on every eighth (bars 37–43 of Dreamy) is stored relative to
