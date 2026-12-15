@@ -44,8 +44,8 @@ export function driveOffline(engine, { tempo, beatsPerBar = 4, repetitions, maxS
 
   engine.onPhaseChange = ({ phase: p }) => { phase = p }
   engine.onChordChange = null
-  engine._scheduleBeatNotes = function collect(partBeat) {
-    for (const n of this._notesForBeat(partBeat)) {
+  engine._scheduleBeatNotes = function collect(partBeat, audioTime, beatDuration) {
+    for (const n of this._notesForBeat(partBeat, audioTime, beatDuration)) {
       events.push({ t: n.onAt, type: 'on', channel: n.channel, pitch: n.pitch, velocity: n.velocity })
       if (n.offAt !== null) events.push({ t: n.offAt, type: 'off', channel: n.channel, pitch: n.pitch })
     }

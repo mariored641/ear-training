@@ -212,7 +212,7 @@ export const STYLE_DEFAULT_BPM = {
   country_ballad: 77,
   country_brothers: 92,
   country_finger: 68,
-  country_folkball: 72,
+  country_folkball: 71,
   country_modern: 96,
   country_train: 80,
   jazz_cool: 126,

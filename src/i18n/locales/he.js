@@ -1134,6 +1134,7 @@ const he = {
     },
     title: 'באקינג טראקס',
     tempo: 'טמפו',
+    baseTempo: 'טמפו מקורי',
     repeats: 'חזרות',
     transposition: 'טרנספוזיציה',
     style: 'סגנון',

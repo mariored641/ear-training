@@ -198,14 +198,14 @@ export const RECIPES = [
     note: 'Jazz Vocal + Big Band Fast merged: vocal-group mains A/C, big-band mains B/D.',
     build() {
       const V = loadSrc('jazz_swing'), B = loadSrc('jazz_bigband')
-      route(V, [[/./, 'CHORD2', 'PAD'], [/./, 'PHRASE1', 'PAD'], [/./, 'PHRASE2', 'CHORD2']])   // vocals → choir pad, piano → piano
+        route(V, [[/./, 'CHORD2', 'PAD'], [/./, 'PHRASE1', 'PAD'], [/./, 'PHRASE2', 'CHORD2']])   // vocal voicings → strings, piano → piano
       route(B, [[/./, 'PAD', 'PHRASE1']])                                                     // sax pads → horns
       // CHORD1 is the comping guitar in both, CHORD2 the piano → swap so they land on their own instruments
       for (const s of [V, B]) route(s, [[/./, 'CHORD1', 'TMP'], [/./, 'CHORD2', 'CHORD1']]), route(s, [[/./, 'TMP', 'CHORD2']])
       evenSources({ V, B })
       const st = assemble({ name: 'Jazz Swing (curated)', tempo: 184, sources: { V, B },
         mains: { A: 'V:Main_A', B: 'B:Main_A', C: 'V:Main_D', D: 'B:Main_C' }, intro: 'V:Intro_A', extraIntros: ['B:Intro_B', 'V:Intro_C'] })
-      st.instruments = { piano: GM.GRAND, guitar: GM.JAZZGTR, pad: GM.CHOIR, melody: GM.SYNTHSTR }
+        st.instruments = { piano: GM.GRAND, guitar: GM.JAZZGTR, pad: GM.STRINGS, melody: GM.SYNTHSTR }
       return st
     },
   },

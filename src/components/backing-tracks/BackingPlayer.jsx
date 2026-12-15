@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { readLastState, writeLastState, useRemember, usePersistentState } from '../../utils/lastState'
 import { sanitizeSettings, DEFAULT_SETTINGS } from '../../lib/video-export/exportPlan.js'
 import { useTranslation } from 'react-i18next'
-import { useBackingTrackEngine, GENRE_CATALOG } from './useBackingTrackEngine.js'
+import { useBackingTrackEngine, GENRE_CATALOG, GENRE_BPM } from './useBackingTrackEngine.js'
 import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { ChordPickerModal }       from './ChordPickerModal.jsx'
 import { Mixer }                  from './Mixer.jsx'
@@ -26,7 +26,7 @@ const TRANSPOSE_GRID = ['D','Db','C','F','E','Eb','Ab','G','Gb','B','Bb','A']
 /* ═══════════════════════════════════════════════════════
    Popup: Tempo
    ═══════════════════════════════════════════════════════ */
-function TempoPopup({ tempo, onTempoChange }) {
+function TempoPopup({ tempo, baseTempo, onTempoChange }) {
   const { t } = useTranslation()
   return (
     <div className="bp-popup">
@@ -39,9 +39,16 @@ function TempoPopup({ tempo, onTempoChange }) {
       </div>
       <input
         type="range" min="20" max="300" value={tempo}
+        aria-label={t('backing.tempo')}
         onChange={e => onTempoChange(Number(e.target.value))}
         className="bp-popup-slider"
       />
+      {baseTempo > 0 && (
+        <button type="button" className="bp-base-tempo" disabled={tempo === baseTempo}
+          onClick={() => onTempoChange(baseTempo)}>
+          {t('backing.baseTempo')} · <bdi dir="ltr">{baseTempo} bpm</bdi>
+        </button>
+      )}
     </div>
   )
 }
@@ -572,7 +579,8 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           onClick={e => e.stopPropagation()}
         >
           {activePopup === 'tempo' && (
-            <TempoPopup tempo={tempo} onTempoChange={setTempo} />
+            <TempoPopup tempo={tempo} onTempoChange={setTempo}
+              baseTempo={activeStyle?.parts && activeStyle.id === genre ? activeStyle.tempo : GENRE_BPM[genre]} />
           )}
           {activePopup === 'repeats' && (
             <RepeatsPopup maxLoops={maxLoops} onMaxLoopsChange={setMaxLoops} />

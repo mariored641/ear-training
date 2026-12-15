@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>בדיקת הטמפו | באקינג טראקס</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">באקינג טראקס</p>
+      <h1>בדיקת הטמפו</h1>
+    </div>
+    <div class="progress">
+      <span id="progress-label">טוען סגנונות…</span>
+      <progress id="progress" aria-labelledby="progress-label"></progress>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="library" aria-label="סגנונות">
+      <div class="filters">
+        <input id="search" type="search" aria-label="חיפוש סגנון" placeholder="חיפוש סגנון…">
+        <div class="selects">
+          <select id="category" aria-label="ז׳אנר"><option value="">כל הז׳אנרים</option></select>
+          <select id="filter" aria-label="מצב הבדיקה">
+            <option value="">כל המצבים</option>
+            <option value="pending">טרם נבדקו</option>
+            <option value="done">נבדקו</option>
+            <option value="notes">עם הערות</option>
+          </select>
+        </div>
+      </div>
+      <nav id="styles" class="styles" aria-label="בחירת סגנון"></nav>
+    </aside>
+    <section class="workspace" aria-labelledby="style-name" hidden>
+      <header class="style-head">
+        <div>
+          <p id="style-category" class="eyebrow"></p>
+          <h2 id="style-name"></h2>
+          <p id="style-english" class="muted"></p>
+        </div>
+        <label class="check"><input id="done" type="checkbox"> סיימתי לבדוק</label>
+      </header>
+      <div class="chart">
+        <span id="meter" title="משקל"></span>
+        <div id="chords" dir="ltr" aria-label="מהלך האקורדים"></div>
+      </div>
+      <section aria-label="גרסאות להאזנה">
+        <div class="mixes" id="mixes"></div>
+        <div class="transport">
+          <span id="now-playing" aria-live="polite"></span>
+          <audio id="player" controls preload="none" aria-label="נגן ההשוואה"></audio>
+          <label class="check"><input id="loop" type="checkbox"> לופ</label>
+        </div>
+        <p class="muted tip">כל הקלטה כוללת ארבע תיבות מהווריאציה הראשית. במעבר בין גרסאות באותו BPM הנגן שומר על המיקום בקטע.</p>
+        <p class="error" id="audio-error" role="alert"></p>
+      </section>
+      <section class="notes">
+        <div class="notes-head">
+          <label for="note">הערות לסגנון</label>
+          <span id="save-state" class="muted" role="status"></span>
+        </div>
+        <textarea id="note" dir="auto" maxlength="8000" placeholder="למשל: ב־90 BPM הפריטה טובה, אבל כדאי לפשט את הבס…"></textarea>
+        <button id="retry" type="button" hidden>נסה לשמור שוב</button>
+      </section>
+      <footer class="actions">
+        <button id="prev" type="button">הקודם →</button>
+        <button id="next" type="button">← הבא</button>
+      </footer>
+    </section>
+    <p id="load-error" class="error" role="alert"></p>
+  </main>
+</body>
+</html>

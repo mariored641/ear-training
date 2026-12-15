@@ -72,5 +72,6 @@ export async function loadStyleById(id) {
   const idx = await loadIndex()
   const entry = idx.styles.find(s => s.id === id)
   if (!entry) throw new Error(`Unknown style id: ${id}`)
-  return loadStyleByPath(entry.path)
+  const style = await loadStyleByPath(entry.path)
+  return { ...style, id }
 }

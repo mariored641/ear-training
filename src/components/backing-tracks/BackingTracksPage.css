@@ -542,6 +542,24 @@ body.backing-page-active #root {
   cursor: pointer;
   margin-top: 4px;
 }
+.bp-base-tempo {
+  display: block;
+  margin: 14px auto 0;
+  padding: 7px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: transparent;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+.bp-base-tempo:disabled {
+  color: var(--text);
+  cursor: default;
+}
+.bp-base-tempo:enabled:hover {
+  border-color: currentColor;
+}
 .bp-popup-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;

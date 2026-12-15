@@ -1123,6 +1123,7 @@ const en = {
     },
     title: 'Backing Tracks',
     tempo: 'Tempo',
+    baseTempo: 'Original tempo',
     repeats: 'Repeats',
     transposition: 'Transposition',
     style: 'Style',

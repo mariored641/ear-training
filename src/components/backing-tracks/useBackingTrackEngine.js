@@ -113,8 +113,8 @@ export const GENRE_CATALOG = [
       { id: 'country_modpop',   label: 'Mod Cntry Pop',   bpm: 68,  sty: '/styles/Country/ModCntryPop.S096.prs',        human: 'rock' },
       { id: 'country_waltz',    label: 'Swing Waltz',     bpm: 74,  sty: '/styles/Country/SwingWaltz.S714.prs',           human: 'rock' },
       { id: 'country_ballad',   label: 'Pop Ballad',      bpm: 77,  sty: '/styles/Country/PopBallad.S540.prs',            human: 'rock' },
-      { id: 'country_90sgpop',  label: "90's Guitar Pop", bpm: 96,  sty: "/styles/Country/90'sGuitarPop.S080.prs",        human: 'rock' },
-      { id: 'country_folkball', label: 'Folk Ballad',     bpm: 72,  sty: '/styles/Country/Folkball.S702.sty',             human: 'rock' },
+      { id: 'country_90sgpop',  label: "90's Guitar Pop", bpm: 100, sty: "/styles/Country/90'sGuitarPop.S080.prs",        human: 'rock' },
+      { id: 'country_folkball', label: 'Folk Ballad',     bpm: 71,  sty: '/styles/Country/Folkball.S702.sty',             human: 'rock' },
     ],
   },
   {
@@ -347,7 +347,7 @@ export const GENRE_DEFAULTS = {
 
   // ── Latin ──
   latin_bossa: {
-    tempo: 130,
+    tempo: 168,
     defaultChord: { root: 'C', quality: 'major', extensions: ['maj7'] },
     presetBarCount: 8,
     preset: [
@@ -362,7 +362,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   latin_samba: {
-    tempo: 160,
+    tempo: 96,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -586,7 +586,7 @@ export const GENRE_DEFAULTS = {
 
   // ── Country ── (presets in C Major)
   country_train: {
-    tempo: 120,
+    tempo: 80,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -601,7 +601,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   country_finger: {
-    tempo: 100,
+    tempo: 68,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -696,7 +696,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   country_90sgpop: {
-    tempo: 96,
+    tempo: 100,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -711,7 +711,7 @@ export const GENRE_DEFAULTS = {
     ],
   },
   country_folkball: {
-    tempo: 72,
+    tempo: 71,
     defaultChord: { root: 'C', quality: 'major', extensions: [] },
     presetBarCount: 8,
     preset: [
@@ -973,7 +973,7 @@ function initialBackingState() {
   return {
     genre,
     barCount: Math.max(1, Number(saved.barCount) || DEFAULT_BAR_COUNT),
-    tempo: Number(saved.tempo) || GENRE_DEFAULTS[genre]?.tempo || 120,
+    tempo: Number(saved.tempo) || GENRE_BPM[genre] || GENRE_DEFAULTS[genre]?.tempo || 120,
     maxLoops: Number.isFinite(Number(saved.maxLoops)) ? Number(saved.maxLoops) : 0,
     volumes: { ...DEFAULT_VOLUMES, ...(saved.volumes && typeof saved.volumes === 'object' ? saved.volumes : {}) },
     selectedKey,
@@ -1143,22 +1143,16 @@ export function useBackingTrackEngine() {
   // ── Style loading ────────────────────────────────────────────────────────────
   const ensureStyle = useCallback(async (genreName, { keepTempo = false } = {}) => {
     const engine = engineRef.current
-    if (styleCache.current[genreName]) {
-      engine.setStyle(styleCache.current[genreName])
-      engine.setHumanizerConfig(HUMAN_PRESETS[GENRE_HUMAN[genreName]] ?? HUMAN_PRESETS.jazz)
-      const bpb = parseInt(styleCache.current[genreName].timeSignature) || 4
-      beatsPerBarRef.current = bpb
-      setBeatsPerBar(bpb)
-      setActiveStyle(styleCache.current[genreName])
-      if (keepTempo) engine.setTempo(tempoRef.current)
-      applyInstrumentOverrides(genreName)
-      return
-    }
     if (!(genreName in GENRE_STYLES) && !isGenerativeId(genreName)) throw new Error(`Unknown genre: ${genreName}`)
-    const style = await loadStyleById(genreName)
-    if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
-    else if (style.instruments) registerGenreInstruments(genreName, style.instruments, { overDefaults: true })
-    styleCache.current[genreName] = style
+    const requestedTempo = tempoRef.current
+    let style = styleCache.current[genreName]
+    if (!style) {
+      style = await loadStyleById(genreName)
+      if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
+      else if (style.instruments) registerGenreInstruments(genreName, style.instruments, { overDefaults: true })
+      styleCache.current[genreName] = style
+    }
+    if (genreName !== genreRef.current) return
     engine.setStyle(style)
     engine.setHumanizerConfig(HUMAN_PRESETS[GENRE_HUMAN[genreName]] ?? HUMAN_PRESETS.jazz)
     const bpb = parseInt(style.timeSignature) || 4
@@ -1166,7 +1160,7 @@ export function useBackingTrackEngine() {
     setBeatsPerBar(bpb)
     setActiveStyle(style)
     // A fresh genre takes the style's tempo. Restoring a visit keeps the student's tempo.
-    if (!keepTempo && style.tempo > 0) {
+    if (!keepTempo && tempoRef.current === requestedTempo && style.tempo > 0) {
       setTempoState(style.tempo)
       tempoRef.current = style.tempo
       engine.setTempo(style.tempo)

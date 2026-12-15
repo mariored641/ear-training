@@ -87,8 +87,8 @@ export class OfflineEngine extends BackingTrackEngineCore {
  * @returns {{ events, beats, bars, sections, tempo, beatsPerBar, duration }}
  */
 export async function renderPerformance(o) {
-  const style = JSON.parse(JSON.stringify(o.style))   // the engine mutates style.tempo
-  if (o.tempo) style.tempo = o.tempo
+  const style = o.style
+  const tempo = o.tempo || style.tempo
   const seed = o.seed ?? 1
   const passes = o.passes ?? 1
   const engine = new OfflineEngine()
@@ -104,6 +104,7 @@ export async function renderPerformance(o) {
   let phase = 'stopped', partName = null
   try {
     engine.setStyle(style)
+    engine.setTempo(tempo)
     engine.setChordProgression(o.progression)
     engine.setSkipIntro(o.countIn === false)
     if (generative) {
@@ -151,6 +152,6 @@ export async function renderPerformance(o) {
 
   return {
     events, beats, bars, sections,
-    tempo: style.tempo, beatsPerBar: engine._beatsPerBar, duration: end, generative,
+    tempo, beatsPerBar: engine._beatsPerBar, duration: end, generative,
   }
 }

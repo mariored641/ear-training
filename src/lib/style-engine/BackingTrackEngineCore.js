@@ -47,6 +47,7 @@ import {
   parseChordSymbol,
 } from './ChordEngine.js'
 import { humanizeNotes, DEFAULT_CONFIG } from './Humanizer.js'
+import { arrangeForTempo } from './TempoArranger.js'
 import {
   pickVariation, isFillOrBreak, getFillName,
   getTransitionFillName, getIntroName, getEndingName,
@@ -89,6 +90,7 @@ export class BackingTrackEngineCore {
 
     // State
     this._style          = null
+    this._tempo          = 120  // performance BPM. The cached style keeps its native tempo.
     this._chordItems     = []    // [{ chord, startBeat, endBeat }, ...]
     this._totalProgBeats = 0
     this._partName       = 'Main_A'
@@ -168,6 +170,7 @@ export class BackingTrackEngineCore {
    * window boundaries from drifting mid-bar.
    */
   setStyle(style) {
+    this._tempo = style.tempo || 120
     if (style?.kind === 'generative') {
       this._style = style
       const [n] = (style.timeSignature || '4/4').split('/').map(Number)
@@ -247,15 +250,14 @@ export class BackingTrackEngineCore {
 
   /** Override tempo (updates live if playing). */
   setTempo(bpm) {
+    this._tempo = bpm
     if (this._gen) {
       this._gen.baseTempo = bpm
       this._gen.session.setTempo(bpm)
       if (this._clock) this._clock.setTempo(bpm * this._gen.scale)
-      if (this._style) this._style.tempo = bpm
       return
     }
     if (this._clock) this._clock.setTempo(bpm)
-    if (this._style) this._style.tempo = bpm
   }
 
   /** Set master output gain (0.0 – 10.0). */
@@ -315,7 +317,7 @@ export class BackingTrackEngineCore {
 
     // Create clock
     this._clock = this._io.createClock()
-    this._clock.setTempo(this._style.tempo || 120)
+    this._clock.setTempo(this._tempo)
     this._clock.setTimeSignature(this._beatsPerBar)
 
     this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
@@ -337,6 +339,7 @@ export class BackingTrackEngineCore {
   _resetForPlay() {
     // Reset runtime state
     this._noteTimers              = []
+    this._noteTokens.clear()
     this._partLoopCount           = 0
     this._mainPartIdx             = 0
     this._pendingPartAdvance      = false
@@ -410,7 +413,7 @@ export class BackingTrackEngineCore {
    * is actually sounding when the scheduler has already published the next one.
    */
   getTransportPosition() {
-    const tempo = this._clock?.tempo ?? this._style?.tempo ?? 120
+    const tempo = this._clock?.tempo ?? this._tempo
     const secondsPerBeat = 60 / (tempo || 120)
     const playing = Boolean(this._clock?.isRunning)
     if (!playing || !this._beatAnchor) {
@@ -538,13 +541,18 @@ export class BackingTrackEngineCore {
       }
 
       this._windowStartProgBeat = progBeat
-      this._pendingNotes = this._generateWindow(loopBeat, audioTime, beatDuration)
+      this._pendingNotes = this._generateWindow(loopBeat, this._partLoopCount)
       this._partLoopCount++
+    } else if (this._pendingNotes.tempo !== this._tempo) {
+      // Revoice the same part from its original harmony, without restarting a
+      // variation, advancing a fill or replaying the already scheduled beats.
+      const { startBeat, loopIdx } = this._pendingNotes
+      this._pendingNotes = this._generateWindow(startBeat, loopIdx)
     }
 
     // Schedule only the notes whose onset falls within this beat.
     if (this._pendingNotes) {
-      this._scheduleBeatNotes(progBeat - this._windowStartProgBeat)
+      this._scheduleBeatNotes(progBeat - this._windowStartProgBeat, audioTime, beatDuration)
     }
 
     // Anchor after phase changes so the beat that leaves the count-in is already
@@ -737,32 +745,41 @@ export class BackingTrackEngineCore {
 
   /**
    * Generate and humanize all notes for one part-window.
-   * Returns { phrases, windowAudioTime, beatDuration } — notes are NOT scheduled yet.
+   * Positions stay in beats until each beat is dispatched by the clock.
    */
-  _generateWindow(loopBeat, audioTime, beatDuration) {
+  _generateWindow(loopBeat, loopIdx) {
     const part = this._style?.parts[this._partName]
     if (!part) return null
 
     const chordsInWindow = this._getChordsInWindow(loopBeat, this._partSize)
     if (chordsInWindow.length === 0) return null
 
-    const loopIdx = this._partLoopCount
+    const tempo = this._tempo
+    const style = arrangeForTempo(this._style, this._partName, tempo)
     let phrases
 
     if (chordsInWindow.length === 1) {
       phrases = generatePhrasesForChord(
-        this._style, this._partName, chordsInWindow[0], loopIdx
+        style, this._partName, chordsInWindow[0], loopIdx
       )
     } else {
       phrases = generatePhrasesForChordSequence(
-        this._style, this._partName, chordsInWindow, loopIdx
+        style, this._partName, chordsInWindow, loopIdx
       )
     }
 
     // Apply humanizer
-    const tempo     = this._style.tempo || 120
     const partSize  = this._partSize
-    const humanConf = this._humanConfig
+    // Limit the spread between individual strings at slow practice tempos.
+    // A fixed fraction of a 3-second beat would turn a chop into an arpeggio.
+    const timingScale = Math.min(1, tempo / this._style.tempo)
+    const humanConf = style !== this._style && timingScale < 1
+      ? {
+          ...this._humanConfig,
+          timingRandomness: this._humanConfig.timingRandomness * timingScale,
+          timingBias: this._humanConfig.timingBias * timingScale,
+        }
+      : this._humanConfig
     const drumsConf = { ...humanConf, timingRandomness: 0 }
 
     const humanized = {}
@@ -771,24 +788,25 @@ export class BackingTrackEngineCore {
         ? drumsConf
         : humanConf
       humanized[accType] = humanizeNotes(notes, conf, tempo, partSize)
+      // A slightly early strum still belongs to its written beat. Rebuilding
+      // on a tempo change must never dispatch it twice or skip its attack.
+      humanized[accType].forEach((note, i) => { note.beat = Math.floor(notes[i].position) })
     }
 
-    return { phrases: humanized, windowAudioTime: audioTime, beatDuration }
+    return { phrases: humanized, tempo, startBeat: loopBeat, loopIdx }
   }
 
   // ── Internal — per-beat note scheduling ───────────────────────────────────
 
   /**
    * Schedule noteOn/noteOff for notes whose onset is in [partBeat, partBeat+1).
-   * Uses the windowAudioTime captured when the window was generated,
-   * so timing is consistent regardless of when this callback fires.
+   * Anchor each beat to the clock so live tempo changes cannot accumulate drift.
    */
-  _scheduleBeatNotes(partBeat) {
+  _scheduleBeatNotes(partBeat, audioTime, beatDuration) {
     const now = this._io.now()
-    const { beatDuration } = this._pendingNotes
 
-    for (const n of this._notesForBeat(partBeat)) {
-      this._emitNote(n.channel, n.note, n.onAt, n.onAt + n.note.duration * beatDuration, now)
+    for (const n of this._notesForBeat(partBeat, audioTime, beatDuration)) {
+      this._emitNote(n.channel, n.note, n.onAt, n.onAt + n.note.duration * beatDuration, now, true)
     }
 
     // Prevent unbounded timer array growth
@@ -799,18 +817,18 @@ export class BackingTrackEngineCore {
 
   /**
    * Notes of the pending window whose onset falls in [partBeat, partBeat + 1), with absolute
-   * times on the window's clock (audio-context seconds live, timeline seconds offline).
+   * times on the current beat's clock (audio-context seconds live, timeline seconds offline).
    * offAt is null for drums (GM percussion is self-decaying). `note` is the source note.
    */
-  _notesForBeat(partBeat) {
-    const { phrases, windowAudioTime, beatDuration } = this._pendingNotes
+  _notesForBeat(partBeat, audioTime, beatDuration) {
+    const { phrases } = this._pendingNotes
     const out = []
     for (const [accType, notes] of Object.entries(phrases)) {
       const channel = ACCTYPE_TO_CHANNEL[accType]
       if (channel === undefined) continue
       for (const n of notes) {
-        if (n.position < partBeat || n.position >= partBeat + 1) continue
-        const onAt = windowAudioTime + n.position * beatDuration
+        if (n.beat !== partBeat) continue
+        const onAt = audioTime + (n.position - partBeat) * beatDuration
         out.push({
           channel, pitch: n.pitch, velocity: n.velocity, onAt,
           offAt: channel === DRUM_CHANNEL ? null : onAt + n.duration * beatDuration,
@@ -878,19 +896,23 @@ export class BackingTrackEngineCore {
   /**
    * Hand one note to the synth at its audio time. Offline renderers override
    * this to record the event instead of using timers.
-   * @param {boolean} [guard]  generative styles: a pending noteOff must not cut
+   * @param {boolean} [guard] A pending noteOff must not cut
    *   a newer attack of the same pitch (long ties, anticipations).
    */
   _emitNote(channel, note, noteOnAt, noteOffAt, now, guard = false) {
     const onDelay  = Math.max(0, (noteOnAt  - now) * 1000)
     const offDelay = Math.max(0, (noteOffAt - now) * 1000)
     const key   = channel * 128 + note.pitch
-    const token = guard ? (this._noteTokens.get(key) ?? 0) + 1 : 0
-    if (guard) this._noteTokens.set(key, token)
-
-    const onId = setTimeout(
-      () => this._io.noteOn(channel, note.pitch, note.velocity), onDelay
-    )
+    let token
+    const onId = setTimeout(() => {
+      // Claim the pitch on attack, not during lookahead (which would sustain
+      // a short chord through the rest before its next strum).
+      if (guard && channel !== DRUM_CHANNEL) {
+        token = (this._noteTokens.get(key) ?? 0) + 1
+        this._noteTokens.set(key, token)
+      }
+      this._io.noteOn(channel, note.pitch, note.velocity)
+    }, onDelay)
     this._noteTimers.push(onId)
 
     // Drums don't need noteOff (GM percussion is self-decaying)
@@ -906,7 +928,7 @@ export class BackingTrackEngineCore {
   // ── Generative styles — playback ───────────────────────────────────────────
 
   _playGenerative() {
-    const tempo = this._style.tempo || 120
+    const tempo = this._tempo
     const session = new GenSession({
       style:       this._style,
       progression: this._progression,
