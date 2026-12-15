@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { readLastState, writeLastState, useRemember, usePersistentState } from '../../utils/lastState'
 import { sanitizeSettings, DEFAULT_SETTINGS } from '../../lib/video-export/exportPlan.js'
 import { useTranslation } from 'react-i18next'
-import { useBackingTrackEngine, GENRE_CATALOG, GENRE_BPM } from './useBackingTrackEngine.js'
+import { useBackingTrackEngine, GENRE_CATALOG, GENRE_BPM, templateOriginalPreset } from './useBackingTrackEngine.js'
 import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { ChordPickerModal }       from './ChordPickerModal.jsx'
 import { Mixer }                  from './Mixer.jsx'
@@ -304,7 +304,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     setPracticeConfig,
     activeStyle, activePartName,
     playbackPhase, prepareForExport,
-    isGenerative, arrangement, setArrangement, currentSection,
+    isGenerative, isTemplate, arrangement, setArrangement, currentSection,
   } = useBackingTrackEngine()
 
   // ── Song structure (generative styles) ──
@@ -529,7 +529,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
               ))}
             </div>
             <div className="bp-current-chord">{currentChordSymbol ?? '…'}</div>
-            {isGenerative && currentSection && (
+            {(isGenerative || isTemplate) && currentSection && (
               <div className="bp-current-section" data-tone={currentSection.type}>
                 {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
                 {currentSection.transform && currentSection.transform !== 'none' && (
@@ -557,6 +557,22 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
             onChange={handlePlanChange}
             onReset={() => setArrangement(null)}
           />
+        )}
+
+        {isTemplate && activeStyle?.kind === 'template' && (
+          <div className="bp-template-strip">
+            <span className="bp-template-info">
+              {t('backing.template.info', { bars: activeStyle.bars, tracks: activeStyle.tracks.length })}
+            </span>
+            <button
+              type="button"
+              className="bp-template-original"
+              disabled={isPlaying}
+              onClick={() => { const p = templateOriginalPreset(genre, activeStyle); if (p) loadLessonPreset(p) }}
+            >
+              🎼 {t('backing.template.original')}
+            </button>
+          </div>
         )}
 
         <ChordProgressionEditor

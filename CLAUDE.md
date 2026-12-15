@@ -162,6 +162,7 @@ Production: https://ear-training-rose.vercel.app
   - BYPASS+ROOT_TRANSPOSITION על ערוצי CHORD1/CHORD2: מוריד את noteHighLimit ב-3st לפני clampAll
   - מבטיח שכל טונות האקורד (root/3rd/5th/7th, span ≤10st) מתקפלות לאותו octave register
   - ה-G chord שנשמע טוב נשמר בדיוק — C ו-F מתיישרים לאותו register
+- **Template styles (2026-12)** — `docs/template-styles.md`: שיר שלם (MIDI רב-ערוצי + צ'רט אקורדים) הופך לסגנון שמנגן כל אקורד. `kind:"template"`, קוד ב-`src/lib/template-engine/` (analyze / session / harmony), קבצים ב-`public/styles-native/tpl/` (id מתחיל ב-`tpl_`), מקורות ב-`templates/<name>/` (spec.json + MIDI). בנייה: `node scripts/midi-to-template.mjs templates/<name>/spec.json` (בודק round-trip מדויק לפני התקנה), רנדור: `node scripts/render-template.mjs <id> --chart "…" --mp3`. כפתור "🎼 האקורדים המקוריים" טוען את הצ'רט המקורי → ה-MIDI המקורי תו בתו. טסטים: `unit-tests/templateEngine.test.js`.
 - **Preset Library**: `backing-tracks/PresetLibrary.jsx` — פאנל נשלף עם 1460 Jazz Standards
   - נתונים: `public/data/jazz-standards.json` (נוצר מ-`scripts/parse-ireal.cjs`)
   - חיפוש לפי שם / מלחין, מועדפים ב-localStorage

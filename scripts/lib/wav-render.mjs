@@ -60,6 +60,7 @@ function wavBuffer(left, right) {
  * @param {object} o
  * @param {object} o.programs  { [channel]: GM program }  (drums always the bank-128 kit)
  * @param {object} [o.volumes] { [channel]: 0..1 }
+ * @param {object} [o.controls] { [channel]: { [cc]: value } } extra controllers (pan 10, reverb 91, chorus 93)
  * @param {number} [o.tail=2.5] seconds of release after the last beat
  * @returns {Promise<Buffer>} 16-bit stereo WAV
  */
@@ -92,6 +93,7 @@ export async function performanceToWav(perf, o = {}) {
       synth.midiProgramSelect(ch, await loadPreset(0, program), 0, program)
     }
     synth.midiControl(ch, 7, Math.round((o.volumes?.[ch] ?? 0.85) * 127))
+    for (const [cc, v] of Object.entries(o.controls?.[ch] ?? {})) synth.midiControl(ch, Number(cc), v)
   }
 
   const timeline = []

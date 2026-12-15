@@ -21,6 +21,12 @@ export function Mixer({ style, activePart, volumes, onVolumeChange }) {
   const visibleChannels = useMemo(() => {
     if (!style) return ALL_CHANNELS.filter(c => c.key !== 'pad' && c.key !== 'melody')
 
+    // Template styles: one fader per mixer group that has tracks
+    if (style.kind === 'template') {
+      const groups = new Set((style.tracks ?? []).map(t => t.group))
+      return ALL_CHANNELS.filter(c => groups.has(c.key))
+    }
+
     // Generative styles declare their instruments directly
     if (style.kind === 'generative') {
       const has = { piano: style.keys, bass: style.bass, guitar: style.guitar, pad: style.pad, drums: style.drums }

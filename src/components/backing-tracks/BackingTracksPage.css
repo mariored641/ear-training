@@ -1977,3 +1977,28 @@ body.backing-page-active #root {
   .ss-options--energy { flex-wrap: nowrap; }
   .bp-current-section { font-size: 11px; padding: 2px 7px; }
 }
+
+/* Template styles (a whole song replayed over your chords): info + "original chords" */
+.bp-template-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--control-text);
+}
+.bp-template-info { opacity: 0.85; }
+.bp-template-original {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--control-text);
+  background: transparent;
+  border: 1px solid var(--brass);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.bp-template-original:hover:not(:disabled) { border-color: var(--brass-glow); color: var(--brass-glow); }
+.bp-template-original:disabled { opacity: 0.45; cursor: default; }

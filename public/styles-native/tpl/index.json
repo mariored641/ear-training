@@ -1,0 +1,238 @@
+{
+  "styles": [
+    {
+      "id": "tpl_dreamy_d_mixo",
+      "label": "Dreamy Mixolydian Rock",
+      "family": "rock",
+      "tempo": 89,
+      "path": "tpl/tpl_dreamy_d_mixo.json",
+      "bars": 45,
+      "chart": [
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 2
+        },
+        {
+          "symbol": "G",
+          "beats": 2
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "G",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 2
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "Am9",
+          "beats": 4
+        },
+        {
+          "symbol": "G",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "G",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 2
+        },
+        {
+          "symbol": "G",
+          "beats": 2
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        },
+        {
+          "symbol": "D",
+          "beats": 4
+        }
+      ]
+    }
+  ]
+}

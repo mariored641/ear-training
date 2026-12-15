@@ -1291,15 +1291,21 @@ const en = {
       melody: 'Melody',
       drums: 'Drums',
     },
+    template: {
+      info: 'Original song: {{bars}} bars, {{tracks}} instruments — any chords you write get the same arrangement',
+      original: 'Original chords',
+    },
     genreCategories: {
       jazz: 'Jazz',
       latin: 'World',
       blues: 'Blues',
       rock: 'Rock & Pop',
       country: 'Country',
+      template: 'From Songs',
       ambient: 'Ambient',
     },
     styles: {
+      tpl_dreamy_d_mixo: 'Dreamy Mixolydian Rock',
       jazz_swing: 'Jazz Swing',
       jazz_cool: 'LA Cool Swing',
       jazz_waltz: 'Jazz Waltz',

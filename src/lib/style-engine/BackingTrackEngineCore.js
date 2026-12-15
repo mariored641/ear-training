@@ -9,6 +9,8 @@
  * Two kinds of style are supported:
  *   - Yamaha-derived native JSON (parts + CTAB) → ChordEngine, as before
  *   - kind: 'generative' → GenSession (src/lib/gen-engine/), bar by bar
+ *   - kind: 'template'   → TemplateSession (src/lib/template-engine/), bar by bar:
+ *     a whole recorded performance replayed over the user's chords
  *
  * Original header follows.
  *
@@ -53,6 +55,11 @@ import {
   getTransitionFillName, getIntroName, getEndingName,
 } from './VariationSelector.js'
 import { GenSession } from '../gen-engine/session.js'
+import { TemplateSession } from '../template-engine/session.js'
+import { GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../template-engine/schema.js'
+
+/** Styles composed bar by bar by a session object (not Yamaha parts). */
+const isBarStyle = style => style?.kind === 'generative' || style?.kind === 'template'
 import { resolveTransportBeat } from '../arpeggioLookahead.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
@@ -141,6 +148,7 @@ export class BackingTrackEngineCore {
     this._genPlan     = null   // arrangement plan (JSON) or null → auto-suggested
     this._genSeed     = 1
     this._genPasses   = 0      // planned passes through the form (0 = until stop)
+    this._mixerGains  = {}     // mixer fader per channel (0..1), as last set by setChannelVolume
     this._progression = []     // raw [{ symbol, beats }] as given to setChordProgression
     this._noteTokens  = new Map()
   }
@@ -171,8 +179,10 @@ export class BackingTrackEngineCore {
    */
   setStyle(style) {
     this._tempo = style.tempo || 120
-    if (style?.kind === 'generative') {
+    if (this._style?.kind === 'template' && this._style !== style) this._resetTemplateMix(this._style)
+    if (isBarStyle(style)) {
       this._style = style
+      if (style.kind === 'template') this._applyTemplateMix()
       const [n] = (style.timeSignature || '4/4').split('/').map(Number)
       this._beatsPerBar = n
       this._partName = 'Gen'
@@ -223,9 +233,9 @@ export class BackingTrackEngineCore {
 
   // ── Generative styles ──────────────────────────────────────────────────────
 
-  /** True when the current style is generated bar by bar (kind: 'generative'). */
+  /** True when the current style is played bar by bar by a session (generative or template). */
   isGenerative() {
-    return this._style?.kind === 'generative'
+    return isBarStyle(this._style)
   }
 
   /** Arrangement plan (sections, transforms — see gen-engine/arranger.js). null → auto. */
@@ -271,7 +281,38 @@ export class BackingTrackEngineCore {
    * @param {number} gain     0..1
    */
   setChannelVolume(channel, gain) {
+    this._mixerGains[channel] = gain
+    if (this._style?.kind === 'template') { this._applyTemplateMix(); return }
     this._io.setChannelVolume(channel, gain)
+  }
+
+  // ── Template styles: mix ───────────────────────────────────────────────────
+  // A template has its own tracks on its own channels (up to 15). The app's
+  // mixer has six groups; each track follows the fader of its group, scaled
+  // by the track's own level from the source MIDI. Pan / reverb / chorus come
+  // from the source too.
+  _applyTemplateMix() {
+    const st = this._style
+    if (st?.kind !== 'template') return
+    for (const tr of st.tracks) {
+      const fader = this._mixerGains[GROUP_MIXER_CHANNEL[tr.group] ?? 0] ?? 1
+      this._io.setChannelVolume(tr.channel, fader * (tr.volume ?? 100) / 127)
+      if (tr.channel !== TPL_DRUMS) {
+        this._io.midiControl?.(tr.channel, 10, tr.pan ?? 64)
+        this._io.midiControl?.(tr.channel, 91, tr.reverb ?? 40)
+        this._io.midiControl?.(tr.channel, 93, tr.chorus ?? 0)
+      }
+    }
+  }
+
+  _resetTemplateMix(old) {
+    for (const tr of old.tracks ?? []) {
+      this._io.midiControl?.(tr.channel, 10, 64)
+      this._io.midiControl?.(tr.channel, 91, 40)
+      this._io.midiControl?.(tr.channel, 93, 0)
+      const g = this._mixerGains[tr.channel]
+      if (g != null) this._io.setChannelVolume(tr.channel, g)
+    }
   }
 
   /** Currently loaded style (for UI introspection — which AccTypes are active). */
@@ -310,7 +351,7 @@ export class BackingTrackEngineCore {
 
     this._resetForPlay()
 
-    if (this._style.kind === 'generative') {
+    if (isBarStyle(this._style)) {
       this._playGenerative()
       return
     }
@@ -351,7 +392,7 @@ export class BackingTrackEngineCore {
     this._introOffsetBeats        = 0
     this._progressionLoopCount    = 0
 
-    if (this._style.kind === 'generative') return
+    if (isBarStyle(this._style)) return
 
     // Decide starting part: Intro if available (and not skipped), else Main_A
     const introName = this._skipIntro ? null : getIntroName('Main_A', this._style.parts)
@@ -929,7 +970,9 @@ export class BackingTrackEngineCore {
 
   _playGenerative() {
     const tempo = this._tempo
-    const session = new GenSession({
+    if (this._style.kind === 'template') this._applyTemplateMix()
+    const Session = this._style.kind === 'template' ? TemplateSession : GenSession
+    const session = new Session({
       style:       this._style,
       progression: this._progression,
       beatsPerBar: this._beatsPerBar,
@@ -1015,7 +1058,8 @@ export class BackingTrackEngineCore {
     const lastBeat = beat === this._beatsPerBar - 1
 
     for (const [accType, notes] of Object.entries(phrases)) {
-      const channel = ACCTYPE_TO_CHANNEL[accType]
+      // generative sessions key notes by accType, template sessions by channel ("ch3")
+      const channel = ACCTYPE_TO_CHANNEL[accType] ?? (accType.startsWith('ch') ? Number(accType.slice(2)) : undefined)
       if (channel === undefined) continue
       for (const note of notes) {
         if (note.position < beat) continue

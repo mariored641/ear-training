@@ -43,6 +43,7 @@ const browserIO = {
   allNotesOff:      () => SFP.allNotesOff(),
   setGain:          gain => SFP.setGain(gain),
   setChannelVolume: (channel, gain) => SFP.setChannelVolume(channel, gain),
+  midiControl:      (channel, cc, value) => SFP.midiControl(channel, cc, value),
   createClock:      () => new BackingTrackClock(SFP.getAudioContext()),
 }
 

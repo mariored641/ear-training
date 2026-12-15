@@ -1305,15 +1305,21 @@ const he = {
       melody: 'מלודיה',
       drums: 'תופים',
     },
+    template: {
+      info: 'השיר המקורי: {{bars}} תיבות, {{tracks}} כלים — כל אקורד שתכתוב יקבל את אותו עיבוד',
+      original: 'האקורדים המקוריים',
+    },
     genreCategories: {
       jazz: 'ג׳אז',
       latin: 'עולם',
       blues: 'בלוז',
       rock: 'רוק ופופ',
       country: 'קאנטרי',
+      template: 'משירים',
       ambient: 'אמביינט',
     },
     styles: {
+      tpl_dreamy_d_mixo: 'רוק מיקסולידי חולמני',
       jazz_swing: 'סווינג ג׳אז',
       jazz_cool: 'סווינג קול של לוס אנג׳לס',
       jazz_waltz: 'ואלס ג׳אז',

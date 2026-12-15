@@ -92,7 +92,7 @@ export async function renderPerformance(o) {
   const seed = o.seed ?? 1
   const passes = o.passes ?? 1
   const engine = new OfflineEngine()
-  const generative = style.kind === 'generative'
+  const generative = style.kind === 'generative' || style.kind === 'template'
 
   // Yamaha-style path uses Math.random (Humanizer, VariationSelector) — seed it for repeatable renders
   const realRandom = Math.random

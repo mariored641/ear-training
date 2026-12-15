@@ -11,8 +11,9 @@ import { chordSpans } from '../../lib/arpeggioLookahead.js';
 
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
-import { loadStyleById, loadGenIndex, isGenerativeId } from '../../lib/style-engine/StyleLoader'
+import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
+import { templateChannels, templatePrograms } from '../../lib/template-engine/schema.js'
 import { PRESETS as HUMAN_PRESETS } from '../../lib/style-engine/Humanizer'
 import { parseChordSymbol, PITCH_NAMES, NOTE_PITCHES } from '../../lib/style-engine/YamChordMap'
 import { getChordData }        from '../../lib/style-engine/YamChordMap'
@@ -132,6 +133,17 @@ export const GENRE_CATALOG = [
     ],
   },
   {
+    // Template styles: a whole recorded performance (all its parts, fills and
+    // sections) replayed over the user's chords (src/lib/template-engine/).
+    // More entries are merged at runtime from /styles-native/tpl/index.json.
+    category: 'template',
+    label: 'From Songs',
+    icon: '🎼',
+    subtypes: [
+      { id: 'tpl_dreamy_d_mixo', label: 'Dreamy Mixolydian Rock', bpm: 89, template: true, family: 'rock' },
+    ],
+  },
+  {
     category: 'ambient',
     label: 'Ambient',
     icon: '🌙',
@@ -206,6 +218,7 @@ export function channelProgramsForGenre(genreId) {
 
 /** Set of MIDI channels that have notes anywhere in the style (null = unknown → all) */
 export function usedChannelsOfStyle(style) {
+  if (style?.kind === 'template') return new Set(templateChannels(style))
   if (style?.kind === 'generative') return new Set(genStyleChannels(style))
   if (!style?.parts) return null
   const used = new Set()
@@ -225,6 +238,10 @@ export function usedChannelsOfStyle(style) {
  */
 export function presetsForGenre(genreId, style) {
   if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRE_MAP[genreId].gm }]
+  if (style?.kind === 'template') {
+    const programs = [...new Set(Object.values(templatePrograms(style)))]
+    return [SFP.DRUM_KIT, ...programs.map(program => ({ bank: 0, program }))]
+  }
   const used = usedChannelsOfStyle(style)
   const presets = []
   if (!used || used.has(DRUM_CHANNEL)) presets.push(SFP.DRUM_KIT)
@@ -864,6 +881,79 @@ for (const sub of GENRE_CATALOG.find(c => c.category === 'generative').subtypes)
   ensureGenDefaults(sub.id, sub.family, sub.bpm)
 }
 
+// ─── Template styles: defaults + runtime catalog ──────────────────────────────
+// The preset of a template style is the chart it was built from, so "Preset"
+// (in the key of its home chord) plays the source performance note for note.
+
+const SYMBOL_SUFFIXES = [
+  ['maj9', 'major', ['maj7', '9']], ['maj7', 'major', ['maj7']], ['add9', 'major', ['add9']],
+  ['m7b5', 'halfDim', []], ['dim7', 'diminished', ['7']], ['dim', 'diminished', []], ['aug', 'augmented', []],
+  ['m9', 'minor', ['7', '9']], ['m11', 'minor', ['7', '11']], ['m7', 'minor', ['7']], ['madd9', 'minor', ['add9']], ['m', 'minor', []],
+  ['7sus4', 'sus4', ['7']], ['sus4', 'sus4', []], ['sus2', 'sus2', []],
+  ['13', 'major', ['7', '13']], ['9', 'major', ['7', '9']], ['7#9', 'major', ['7', '#9']], ['7b9', 'major', ['7', 'b9']], ['7', 'major', ['7']], ['', 'major', []],
+]
+
+/** 'Am9' → { root: 'A', quality: 'minor', extensions: ['7', '9'] } (slash basses are dropped). */
+export function symbolToChordObject(symbol) {
+  const m = String(symbol).match(/^([A-G][b#]?)([^/]*)/)
+  if (!m) return { root: 'C', quality: 'major', extensions: [] }
+  const hit = SYMBOL_SUFFIXES.find(([suf]) => suf === m[2]) ?? SYMBOL_SUFFIXES[SYMBOL_SUFFIXES.length - 1]
+  return { root: m[1], quality: hit[1], extensions: [...hit[2]] }
+}
+
+/** GENRE_DEFAULTS entry for a template: its own chart, moved so its first chord is C. */
+function ensureTemplateDefaults(id, { chart, tempo, family } = {}) {
+  if (!Array.isArray(chart) || !chart.length) {
+    if (!GENRE_DEFAULTS[id]) ensureGenDefaults(id, family ?? 'rock', tempo)
+    return
+  }
+  const bpb = 4
+  const chords = chart.map(c => {
+    const o = symbolToChordObject(c.symbol)
+    return c.beats && c.beats !== bpb ? { ...o, beats: c.beats } : o
+  })
+  const home = NOTE_PITCHES[chords[0].root] ?? 0
+  const inC = transposeChordProgression(chords, (12 - home) % 12, 'C', 'major')
+  const bars = Math.round(chart.reduce((n, c) => n + (c.beats ?? bpb), 0) / bpb)
+  GENRE_DEFAULTS[id] = {
+    tempo: tempo ?? GENRE_DEFAULTS[id]?.tempo ?? 100,
+    defaultChord: { ...inC[0], extensions: [...inC[0].extensions] },
+    presetBarCount: bars,
+    preset: inC,
+  }
+}
+
+/**
+ * The chart a template was built from, as a lesson-style preset in its own key:
+ * loading it and pressing Play gives the source performance note for note.
+ */
+export function templateOriginalPreset(genreId, style) {
+  if (style?.kind !== 'template' || !Array.isArray(style.chart)) return null
+  const chords = style.chart.map(c => {
+    const o = symbolToChordObject(c.symbol)
+    return c.beats && c.beats !== 4 ? { ...o, beats: c.beats } : o
+  })
+  return { genre: genreId, chords, tempo: style.tempo, key: { root: chords[0].root, type: chords[0].quality === 'minor' ? 'minor' : 'major' } }
+}
+
+function mergeTemplateCatalog(entries) {
+  const cat = GENRE_CATALOG.find(c => c.category === 'template')
+  let added = false
+  for (const e of entries ?? []) {
+    if (!e?.id) continue
+    ensureTemplateDefaults(e.id, e)
+    if (cat.subtypes.some(s => s.id === e.id)) continue
+    cat.subtypes.push({ id: e.id, label: e.label ?? e.id, bpm: e.tempo, template: true, family: e.family })
+    GENRE_STYLES[e.id] = undefined
+    GENRE_BPM[e.id] = e.tempo
+    added = true
+  }
+  return added
+}
+for (const sub of GENRE_CATALOG.find(c => c.category === 'template').subtypes) {
+  ensureTemplateDefaults(sub.id, { tempo: sub.bpm, family: sub.family })
+}
+
 /** Add styles listed in gen/index.json that the static catalog does not know yet. Returns true if anything was added. */
 function mergeGenerativeCatalog(entries) {
   const cat = GENRE_CATALOG.find(c => c.category === 'generative')
@@ -1089,6 +1179,9 @@ export function useBackingTrackEngine() {
     loadGenIndex()
       .then(idx => { if (mergeGenerativeCatalog(idx.styles)) setCatalogVersion(v => v + 1) })
       .catch(() => { /* optional — the built-in generative styles still work */ })
+    loadTemplateIndex()
+      .then(idx => { if (mergeTemplateCatalog(idx.styles)) setCatalogVersion(v => v + 1) })
+      .catch(() => { /* optional */ })
     // Preload the initial genre's .sty so the Mixer can render dynamically
     // before the user hits Play — then, when the browser is idle, download that
     // genre's instrument packs (a few MB, cached in IndexedDB) so Play is quick.
@@ -1131,7 +1224,13 @@ export function useBackingTrackEngine() {
     if (!SFP.isReady()) return
     // drums (channel 9) intentionally excluded — the drum channel is already
     // flagged as percussion and plays the GM bank-128 kit.
-    const used = usedChannelsOfStyle(styleCache.current[genreId])
+    const cached = styleCache.current[genreId]
+    if (cached?.kind === 'template') {
+      // every track of a template has its own channel and program
+      for (const [channel, program] of Object.entries(templatePrograms(cached))) SFP.programChange(Number(channel), program)
+      return
+    }
+    const used = usedChannelsOfStyle(cached)
     for (const [channel, program] of Object.entries(channelProgramsForGenre(genreId))) {
       if (used && !used.has(Number(channel))) continue
       SFP.programChange(Number(channel), program)
@@ -1148,7 +1247,8 @@ export function useBackingTrackEngine() {
     let style = styleCache.current[genreName]
     if (!style) {
       style = await loadStyleById(genreName)
-      if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
+      if (style.kind === 'template') ensureTemplateDefaults(genreName, style)
+      else if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
       else if (style.instruments) registerGenreInstruments(genreName, style.instruments, { overDefaults: true })
       styleCache.current[genreName] = style
     }
@@ -1810,6 +1910,7 @@ export function useBackingTrackEngine() {
 
     // Generative styles
     isGenerative: isGenerativeId(genre),
+    isTemplate: isTemplateId(genre),
     arrangement,
     setArrangement,
     currentSection,

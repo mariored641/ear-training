@@ -62,7 +62,37 @@ export function loadGenIndex() {
 
 export const isGenerativeId = id => typeof id === 'string' && id.startsWith('gen_')
 
+// ── Template styles (kind: 'template') ────────────────────────────────────────
+// A whole performance (built from a MIDI + its chord chart by
+// scripts/midi-to-template.mjs) replayed over the user's chords.
+
+const TPL_INDEX_URL = '/styles-native/tpl/index.json'
+let tplIndexPromise = null
+
+export function loadTemplateIndex() {
+  if (!tplIndexPromise) {
+    tplIndexPromise = fetch(TPL_INDEX_URL)
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status} — ${TPL_INDEX_URL}`)
+        return r.json()
+      })
+      .catch(err => {
+        tplIndexPromise = null
+        throw err
+      })
+  }
+  return tplIndexPromise
+}
+
+export const isTemplateId = id => typeof id === 'string' && id.startsWith('tpl_')
+
 export async function loadStyleById(id) {
+  if (isTemplateId(id)) {
+    const idx = await loadTemplateIndex()
+    const entry = idx.styles.find(s => s.id === id)
+    if (!entry) throw new Error(`Unknown template style id: ${id}`)
+    return loadStyleByPath(entry.path)
+  }
   if (isGenerativeId(id)) {
     const gen = await loadGenIndex()
     const entry = gen.styles.find(s => s.id === id)

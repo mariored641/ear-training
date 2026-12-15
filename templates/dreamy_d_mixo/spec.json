@@ -1,0 +1,30 @@
+{
+  "id": "tpl_dreamy_d_mixo",
+  "name": "Dreamy Mixolydian Rock",
+  "family": "rock",
+  "midi": "loop.mid",
+  "chart": [
+    "D C | C | D | D",
+    "D C | C | D | D",
+    "D C | C | D | D",
+    "D C | C | D | D",
+    "F G | D | D | D",
+    "D C | D | D C | D | D C | D | C | G",
+    "D C | C | D C | C | D | D | Am9 | G",
+    "D | D | D | G | D | D",
+    "F G | D | D"
+  ],
+  "sections": [
+    { "name": "Verse",     "startBar": 0,  "bars": 16 },
+    { "name": "Break",     "startBar": 16, "bars": 4 },
+    { "name": "Chorus",    "startBar": 20, "bars": 8 },
+    { "name": "Bridge",    "startBar": 28, "bars": 8 },
+    { "name": "Riffs",     "startBar": 36, "bars": 6 },
+    { "name": "Turnaround", "startBar": 42, "bars": 3 }
+  ],
+  "ending": { "bars": [42, 43] },
+  "provenance": {
+    "source": "Dreamy D Mixolydian — 45 Bar Loop — 89 BPM (MIDI supplied by Mario, 2026-12)",
+    "chart": "written by hand from the MIDI with scripts/midi-to-template.mjs --estimate as a first draft"
+  }
+}
