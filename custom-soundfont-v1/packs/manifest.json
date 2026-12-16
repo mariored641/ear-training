@@ -1,0 +1,471 @@
+{
+  "version": "custom-soundfont-v1",
+  "source": "custom-soundfont-v1",
+  "packs": {
+    "0:0": {
+      "file": "000-000.sf3",
+      "name": "Acoustic Grand Piano",
+      "bytes": 1153412,
+      "quality": 4.65,
+      "family": "pianos",
+      "method": "3-layer stiff-string trichord additive + two-stage decay + stereo spruce soundboard IR",
+      "samples": 98,
+      "budget_kb": 1150,
+      "replaces": [
+        "0:0"
+      ],
+      "added": false,
+      "role": "piano"
+    },
+    "0:2": {
+      "file": "000-002.sf3",
+      "name": "Electric Grand CP80",
+      "bytes": 389856,
+      "quality": 3.8,
+      "family": "pianos",
+      "method": "3-layer short-scale stiff-string additive + piezo pickup EQ + soft preamp drive + stereo chorus",
+      "samples": 35,
+      "budget_kb": 420,
+      "replaces": [
+        "0:2"
+      ],
+      "added": false,
+      "role": "piano"
+    },
+    "0:4": {
+      "file": "000-004.sf3",
+      "name": "Electric Piano 1",
+      "bytes": 330070,
+      "quality": 5.4,
+      "family": "keys",
+      "method": "3-layer tonebar + inharmonic tine + asymmetric magnetic pickup nonlinearity",
+      "samples": 24,
+      "budget_kb": 330,
+      "replaces": [
+        "0:4"
+      ],
+      "added": false,
+      "role": "keys"
+    },
+    "0:5": {
+      "file": "000-005.sf3",
+      "name": "Electric Piano 2",
+      "bytes": 200202,
+      "quality": 5.4,
+      "family": "keys",
+      "method": "3-layer steel reed + solder mode + capacitive electrostatic pickup bark",
+      "samples": 21,
+      "budget_kb": 220,
+      "replaces": [],
+      "added": true,
+      "role": "keys"
+    },
+    "0:7": {
+      "file": "000-007.sf3",
+      "name": "Clavinet",
+      "bytes": 153794,
+      "quality": 5.0,
+      "family": "keys",
+      "method": "3-layer tangent-struck string + dual-pickup comb + damper click",
+      "samples": 18,
+      "budget_kb": 170,
+      "replaces": [],
+      "added": true,
+      "role": "keys"
+    },
+    "0:11": {
+      "file": "000-011.sf3",
+      "name": "Vibraphone",
+      "bytes": 105982,
+      "quality": 5.2,
+      "family": "keys",
+      "method": "2-layer 1:4:10 undercut bar + yarn mallet + exact periodic 4.7 Hz tremolo",
+      "samples": 16,
+      "budget_kb": 110,
+      "replaces": [],
+      "added": true,
+      "role": "keys"
+    },
+    "0:14": {
+      "file": "000-014.sf3",
+      "name": "Tubular Bells",
+      "bytes": 85364,
+      "quality": 4.1,
+      "family": "keys",
+      "method": "2-layer chime strike-note cylinder cluster + rawhide mallet",
+      "samples": 8,
+      "budget_kb": 110,
+      "replaces": [
+        "0:14"
+      ],
+      "added": false,
+      "role": "keys"
+    },
+    "0:16": {
+      "file": "000-016.sf3",
+      "name": "Drawbar Organ",
+      "bytes": 107336,
+      "quality": 5.5,
+      "family": "keys",
+      "method": "888000000 tonewheels + key click + slow periodic stereo Leslie",
+      "samples": 12,
+      "budget_kb": 110,
+      "replaces": [],
+      "added": true,
+      "role": "keys"
+    },
+    "0:18": {
+      "file": "000-018.sf3",
+      "name": "Rock Organ",
+      "bytes": 113246,
+      "quality": 4.4,
+      "family": "keys",
+      "method": "Full drawbars + 3rd percussion + tube overdrive + fast periodic Leslie",
+      "samples": 12,
+      "budget_kb": 130,
+      "replaces": [],
+      "added": true,
+      "role": "keys"
+    },
+    "0:24": {
+      "file": "000-024.sf3",
+      "name": "Nylon Guitar",
+      "bytes": 265418,
+      "quality": 5.0,
+      "family": "guitars_acoustic",
+      "method": "dual-polarisation waveguide + cedar modal body IR + 2-vel finger/nail",
+      "samples": 18,
+      "budget_kb": 330,
+      "replaces": [],
+      "added": false,
+      "role": "guitar"
+    },
+    "0:25": {
+      "file": "000-025.sf3",
+      "name": "Steel Acoustic Guitar",
+      "bytes": 374648,
+      "quality": 5.0,
+      "family": "guitars_acoustic",
+      "method": "dual-polarisation waveguide + dreadnought modal body IR + 2-vel finger/pick",
+      "samples": 20,
+      "budget_kb": 520,
+      "replaces": [],
+      "added": false,
+      "role": "guitar"
+    },
+    "0:26": {
+      "file": "000-026.sf3",
+      "name": "Jazz Guitar",
+      "bytes": 165902,
+      "quality": 5.3,
+      "family": "guitars_electric",
+      "method": "2-vel dual-polarization waveguide + neck humbucker comb/RLC + archtop body IR + warm clean tube + 12in cab EQ",
+      "samples": 16,
+      "budget_kb": 230,
+      "replaces": [
+        "1:26"
+      ],
+      "added": false,
+      "role": "hollowbody archtop jazz guitar (neck humbucker, flatwounds, tone rolled off)"
+    },
+    "0:27": {
+      "file": "000-027.sf3",
+      "name": "Clean Guitar",
+      "bytes": 243814,
+      "quality": 5.3,
+      "family": "guitars_electric",
+      "method": "2-vel dual-polarization waveguide + single-coil RLC + clean tube amp/sag + 12in open-back cab + stereo chorus",
+      "samples": 18,
+      "budget_kb": 380,
+      "replaces": [
+        "1:27"
+      ],
+      "added": false,
+      "role": "Strat/Tele clean electric guitar into clean tube amp with subtle stereo width"
+    },
+    "0:28": {
+      "file": "000-028.sf3",
+      "name": "Muted Guitar",
+      "bytes": 116902,
+      "quality": 4.5,
+      "family": "guitars_electric",
+      "method": "2-vel heavily damped waveguide + palm chuck transient + single-coil pickup + punchy clean cab",
+      "samples": 18,
+      "budget_kb": 120,
+      "replaces": [
+        "1:28"
+      ],
+      "added": false,
+      "role": "tight percussive palm-muted guitar for funk, reggae skank, and pop"
+    },
+    "0:29": {
+      "file": "000-029.sf3",
+      "name": "Overdrive Guitar",
+      "bytes": 299902,
+      "quality": 5.0,
+      "family": "guitars_electric",
+      "method": "2-vel dual-polarization waveguide + PAF humbucker + cascaded asymmetric tube amp + 4x12 Greenback cab",
+      "samples": 16,
+      "budget_kb": 300,
+      "replaces": [
+        "1:29"
+      ],
+      "added": false,
+      "role": "dynamic edge-of-breakup to singing crunch overdrive guitar"
+    },
+    "0:30": {
+      "file": "000-030.sf3",
+      "name": "Distortion Guitar",
+      "bytes": 296332,
+      "quality": 4.7,
+      "family": "guitars_electric",
+      "method": "2-vel dual-polarization waveguide + bridge ceramic humbucker + 3-stage high-gain tube amp + 4x12 V30 cab",
+      "samples": 16,
+      "budget_kb": 300,
+      "replaces": [
+        "1:30"
+      ],
+      "added": true,
+      "role": "high-gain tight low-end distortion guitar with saturated singing sustain"
+    },
+    "0:32": {
+      "file": "000-032.sf3",
+      "name": "Acoustic Bass",
+      "bytes": 237928,
+      "quality": 6.0,
+      "family": "bass",
+      "method": "3-layer dual-polarisation stiff waveguide + contrabass wood body IR + fingerboard growl bloom",
+      "samples": 32,
+      "budget_kb": 350.0,
+      "replaces": [
+        "0:32"
+      ],
+      "added": false,
+      "role": "bass"
+    },
+    "0:33": {
+      "file": "000-033.sf3",
+      "name": "Finger Bass",
+      "bytes": 218116,
+      "quality": 6.0,
+      "family": "bass",
+      "method": "3-layer dual-polarisation waveguide + split-coil P/J pickup comb + B-15 tube/cab model",
+      "samples": 29,
+      "budget_kb": 250.0,
+      "replaces": [
+        "0:33"
+      ],
+      "added": false,
+      "role": "bass"
+    },
+    "0:34": {
+      "file": "000-034.sf3",
+      "name": "Pick Bass",
+      "bytes": 221730,
+      "quality": 6.0,
+      "family": "bass",
+      "method": "3-layer plectrum transient waveguide + dual pickup comb + SVT drive + 8x10 cab",
+      "samples": 29,
+      "budget_kb": 250.0,
+      "replaces": [
+        "0:34"
+      ],
+      "added": false,
+      "role": "bass"
+    },
+    "0:35": {
+      "file": "000-035.sf3",
+      "name": "Fretless Bass",
+      "bytes": 156910,
+      "quality": 5.8,
+      "family": "bass",
+      "method": "2-layer epoxy-board mwah harmonic swell waveguide + J-pickup formant + delayed vibrato",
+      "samples": 20,
+      "budget_kb": 180.0,
+      "replaces": [],
+      "added": true,
+      "role": "bass"
+    },
+    "0:36": {
+      "file": "000-036.sf3",
+      "name": "Slap Bass 1",
+      "bytes": 200876,
+      "quality": 4.7,
+      "family": "bass",
+      "method": "3-layer thumb/clank/pop waveguide + steel fret-bounce modal clank + active funk EQ",
+      "samples": 26,
+      "budget_kb": 200.0,
+      "replaces": [
+        "0:36"
+      ],
+      "added": false,
+      "role": "bass"
+    },
+    "0:38": {
+      "file": "000-038.sf3",
+      "name": "Synth Bass 1",
+      "bytes": 58514,
+      "quality": 4.5,
+      "family": "bass",
+      "method": "band-limited saw/pulse oscillators + time-varying 4-pole resonant ladder filter + tube saturation",
+      "samples": 7,
+      "budget_kb": 60.0,
+      "replaces": [],
+      "added": true,
+      "role": "bass"
+    },
+    "0:48": {
+      "file": "000-048.sf3",
+      "name": "String Ensemble",
+      "bytes": 554598,
+      "quality": 3.8,
+      "family": "ensemble",
+      "method": "28-player bowed Helmholtz ensemble + violin/viola/cello body resonances",
+      "samples": 16,
+      "budget_kb": 560.0,
+      "replaces": [
+        "0:48"
+      ],
+      "added": false,
+      "role": "pad"
+    },
+    "0:50": {
+      "file": "000-050.sf3",
+      "name": "Synth Strings 1",
+      "bytes": 168888,
+      "quality": 3.1,
+      "family": "ensemble",
+      "method": "divide-down saw+PWM string machine + stereo multi-phase BBD ensemble chorus",
+      "samples": 10,
+      "budget_kb": 180.0,
+      "replaces": [
+        "0:50"
+      ],
+      "added": false,
+      "role": "pad"
+    },
+    "0:52": {
+      "file": "000-052.sf3",
+      "name": "Choir Aahs",
+      "bytes": 336222,
+      "quality": 2.9,
+      "family": "ensemble",
+      "method": "20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants",
+      "samples": 20,
+      "budget_kb": 380.0,
+      "replaces": [
+        "0:52"
+      ],
+      "added": false,
+      "role": "pad"
+    },
+    "0:61": {
+      "file": "000-061.sf3",
+      "name": "Brass Section",
+      "bytes": 266618,
+      "quality": 3.0,
+      "family": "ensemble",
+      "method": "2-vel-layer nonlinear FM shock-wave horn section + bell radiation & tongue accent",
+      "samples": 24,
+      "budget_kb": 280.0,
+      "replaces": [],
+      "added": true,
+      "role": "pad"
+    },
+    "0:89": {
+      "file": "000-089.sf3",
+      "name": "Warm Pad",
+      "bytes": 123026,
+      "quality": 3.1,
+      "family": "ensemble",
+      "method": "20-voice detuned analog cushion pad + steep resonant low-pass",
+      "samples": 8,
+      "budget_kb": 130.0,
+      "replaces": [
+        "0:89"
+      ],
+      "added": false,
+      "role": "pad"
+    },
+    "0:105": {
+      "file": "000-105.sf3",
+      "name": "Banjo",
+      "bytes": 125296,
+      "quality": 2.8,
+      "family": "guitars_acoustic",
+      "method": "stiff dual-polarisation waveguide + stretched membrane body IR + 2-vel pick",
+      "samples": 12,
+      "budget_kb": 130,
+      "replaces": [],
+      "added": true,
+      "role": "guitar"
+    },
+    "128:0": {
+      "file": "128-000.sf3",
+      "name": "Standard Kit",
+      "bytes": 511944,
+      "quality": 3.6,
+      "family": "drumkits",
+      "method": "two-stage modal kicks, two-head coupled-wire snares, acoustic modal toms, Weyl-law dense cymbal banks",
+      "samples": 52,
+      "budget_kb": 620,
+      "replaces": [
+        "128:0"
+      ],
+      "added": false,
+      "role": "drums"
+    },
+    "128:16": {
+      "file": "128-016.sf3",
+      "name": "Power Kit",
+      "bytes": 426958,
+      "quality": 3.2,
+      "family": "drumkits",
+      "method": "deep pitch-swept kick with beater click, fat room snare, long booming modal toms, bright Weyl cymbals",
+      "samples": 48,
+      "budget_kb": 480,
+      "replaces": [],
+      "added": true,
+      "role": "drums"
+    },
+    "128:24": {
+      "file": "128-024.sf3",
+      "name": "Electronic Kit",
+      "bytes": 319992,
+      "quality": 3.0,
+      "family": "drumkits",
+      "method": "808/909 pitch-swept analog kicks & toms, bridged-T snares, 6-oscillator metallic hats",
+      "samples": 46,
+      "budget_kb": 350,
+      "replaces": [],
+      "added": true,
+      "role": "drums"
+    },
+    "128:32": {
+      "file": "128-032.sf3",
+      "name": "Jazz Kit",
+      "bytes": 417868,
+      "quality": 3.2,
+      "family": "drumkits",
+      "method": "open 18\" bop kick, high-tuned ringing modal snare, dark dry complex Weyl ride with crisp stick ping",
+      "samples": 48,
+      "budget_kb": 480,
+      "replaces": [],
+      "added": true,
+      "role": "drums"
+    },
+    "128:40": {
+      "file": "128-040.sf3",
+      "name": "Brush Kit",
+      "bytes": 382410,
+      "quality": 3.1,
+      "family": "drumkits",
+      "method": "brushed snare slap & circular sweep, soft feathered kick, wire-brushed Weyl bronze cymbals",
+      "samples": 47,
+      "budget_kb": 450,
+      "replaces": [],
+      "added": true,
+      "role": "drums"
+    }
+  }
+}

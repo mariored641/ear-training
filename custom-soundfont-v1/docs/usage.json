@@ -1,0 +1,589 @@
+{
+ "styles": 41,
+ "presets": {
+  "0:0": {
+   "styles": [
+    "blues_rock60s",
+    "blues_slow",
+    "country_90sgpop",
+    "country_ballad",
+    "country_brothers",
+    "country_finger",
+    "country_folkball",
+    "country_modern",
+    "country_modpop",
+    "country_shuffle",
+    "country_train",
+    "country_waltz",
+    "gen_bossa",
+    "gen_jazz_swing",
+    "gen_pop_ballad",
+    "jazz_bebop",
+    "jazz_gospel",
+    "jazz_swing",
+    "jazz_waltz",
+    "latin_54",
+    "latin_bossa",
+    "latin_chacha",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_salsa",
+    "latin_samba",
+    "latin_samba2",
+    "pop_uk",
+    "rock_brit",
+    "rock_pop"
+   ],
+   "notes": 37026,
+   "lo": 19,
+   "hi": 127,
+   "p5": 43,
+   "p50": 60,
+   "p95": 79
+  },
+  "0:24": {
+   "styles": [
+    "country_ballad",
+    "country_brothers",
+    "gen_bossa",
+    "jazz_gypsy",
+    "latin_54",
+    "latin_bossa",
+    "latin_chacha",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba",
+    "latin_samba2"
+   ],
+   "notes": 6433,
+   "lo": 34,
+   "hi": 102,
+   "p5": 46,
+   "p50": 62,
+   "p95": 84
+  },
+  "0:25": {
+   "styles": [
+    "country_90sgpop",
+    "country_finger",
+    "country_folkball",
+    "country_modern",
+    "country_modpop",
+    "country_shuffle",
+    "country_train",
+    "country_waltz",
+    "gen_pop_ballad",
+    "pop_chart",
+    "rock_standard"
+   ],
+   "notes": 9472,
+   "lo": 34,
+   "hi": 108,
+   "p5": 48,
+   "p50": 60,
+   "p95": 79
+  },
+  "0:26": {
+   "styles": [
+    "gen_jazz_swing",
+    "jazz_cool",
+    "jazz_gypsy",
+    "jazz_swing",
+    "jazz_waltz",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 2564,
+   "lo": 40,
+   "hi": 84,
+   "p5": 51,
+   "p50": 60,
+   "p95": 72
+  },
+  "0:27": {
+   "styles": [
+    "blues_rock60s",
+    "blues_slow",
+    "gen_funk",
+    "jazz_gospel",
+    "pop_chart",
+    "pop_uk",
+    "rock_16beat2",
+    "rock_brit",
+    "rock_pop",
+    "rock_power",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 6627,
+   "lo": 24,
+   "hi": 88,
+   "p5": 42,
+   "p50": 60,
+   "p95": 76
+  },
+  "0:28": {
+   "styles": [
+    "blues_funk",
+    "blues_kool",
+    "reggae",
+    "rock_16beat2",
+    "rock_pop",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 6180,
+   "lo": 0,
+   "hi": 79,
+   "p5": 50,
+   "p50": 63,
+   "p95": 72
+  },
+  "0:29": {
+   "styles": [
+    "blues_rock60s",
+    "rock_pop",
+    "rock_power",
+    "rock_standard",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 3531,
+   "lo": 24,
+   "hi": 79,
+   "p5": 36,
+   "p50": 55,
+   "p95": 72
+  },
+  "0:32": {
+   "styles": [
+    "country_90sgpop",
+    "country_ballad",
+    "country_brothers",
+    "country_finger",
+    "country_folkball",
+    "country_modern",
+    "country_modpop",
+    "country_shuffle",
+    "country_train",
+    "country_waltz",
+    "gen_bossa",
+    "gen_jazz_swing",
+    "jazz_bebop",
+    "jazz_cool",
+    "jazz_gospel",
+    "jazz_gypsy",
+    "jazz_swing",
+    "jazz_waltz",
+    "latin_54",
+    "latin_bossa",
+    "latin_chacha",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_salsa",
+    "latin_samba",
+    "latin_samba2",
+    "pop_chart",
+    "pop_uk"
+   ],
+   "notes": 6471,
+   "lo": 12,
+   "hi": 101,
+   "p5": 24,
+   "p50": 31,
+   "p95": 48
+  },
+  "0:33": {
+   "styles": [
+    "blues_kool",
+    "blues_rock60s",
+    "blues_slow",
+    "gen_funk",
+    "gen_pop_ballad",
+    "reggae",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1035,
+   "lo": 17,
+   "hi": 51,
+   "p5": 24,
+   "p50": 31,
+   "p95": 48
+  },
+  "0:34": {
+   "styles": [
+    "rock_16beat2",
+    "rock_brit",
+    "rock_pop",
+    "rock_power",
+    "rock_standard"
+   ],
+   "notes": 2448,
+   "lo": 17,
+   "hi": 60,
+   "p5": 24,
+   "p50": 24,
+   "p95": 39
+  },
+  "0:36": {
+   "styles": [
+    "blues_funk"
+   ],
+   "notes": 742,
+   "lo": 24,
+   "hi": 52,
+   "p5": 29,
+   "p50": 36,
+   "p95": 48
+  },
+  "0:4": {
+   "styles": [
+    "blues_funk",
+    "blues_kool",
+    "gen_funk",
+    "jazz_cool",
+    "pop_chart",
+    "reggae",
+    "rock_16beat2"
+   ],
+   "notes": 4302,
+   "lo": 24,
+   "hi": 87,
+   "p5": 43,
+   "p50": 60,
+   "p95": 77
+  },
+  "0:48": {
+   "styles": [
+    "blues_kool",
+    "country_90sgpop",
+    "country_ballad",
+    "country_brothers",
+    "country_folkball",
+    "country_modern",
+    "country_modpop",
+    "country_train",
+    "country_waltz",
+    "gen_bossa",
+    "gen_pop_ballad",
+    "jazz_cool",
+    "jazz_swing",
+    "jazz_waltz",
+    "latin_bossa",
+    "latin_chacha",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba",
+    "latin_samba2",
+    "pop_chart",
+    "pop_uk",
+    "rock_16beat2",
+    "rock_brit",
+    "rock_standard",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 4147,
+   "lo": 22,
+   "hi": 93,
+   "p5": 46,
+   "p50": 63,
+   "p95": 79
+  },
+  "0:50": {
+   "styles": [
+    "blues_funk",
+    "blues_kool",
+    "jazz_bebop",
+    "jazz_cool",
+    "jazz_swing",
+    "pop_uk"
+   ],
+   "notes": 3318,
+   "lo": 24,
+   "hi": 86,
+   "p5": 48,
+   "p50": 67,
+   "p95": 79
+  },
+  "0:52": {
+   "styles": [
+    "jazz_gospel"
+   ],
+   "notes": 515,
+   "lo": 29,
+   "hi": 89,
+   "p5": 44,
+   "p50": 65,
+   "p95": 88
+  },
+  "0:89": {
+   "styles": [
+    "blues_rock60s",
+    "blues_slow",
+    "jazz_gospel",
+    "rock_power",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1102,
+   "lo": 19,
+   "hi": 89,
+   "p5": 41,
+   "p50": 64,
+   "p95": 82
+  }
+ },
+ "drumKeys": {
+  "16": {
+   "hits": 6,
+   "styles": 1
+  },
+  "17": {
+   "hits": 42,
+   "styles": 2
+  },
+  "18": {
+   "hits": 36,
+   "styles": 2
+  },
+  "19": {
+   "hits": 72,
+   "styles": 5
+  },
+  "22": {
+   "hits": 119,
+   "styles": 2
+  },
+  "23": {
+   "hits": 150,
+   "styles": 3
+  },
+  "24": {
+   "hits": 149,
+   "styles": 3
+  },
+  "25": {
+   "hits": 770,
+   "styles": 13
+  },
+  "26": {
+   "hits": 258,
+   "styles": 8
+  },
+  "27": {
+   "hits": 495,
+   "styles": 11
+  },
+  "28": {
+   "hits": 196,
+   "styles": 9
+  },
+  "29": {
+   "hits": 46,
+   "styles": 5
+  },
+  "30": {
+   "hits": 29,
+   "styles": 1
+  },
+  "31": {
+   "hits": 723,
+   "styles": 14
+  },
+  "32": {
+   "hits": 131,
+   "styles": 12
+  },
+  "33": {
+   "hits": 1883,
+   "styles": 15
+  },
+  "34": {
+   "hits": 122,
+   "styles": 7
+  },
+  "35": {
+   "hits": 1416,
+   "styles": 16
+  },
+  "36": {
+   "hits": 2092,
+   "styles": 20
+  },
+  "37": {
+   "hits": 461,
+   "styles": 16
+  },
+  "38": {
+   "hits": 1802,
+   "styles": 23
+  },
+  "39": {
+   "hits": 308,
+   "styles": 7
+  },
+  "40": {
+   "hits": 1624,
+   "styles": 26
+  },
+  "41": {
+   "hits": 161,
+   "styles": 19
+  },
+  "42": {
+   "hits": 5653,
+   "styles": 29
+  },
+  "43": {
+   "hits": 244,
+   "styles": 25
+  },
+  "44": {
+   "hits": 2425,
+   "styles": 33
+  },
+  "45": {
+   "hits": 218,
+   "styles": 27
+  },
+  "46": {
+   "hits": 960,
+   "styles": 32
+  },
+  "47": {
+   "hits": 143,
+   "styles": 29
+  },
+  "48": {
+   "hits": 99,
+   "styles": 16
+  },
+  "49": {
+   "hits": 583,
+   "styles": 33
+  },
+  "50": {
+   "hits": 38,
+   "styles": 6
+  },
+  "51": {
+   "hits": 1030,
+   "styles": 24
+  },
+  "52": {
+   "hits": 63,
+   "styles": 8
+  },
+  "53": {
+   "hits": 715,
+   "styles": 19
+  },
+  "54": {
+   "hits": 4041,
+   "styles": 24
+  },
+  "55": {
+   "hits": 62,
+   "styles": 19
+  },
+  "56": {
+   "hits": 536,
+   "styles": 3
+  },
+  "57": {
+   "hits": 375,
+   "styles": 32
+  },
+  "58": {
+   "hits": 15,
+   "styles": 2
+  },
+  "59": {
+   "hits": 1093,
+   "styles": 19
+  },
+  "60": {
+   "hits": 356,
+   "styles": 6
+  },
+  "61": {
+   "hits": 562,
+   "styles": 5
+  },
+  "62": {
+   "hits": 1280,
+   "styles": 9
+  },
+  "63": {
+   "hits": 611,
+   "styles": 8
+  },
+  "64": {
+   "hits": 804,
+   "styles": 11
+  },
+  "65": {
+   "hits": 219,
+   "styles": 3
+  },
+  "66": {
+   "hits": 104,
+   "styles": 3
+  },
+  "67": {
+   "hits": 40,
+   "styles": 1
+  },
+  "68": {
+   "hits": 265,
+   "styles": 4
+  },
+  "69": {
+   "hits": 1215,
+   "styles": 10
+  },
+  "70": {
+   "hits": 1548,
+   "styles": 8
+  },
+  "72": {
+   "hits": 6,
+   "styles": 1
+  },
+  "73": {
+   "hits": 683,
+   "styles": 3
+  },
+  "75": {
+   "hits": 334,
+   "styles": 4
+  },
+  "76": {
+   "hits": 76,
+   "styles": 2
+  },
+  "77": {
+   "hits": 57,
+   "styles": 2
+  },
+  "78": {
+   "hits": 41,
+   "styles": 2
+  },
+  "79": {
+   "hits": 31,
+   "styles": 1
+  },
+  "80": {
+   "hits": 433,
+   "styles": 7
+  },
+  "81": {
+   "hits": 411,
+   "styles": 8
+  },
+  "82": {
+   "hits": 2340,
+   "styles": 8
+  },
+  "84": {
+   "hits": 20,
+   "styles": 5
+  }
+ }
+}
