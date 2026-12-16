@@ -106,3 +106,7 @@ small clip and open that: `python tools/clip.py ours.wav ref.wav --out .work/ab.
 (~60-120 KB). Open at most 12 clips per session, each chosen for a specific question; rely on
 compare.py for everything that a number can answer. Put many notes/instruments in one clip.
 Work economically: write your module early, improve it in place, keep tool output short.
+
+## Owner feedback
+Before tuning a preset read `feedback/ratings.json` (the owner's verdict, tags and note, see README "Listening
+dashboard"). It outranks every metric. Do not edit that file.

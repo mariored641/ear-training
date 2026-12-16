@@ -9,6 +9,12 @@ Our own SF3 instrument library: 33 presets, 8.95 MB, every sample synthesised by
     python tools/blind_test.py                            # anonymous clips for a listening test
     node tools/render.mjs --lib ours --style blues_slow --out .work/x.wav
 
+## Listening dashboard
+
+    node tools/dashboard.mjs        # http://localhost:5198 (launch config: soundfont-dashboard)
+
+Every preset: current library / ours / last committed version, in sync and switchable while playing; phrases, keyboard or drum pads, three velocities, the app's styles (current band, current band + our instrument, whole band ours), a blind test, and the owner's rating. Ratings go to `feedback/ratings.json` per preset: `verdict` (`ok` approved, `tune` needs tuning, `rec` replace with a recording), `stars`, `tags`, `note`, `blindVotes`, `pack` (content hash of the rated build). **Start every tuning round by reading that file.** A rebuilt pack is picked up on page reload. Test phrases: `dashboard/phrases.mjs`.
+
 Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [generator/README.md](generator/README.md). Agents sandboxed to this folder: run `tools/make-mirror.sh` and set `CSF_REPO_ROOT=.cache/repo`.
 
 ## Drums and percussion

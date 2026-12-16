@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חדר האזנה</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 6v4M5 3v10M8 5v6M11 2v12M14 6v4' stroke='%23b8923d' stroke-width='1.8' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="rail">
+  <header>
+    <h1>חדר האזנה</h1>
+    <p id="progress" class="muted"></p>
+    <div class="bar"><i id="progressBar"></i></div>
+  </header>
+  <div class="filters seg" id="filters" role="group" aria-label="סינון כלים"></div>
+  <nav id="list" aria-label="כלים"></nav>
+  <footer><button id="openSummary" class="btn wide">סיכום לסבב הבא</button></footer>
+</aside>
+
+<main id="main" hidden>
+  <header class="head">
+    <div>
+      <p class="muted" id="family"></p>
+      <h2 id="title"></h2>
+      <p class="muted" id="meta"></p>
+    </div>
+    <p id="blindScore" class="muted score"></p>
+  </header>
+
+  <section class="deck" aria-label="השוואה">
+    <div class="row">
+      <div class="seg big" id="tracks" role="group" aria-label="מה שומעים"></div>
+      <button class="btn" id="blindBtn">מבחן עיוור</button>
+    </div>
+    <canvas id="wave" height="110" aria-hidden="true"></canvas>
+    <div class="row">
+      <button id="play" class="play"></button>
+      <button id="loop" class="btn" aria-pressed="false">לולאה</button>
+      <span id="now" class="now" role="status"></span>
+      <span class="keys muted"><kbd>רווח</kbd> נגן <kbd>X</kbd> החלף <kbd>↑↓</kbd> כלי</span>
+    </div>
+    <div class="vote" id="vote" hidden>
+      <span>מה נשמע טוב יותר?</span>
+      <button class="btn" data-vote="0">א׳</button><button class="btn" data-vote="1">ב׳</button><button class="btn" data-vote="tie">אין הבדל</button>
+      <button class="btn ghost" id="blindExit">יציאה</button>
+    </div>
+    <p id="reveal" class="reveal" role="status" hidden></p>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+      <section>
+        <div class="row"><h3>הכלי לבד</h3><div class="seg" id="vel" role="group" aria-label="עוצמת נגינה"></div></div>
+        <div class="chips" id="phrases"></div>
+        <div id="keys"></div>
+      </section>
+      <section id="styleBox">
+        <h3>בתוך באקינג טראק</h3>
+        <p class="muted small" id="styleHint"></p>
+        <div class="chips" id="styles"></div>
+      </section>
+    </div>
+    <section class="card" aria-label="הדירוג שלך">
+      <div class="row"><h3>הדירוג שלך</h3><span id="saved" class="small" role="status"></span></div>
+      <p id="stale" class="small stale" hidden>הדירוג ניתן לגרסה קודמת של הכלי. כדאי להאזין שוב.</p>
+      <div class="stars" id="stars" role="group" aria-label="ציון"></div>
+      <div class="verdict" id="verdict" role="group" aria-label="החלטה"></div>
+      <h4>מה לא עובד?</h4>
+      <div class="chips ink" id="tags"></div>
+      <label for="note">הערה חופשית</label>
+      <textarea id="note" rows="4" placeholder="למשל: ההתקפה חדה מדי בנגינה רכה"></textarea>
+      <button class="link" id="clear">נקה דירוג</button>
+    </section>
+  </div>
+</main>
+<p id="fatal" class="fatal" hidden></p>
+
+<dialog id="summary">
+  <h3>סיכום לסבב הבא</h3>
+  <p class="small">הדירוגים כבר שמורים בקובץ, ו-Claude קורא אותם משם. הטקסט כאן הוא לנוחותך.</p>
+  <pre id="summaryText"></pre>
+  <div class="row"><button class="btn" id="copy">העתק</button><button class="btn ghost" id="closeSummary">סגור</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
