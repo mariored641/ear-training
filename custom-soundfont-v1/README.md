@@ -81,7 +81,7 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 
 ## State of v1 (2026-12-16)
 
-- All 41 styles: mix loudness within ±1.6 dB of the current library (`docs/style-check.json`). No loop clicks on any melodic preset.
+- All 41 styles: mix loudness within ±1.6 dB of the current library (`docs/style-check.json`). Click detector: every melodic preset is clean (≤ 3.4 dB) except 0:89 Warm Pad, which still shows a 5.5 dB bump around key 52.
 - Our 0:26–0:30 also stand in for the bank-1 MS Basic guitars (1:26–1:30) of `tpl_dreamy_d_mixo`.
 - Blind listening test (audio model, same phrase, no names), what it heard in OURS: Rhodes, strings, drums and overdrive recognised; upright bass heard as electric bass (the same happens with the current library); **grand piano heard as nylon guitar / electric piano, steel guitar as harpsichord, choir as accordion, nylon as clean electric guitar**. Side by side the grand scored 4/10 for realism against 9/10 for the current one.
 - Next: piano, steel, nylon and choir: either another synthesis round judged by blind tests, or our own recordings as samples.
