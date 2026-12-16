@@ -758,152 +758,373 @@ def build_synth_strings() -> Patch:
 # ── 3. 0:52 Choir Aahs ───────────────────────────────────────────────────────
 
 def _vocal_formants_for_root(midi_root: int, f0_hz: float) -> list[tuple[float, float]]:
-    """Return cascade vocal-tract poles [(F_hz, BW_hz), ...] for warm, human SATB 'aaah'."""
-    if midi_root <= 49:  # Bass / Baritone section (warm chest + clear singer's ring)
+    """Return cascade vocal-tract poles [(F_hz, BW_hz), ...] for open, warm SATB 'aaah'."""
+    if midi_root <= 49:  # Bass / Baritone section (clear open 'aaah' F1/F2)
         return [
-            (640.0, 96.0),
-            (1085.0, 115.0),
-            (2560.0, 140.0),
-            (3320.0, 185.0),
-            (4600.0, 320.0),
+            (675.0, 78.0),
+            (1085.0, 112.0),
+            (2580.0, 165.0),
+            (3350.0, 220.0),
+            (4700.0, 360.0),
         ]
-    if midi_root <= 68:  # Tenor / Alto blended section (soft rounded 'aaah', never nasal!)
+    if midi_root <= 68:  # Tenor / Alto blended section (open 'aaah' F1 ~705, F2 ~1125)
         return [
-            (685.0, 112.0),
-            (1135.0, 138.0),
-            (2740.0, 160.0),
-            (3500.0, 215.0),
-            (4850.0, 350.0),
+            (705.0, 84.0),
+            (1125.0, 120.0),
+            (2720.0, 175.0),
+            (3500.0, 235.0),
+            (4850.0, 380.0),
         ]
-    # Soprano section (classical formant tuning + bright airy head-voice ring >4 kHz)
-    f1 = max(790.0, f0_hz * 1.03)
-    f2 = max(1350.0, f1 * 1.56)
+    # Soprano section (head-voice vowel tracking F1 above f0)
+    f1 = max(730.0, f0_hz * 1.03)
+    f2 = max(1210.0, f1 * 1.56)
     return [
-        (f1, 122.0),
-        (f2, 148.0),
-        (max(2980.0, f2 * 1.72), 168.0),
-        (max(3800.0, f2 * 2.15), 220.0),
-        (max(5200.0, f2 * 2.85), 360.0),
+        (f1, 92.0),
+        (f2, 130.0),
+        (max(2920.0, f2 * 1.75), 185.0),
+        (max(3720.0, f2 * 2.18), 240.0),
+        (max(5050.0, f2 * 2.88), 380.0),
     ]
 
 
-def _eval_cascade_formants(freqs: np.ndarray, poles: Sequence[tuple[float, float]], peak_comp: float = 0.68) -> np.ndarray:
-    """True Fant all-pole cascade vocal-tract transfer function (preserves natural H1/H2 voice bar!)."""
+def _eval_cascade_formants(freqs: np.ndarray, poles: Sequence[tuple[float, float]], peak_comp: float = 0.90) -> np.ndarray:
+    """True Fant all-pole cascade vocal-tract transfer function with balanced higher-pole correction."""
     H = np.ones_like(freqs, dtype=np.float64)
     for f_c, bw in poles:
         q = max(1.5, f_c / max(25.0, bw))
         r = freqs / f_c
         mag = 1.0 / np.sqrt((1.0 - r * r) ** 2 + (r / q) ** 2)
         H *= np.power(mag, peak_comp)
-    return H
+    # Balanced higher-pole correction (~4-5 dB less 2-4 kHz buzz than +2.10, keeping 'aah' clarity)
+    hpc = 1.0 + 1.15 * np.exp(-0.5 * ((np.log(np.maximum(freqs, 40.0) / 3050.0)) / 0.38) ** 2)
+    return H * hpc
 
 
 def build_choir_aahs() -> Patch:
-    """0:52 Choir Aahs — 20-voice SATB choir with cascade human vocal tract & airy breath (<380 KB)."""
-    sr = 22050  # Covers vocal formants + 4-9.8 kHz aspiration air cleanly in ~295 KB (<380 KB budget!)
-    roots = [31, 39, 45, 51, 57, 63, 69, 75, 81, 87]
+    """0:52 Choir Aahs — 24-voice SATB choir with moving formants, true pitch spread & breath (<380 KB)."""
+    sr = 22050
+    roots = [34, 42, 50, 57, 64, 72, 80]
     zones: list[Zone] = []
+
+    def _render_choir_channel(
+        *,
+        root: int,
+        f0: float,
+        base_poles: list[tuple[float, float]],
+        loop_s: float,
+        pre_s: float,
+        n_singers: int,
+        noise_db: float,
+        target_lufs: float,
+        rng: np.random.Generator,
+        side_i: int,
+    ) -> tuple[np.ndarray, tuple[int, int], float]:
+        n_f0, loop_len, f0_exact = _quantised_loop_grid(f0, loop_s, sr)
+        actual_loop_s = loop_len / float(sr)
+
+        guard = 2800
+        ls = max(guard + int(round(pre_s * sr)), guard + 1024)
+        active_pre = ls - guard
+        u_ring = np.arange(loop_len, dtype=np.float64) / float(loop_len)
+
+        # True choir chorus spread: symmetric cycle pairs across 0..22 cents (exact 0 weighted pitch error)
+        one_cycle_cents = 1200.0 * math.log2((n_f0 + 1) / float(n_f0)) if n_f0 > 4 else 999.0
+        target_pair_cents = [0.0, 2.5, 9.5, 13.5, 17.5, 22.0]
+        pair_indices = list(range(n_singers // 2))
+        rng.shuffle(pair_indices)
+        detune_cycles: list[int] = [0] * n_singers
+        pair_gains: list[float] = [1.0] * n_singers
+        pair_ph0: list[float] = [0.0] * n_singers
+        for slot, idx_p in enumerate(pair_indices):
+            c_tgt = target_pair_cents[idx_p % len(target_pair_cents)]
+            if c_tgt < 0.5:
+                cyc = 0
+            else:
+                c_tgt += float(rng.uniform(-0.8, 0.8))
+                cyc = max(1, int(round(abs(c_tgt) / max(0.05, one_cycle_cents))))
+                max_c = max(1, int(round(24.0 / max(0.05, one_cycle_cents))))
+                cyc = min(cyc, max_c)
+            pg = float(rng.uniform(0.86, 1.16))
+            ph_base = float(rng.uniform(0.0, 1.0))
+            m_a = 2 * slot
+            m_b = 2 * slot + 1
+            detune_cycles[m_a] = cyc
+            detune_cycles[m_b] = -cyc
+            pair_gains[m_a] = pg
+            pair_gains[m_b] = pg
+            pair_ph0[m_a] = ph_base
+            pair_ph0[m_b] = (ph_base + 0.25) % 1.0
+
+        # Per-singer pitch modulation: subtle organic vibrato with wandering rate, bounded drift, fast noise-like pitch jitter
+        n_bins = loop_len // 2 + 1
+        freqs_loop = np.fft.rfftfreq(loop_len, 1.0 / sr)
+        jit_mask = np.where(
+            (freqs_loop >= 10.0) & (freqs_loop <= 60.0),
+            np.sin(math.pi * np.clip((freqs_loop - 10.0) / 50.0, 0.0, 1.0)) / np.sqrt(1.0 + (freqs_loop / 24.0) ** 2),
+            0.0,
+        )
+        thetas_ring: list[np.ndarray] = []
+        betas_ring: list[np.ndarray] = []
+        ams_ring_lin: list[np.ndarray] = []
+        vib_delays: list[float] = []
+        vib_rises: list[float] = []
+
+        for m in range(n_singers):
+            has_vib = ((m // 2) % 4 != 0)
+            if has_vib:
+                vib_hz = float(rng.uniform(4.6, 6.4))
+                vib_bin = max(4, int(round(vib_hz * actual_loop_s)))
+                max_vib_c = 6.5 if root >= 72 else 8.2
+                min_vib_c = 2.8 if root >= 72 else 3.8
+                vib_depth_c = float(rng.uniform(min_vib_c, max_vib_c))
+                f_vib_act = vib_bin / actual_loop_s
+                df_vib = f0_exact * (2.0 ** (vib_depth_c / 1200.0) - 1.0)
+                pm_vib = df_vib / (2.0 * math.pi * f_vib_act)
+                vib_phase = float(rng.uniform(0.0, 2.0 * math.pi))
+                rate_wander = _periodic_multi_sine(
+                    loop_len,
+                    [1, 2, 3, 4, 5, 6],
+                    [0.32, 0.25, 0.18, 0.12, 0.08, 0.05],
+                    rng.uniform(0.0, 2.0 * math.pi, size=6),
+                )
+                fm_depth_rad = float(rng.uniform(1.4, 2.6))
+                phi_vib = vib_phase + 2.0 * math.pi * vib_bin * u_ring + fm_depth_rad * rate_wander
+                vib_am = 0.65 + 0.35 * _periodic_multi_sine(
+                    loop_len, [1, 2, 3, 4], [0.40, 0.30, 0.20, 0.10], rng.uniform(0.0, 2.0 * math.pi, size=4)
+                )
+                vib_sig = vib_am * pm_vib * np.sin(phi_vib)
+                vib_delays.append(float(rng.uniform(0.08, 0.22)))
+                vib_rises.append(float(rng.uniform(0.08, 0.14)))
+            else:
+                vib_sig = np.zeros(loop_len, dtype=np.float64)
+                vib_delays.append(0.10)
+                vib_rises.append(0.10)
+
+            drift_c = float(rng.uniform(1.5, 2.5))
+            df_drift = f0_exact * (2.0 ** (drift_c / 1200.0) - 1.0)
+            drift_sig = _periodic_multi_sine(
+                loop_len,
+                [2, 3, 4, 5],
+                [
+                    0.38 * df_drift / (2.0 * math.pi * (2.0 / actual_loop_s)),
+                    0.28 * df_drift / (2.0 * math.pi * (3.0 / actual_loop_s)),
+                    0.20 * df_drift / (2.0 * math.pi * (4.0 / actual_loop_s)),
+                    0.14 * df_drift / (2.0 * math.pi * (5.0 / actual_loop_s)),
+                ],
+                rng.uniform(0.0, 2.0 * math.pi, size=4),
+            )
+
+            df_spec = jit_mask * rng.rayleigh(scale=1.0, size=n_bins) * np.exp(
+                1j * rng.uniform(0.0, 2.0 * math.pi, size=n_bins)
+            )
+            df_raw = np.fft.irfft(df_spec, n=loop_len)
+            dr = dsp.rms(df_raw)
+            if dr > 1e-12:
+                df_spec /= dr
+            jit_c = float(rng.uniform(6.5, 10.0))
+            df_jit = f0_exact * (2.0 ** (jit_c / 1200.0) - 1.0)
+            theta_jit_spec = np.zeros_like(df_spec)
+            theta_jit_spec[1:] = (df_jit * df_spec[1:]) / (1j * 2.0 * math.pi * freqs_loop[1:])
+            jit_sig = np.fft.irfft(theta_jit_spec, n=loop_len)
+
+            thetas_ring.append(vib_sig + drift_sig + jit_sig)
+
+            b_center = float(rng.uniform(0.32, 0.68))
+            b_curve = b_center + _periodic_multi_sine(
+                loop_len, [1, 2, 3], [0.20, 0.13, 0.08], rng.uniform(0.0, 2.0 * math.pi, size=3)
+            )
+            betas_ring.append(np.clip(b_curve, 0.0, 1.0))
+
+            am_db = float(rng.uniform(0.60, 1.15))
+            am_curve = _periodic_multi_sine(
+                loop_len, [1, 2, 4, 6], [0.45 * am_db, 0.30 * am_db, 0.17 * am_db, 0.08 * am_db],
+                rng.uniform(0.0, 2.0 * math.pi, size=4),
+            )
+            ams_ring_lin.append(dsp.db_to_lin(am_curve))
+
+        # Build 3 vowel-pole tables per singer + inline harmonic spectral shaping
+        k_max = max(1, int(math.floor(0.45 * sr / f0_exact)))
+        k = np.arange(1, k_max + 1, dtype=np.float64)
+        fk = k * f0_exact
+        # Strong low-mid chest rolloff below F1 (-5 dB in 250-500 Hz) + glottal LP + smooth air ceiling
+        harm_env = (
+            np.power(fk / np.sqrt(fk ** 2 + 660.0 ** 2), 2.32)
+            / np.sqrt(1.0 + (fk / 4200.0) ** 2)
+            / np.sqrt(1.0 + (fk / 7500.0) ** 4)
+        )
+
+        ring = np.zeros(loop_len, dtype=np.float64)
+        player_records = []
+        for m in range(n_singers):
+            tract_scale = float(rng.uniform(0.93, 1.08))
+            f_jits = [float(rng.uniform(0.94, 1.06)), float(rng.uniform(0.93, 1.07)),
+                      float(rng.uniform(0.93, 1.08)), float(rng.uniform(0.94, 1.06)),
+                      float(rng.uniform(0.94, 1.06))]
+            bw_jit = float(rng.uniform(0.88, 1.14))
+
+            p_dark = [
+                (fc * tract_scale * f_jits[i] * (0.95 if i == 0 else (0.94 if i == 1 else 0.96)), bw * bw_jit * 1.06)
+                for i, (fc, bw) in enumerate(base_poles)
+            ]
+            p_mid = [
+                (fc * tract_scale * f_jits[i], bw * bw_jit)
+                for i, (fc, bw) in enumerate(base_poles)
+            ]
+            p_open = [
+                (fc * tract_scale * f_jits[i] * (1.05 if i == 0 else (1.06 if i == 1 else 1.04)), bw * bw_jit * 0.94)
+                for i, (fc, bw) in enumerate(base_poles)
+            ]
+
+            base_slope = 1.40 if root <= 68 else 1.15
+            oq = float(rng.uniform(0.56, 0.72))
+            glot_dark = 1.0 / (k ** (base_slope + 0.16))
+            glot_mid = 1.0 / (k ** base_slope)
+            glot_open = 1.0 / (k ** (base_slope - 0.14))
+
+            oq_shape = 0.78 + 0.22 * np.abs(np.sin(math.pi * k * oq))
+            comp = 0.90 if root <= 68 else 0.88
+            w0 = harm_env * glot_dark * oq_shape * _eval_cascade_formants(fk, p_dark, peak_comp=comp)
+            w1 = harm_env * glot_mid * oq_shape * _eval_cascade_formants(fk, p_mid, peak_comp=comp)
+            w2 = harm_env * glot_open * oq_shape * _eval_cascade_formants(fk, p_open, peak_comp=comp)
+            if root >= 80:
+                for wt in (w0, w1, w2):
+                    wt[0] *= 0.70
+
+            ph_shared = rng.uniform(0.0, 2.0 * math.pi, size=k_max)
+            tbl_0 = _bandlimited_table(w0, ph_shared)
+            tbl_1 = _bandlimited_table(w1, ph_shared)
+            tbl_2 = _bandlimited_table(w2, ph_shared)
+
+            n_cyc = n_f0 + detune_cycles[m]
+            ph0 = pair_ph0[m]
+            p_gain = pair_gains[m]
+
+            phase_ring = ph0 + n_cyc * u_ring + thetas_ring[m]
+            s0 = _lookup_table(tbl_0, phase_ring)
+            s1 = _lookup_table(tbl_1, phase_ring)
+            s2 = _lookup_table(tbl_2, phase_ring)
+            bm = betas_ring[m]
+            omb = 1.0 - bm
+            sig_ring = p_gain * ams_ring_lin[m] * ((omb * omb) * s0 + (2.0 * bm * omb) * s1 + (bm * bm) * s2)
+            ring += sig_ring
+            player_records.append((tbl_0, tbl_1, tbl_2, p_gain, n_cyc, ph0))
+
+        phase_shift = _choose_balanced_ring_phase(ring, sr, f0_hz=f0_exact, side_i=side_i)
+        if phase_shift != 0:
+            ring = np.roll(ring, -phase_shift)
+            thetas_ring = [np.roll(th, -phase_shift) for th in thetas_ring]
+            betas_ring = [np.roll(bt, -phase_shift) for bt in betas_ring]
+            ams_ring_lin = [np.roll(am, -phase_shift) for am in ams_ring_lin]
+
+        # Pre-loop staggered singer entrances (0-75 ms) + soft attack (80-135 ms to full) + delayed vibrato onset
+        pre = np.zeros(ls, dtype=np.float64)
+        idx_pre_mod = np.arange(ls) % loop_len
+        u_pre_shifted = (np.arange(ls, dtype=np.float64) + phase_shift) / float(loop_len)
+        t_pre = np.arange(ls, dtype=np.float64) / float(sr)
+        ensemble_env_pre = np.zeros(ls, dtype=np.float64)
+
+        for m in range(n_singers):
+            tbl_0, tbl_1, tbl_2, p_gain, n_cyc, ph0 = player_records[m]
+            delay_s = float(rng.uniform(0.0, 0.075))
+            rise_s = float(rng.uniform(0.080, 0.135))
+            if delay_s + rise_s > (active_pre / float(sr)) - 0.012:
+                rise_s = max(0.040, (active_pre / float(sr)) - 0.012 - delay_s)
+
+            env_pre = np.ones(ls, dtype=np.float64)
+            n_d = int(round(delay_s * sr))
+            n_r = max(16, int(round(rise_s * sr)))
+            if n_d > 0:
+                env_pre[:min(ls, n_d)] = 0.0
+            r_end = min(active_pre, n_d + n_r)
+            if r_end > n_d:
+                u_e = np.linspace(0.0, 1.0, r_end - n_d, endpoint=False)
+                env_pre[n_d:r_end] = 0.5 * (1.0 - np.cos(math.pi * u_e))
+
+            v_del = delay_s + vib_delays[m]
+            v_end = min((active_pre / float(sr)) - 0.005, v_del + vib_rises[m])
+            if v_end > v_del + 0.005:
+                u_v = np.clip((t_pre - v_del) / (v_end - v_del), 0.0, 1.0)
+                vib_env = 0.5 * (1.0 - np.cos(math.pi * u_v))
+            else:
+                vib_env = np.where(t_pre >= v_del, 1.0, 0.0)
+            vib_env[active_pre:] = 1.0
+
+            th_pre = thetas_ring[m][idx_pre_mod] * vib_env
+            phase_pre = ph0 + n_cyc * u_pre_shifted + th_pre
+
+            sd0 = _lookup_table(tbl_0, phase_pre)
+            sd1 = _lookup_table(tbl_1, phase_pre)
+            sd2 = _lookup_table(tbl_2, phase_pre)
+            bm_p = betas_ring[m][idx_pre_mod]
+            omb_p = 1.0 - bm_p
+            sig_pre = env_pre * p_gain * ams_ring_lin[m][idx_pre_mod] * (
+                (omb_p * omb_p) * sd0 + (2.0 * bm_p * omb_p) * sd1 + (bm_p * bm_p) * sd2
+            )
+            pre += sig_pre
+            ensemble_env_pre += env_pre * p_gain
+
+        tone_rms = dsp.rms(ring) + 1e-12
+        ring /= tone_rms
+        pre /= tone_rms
+        if float(np.max(ensemble_env_pre[active_pre:])) > 1e-9:
+            ensemble_env_pre /= float(np.max(ensemble_env_pre[active_pre:]))
+
+        # Formant-shaped aspiration noise + supraglottal >5 kHz breath air, tied strictly to tone envelope
+        h_tract_b = _eval_cascade_formants(freqs_loop, base_poles[:2], peak_comp=0.42)
+        h_tract_b /= max(1.0, float(np.max(h_tract_b)))
+        air_band = 0.65 * np.exp(-0.5 * ((np.log(np.maximum(freqs_loop, 80.0) / 6200.0)) / 0.44) ** 2)
+        sub_breath = 0.30 * np.exp(-0.5 * ((freqs_loop - 42.0) / 18.0) ** 2)
+        h_src_b = (freqs_loop / np.sqrt(freqs_loop ** 2 + 180.0 ** 2)) / np.sqrt(1.0 + (freqs_loop / 9500.0) ** 4)
+        mag_n = (0.55 * h_tract_b + air_band) * h_src_b + sub_breath
+        mag_n[0] = 0.0
+        mag_n[freqs_loop >= 0.45 * sr] = 0.0
+        spec_n = mag_n * rng.rayleigh(scale=1.0, size=n_bins) * np.exp(
+            1j * rng.uniform(0.0, 2.0 * math.pi, size=n_bins)
+        )
+        n_ring = np.fft.irfft(spec_n, n=loop_len)
+        nr = dsp.rms(n_ring)
+        if nr > 1e-12:
+            n_ring /= nr
+        n_mod = 1.0 + 0.18 * _periodic_multi_sine(loop_len, [1, 2, 5], [0.5, 0.3, 0.2], rng.uniform(0, 6.28, 3))
+        n_steady = dsp.db_to_lin(noise_db) * n_ring * n_mod
+        ring = ring + n_steady
+        pre = pre + n_steady[idx_pre_mod] * ensemble_env_pre
+
+        ring_f = _stabilize_ring_envelope(ring, sr, strength=0.86, max_bin_hz=2.0)
+        mdct_safe = ls - 2048
+        pre_final = pre.copy()
+        if mdct_safe > active_pre:
+            xf_len = mdct_safe - active_pre
+            u_xf = np.linspace(0.0, 1.0, xf_len, endpoint=False)
+            w_xf = 0.5 * (1.0 - np.cos(math.pi * u_xf))
+            pre_final[active_pre:mdct_safe] = (1.0 - w_xf) * pre[active_pre:mdct_safe] + w_xf * ring_f[idx_pre_mod[active_pre:mdct_safe]]
+            pre_final[mdct_safe:] = ring_f[idx_pre_mod[mdct_safe:]]
+        else:
+            pre_final[active_pre:] = ring_f[idx_pre_mod[active_pre:]]
+
+        sample_data, loop = _assemble_preloop_and_ring(pre_final, ring_f, ls, sr, target_lufs=target_lufs)
+        return sample_data, loop, f0_exact
 
     for idx, (root, klo, khi) in enumerate(_key_zones_from_roots(roots)):
         f0 = dsp.midi_to_hz(root)
         base_poles = _vocal_formants_for_root(root, f0)
-
-        def _make_singer_tables(m: int, n_p: int, f0_hz: float, k_max: int, sr_: int, rng_: np.random.Generator):
-            k = np.arange(1, k_max + 1, dtype=np.float64)
-            fk = k * f0_hz
-            tract_scale = rng_.uniform(0.925, 1.080)
-            p_soft = [
-                (fc * tract_scale * rng_.uniform(0.97, 1.01), bw * 1.12)
-                for fc, bw in base_poles
-            ]
-            p_open = [
-                (fc * tract_scale * (1.03 if i == 0 else 1.01), bw * 0.94)
-                for i, (fc, bw) in enumerate(base_poles)
-            ]
-
-            oq_soft = rng_.uniform(0.60, 0.72)
-            oq_open = rng_.uniform(0.50, 0.60)
-            slope_s = 1.24 if root <= 68 else 0.88
-            slope_o = 1.10 if root <= 68 else 0.78
-            glottal_soft = (1.0 / (k ** slope_s)) * (0.75 + 0.25 * np.abs(np.sin(math.pi * k * oq_soft)))
-            glottal_open = (1.0 / (k ** slope_o)) * (0.73 + 0.27 * np.abs(np.sin(math.pi * k * oq_open)))
-
-            comp = 0.62 if (54 <= root <= 68) else 0.74
-            air_harm = np.where(
-                fk >= 2400.0,
-                (0.032 if root >= 75 else (0.016 if root >= 69 else 0.006))
-                / (1.0 + (np.maximum(0.0, fk - 2400.0) / 3400.0) ** 1.45),
-                0.0,
-            )
-
-            w_soft = glottal_soft * _eval_cascade_formants(fk, p_soft, peak_comp=comp) + air_harm * 0.8
-            w_open = glottal_open * _eval_cascade_formants(fk, p_open, peak_comp=comp) + air_harm * 1.25
-            # Prevent high soprano fundamental from sounding flutey — open up 2-4 kHz singer's ring!
-            if root >= 75:
-                w_soft[0] *= 0.56
-                w_open[0] *= 0.54
-            elif root >= 69:
-                w_soft[0] *= 0.78
-                w_open[0] *= 0.76
-            return w_soft, w_open, float(rng_.uniform(0.85, 1.15))
-
-        f1_hz = base_poles[0][0]
-        f2_hz = base_poles[1][0]
         f3_hz = base_poles[2][0]
-        breath_eq = [
-            (180.0, -26.0),
-            (f1_hz, -4.0),
-            (f2_hz, -1.5),
-            (2900.0, 2.0),
-            (5200.0, 0.5 if root >= 72 else -1.0),
-            (8400.0, -3.5),
-            (9900.0, -19.0),
-        ]
-        post_eq = [
-            (55.0, -16.0),
-            (180.0, -0.5),
-            (400.0, -1.0),
-            (f1_hz, 1.0 if root < 75 else -1.5),
-            (f2_hz, -0.8 if 54 <= root <= 74 else 1.2),
-            (3050.0, 3.4 if root >= 75 else 2.4),
-            (5200.0, 1.0 if root >= 75 else -0.5),
-            (8400.0, -1.5 if root >= 75 else -3.5),
-            (9900.0, -19.0),
-        ]
 
-        reg_db = float(np.interp(root, [31, 44, 54, 65, 76, 88], [-3.0, -2.5, -0.8, 1.1, 1.6, 3.3]))
-        cutoff = min(9800.0, max(5600.0, f3_hz * 2.8))
-        vib_c = (8.0, 13.5) if root >= 72 else (10.5, 17.5)
-        shared_loop_s = 2.38 + (idx % 3) * 0.08
+        reg_db = float(np.interp(root, [34, 42, 50, 57, 64, 72, 80], [-3.0, -3.0, -0.3, 0.3, 0.4, 2.5, 4.3]))
+        cutoff = min(9200.0, max(7400.0, f3_hz * 3.0))
+        shared_loop_s = 4.35 + (idx % 3) * 0.16
 
-        for side_i, (side_tag, pan_val) in enumerate((("L", -0.82), ("R", 0.82))):
-            rng = np.random.default_rng(52500 + root * 23 + side_i * 13)
-            data, loop, f0_ex = _render_ensemble_channel(
+        for side_i, (side_tag, pan_val) in enumerate((("L", -0.80), ("R", 0.80))):
+            rng = np.random.default_rng(52500 + root * 29 + side_i * 17)
+            data, loop, f0_ex = _render_choir_channel(
+                root=root,
                 f0=f0,
-                sr=sr,
+                base_poles=base_poles,
                 loop_s=shared_loop_s,
-                pre_s=0.15,
-                n_players=10,
-                make_player_tables=_make_singer_tables,
-                vib_hz_range=(5.0, 6.0),
-                vib_cents_range=vib_c,
-                drift_cents=1.8,
-                am_db=0.60,
-                stagger_max_s=0.080,
-                entry_rise_s=0.070,
-                detune_cycles_max=0 if root >= 72 else 1,
-                noise_eq=breath_eq,
-                noise_db=-26.5 if root >= 75 else -29.5,
-                onset_noise_db=-19.5,
-                onset_noise_dur_s=0.110,
-                onset_bright_boost=0.10,
-                onset_bright_dur_s=0.11,
-                onset_scoop_cents=-4.5,
-                pre_vib_onset_scale=0.35,
-                max_drift_cycles=0.16,
-                post_modes=[],
-                post_eq=post_eq,
-                target_lufs=-16.0,
+                pre_s=0.25,
+                n_singers=12,
+                noise_db=-22.8 if root >= 72 else -24.5,
+                target_lufs=-20.5,
                 rng=rng,
                 side_i=side_i,
             )
@@ -915,15 +1136,15 @@ def build_choir_aahs() -> Patch:
                     key=(klo, khi),
                     pan=pan_val,
                     gain_db=reg_db,
-                    attack=0.14,
-                    release=0.38,
+                    attack=0.020,
+                    release=0.42,
                     cutoff_hz=cutoff,
-                    vel_to_cutoff_cents=-1400.0,
-                    reverb=0.34,
+                    vel_to_cutoff_cents=-1550.0,
+                    reverb=0.35,
                 )
             )
 
-    return Patch(bank=0, program=52, name="Choir Aahs", zones=zones, quality=2.9, gain_db=-4.0)
+    return Patch(bank=0, program=52, name="Choir Aahs", zones=zones, quality=2.6, gain_db=-1.2)
 
 
 # ── 4. 0:89 Warm Pad ─────────────────────────────────────────────────────────

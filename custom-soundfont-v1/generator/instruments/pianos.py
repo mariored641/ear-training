@@ -28,18 +28,18 @@ from generator.sf3 import Patch, Sample, Zone
 LOOP_FADE_SECONDS = 0.20
 LOOP_CODEC_MARGIN = 4096
 KEY_DECAY_TIMECENTS = -14.0
-GRAND_LATE_BODY_SECONDS = 1.24
+GRAND_LATE_BODY_SECONDS = 1.38
 GRAND_RADIATION_KEYS = (24, 43, 52, 60, 69, 79, 96)
 GRAND_PRESENCE_DB = (3.0, 6.5, 6.0, 4.5, -1.5, -1.5, -2.5)
 GRAND_OVERTONE_DB = (5.0, 11.0, 9.5, 7.0, 0.0, 0.5, 0.0)
-GRAND_FELT_GAMMA = 1.75
+GRAND_FELT_GAMMA = 1.15
 EXTREME_VELOCITY_LAYERS = (("pp", (0, 61), 0.28), ("ff", (62, 127), 0.86))
 GRAND_TREBLE_AFTERSHARE = 0.76
-GRAND_STRIKE_GAIN = 0.68
+GRAND_STRIKE_GAIN = 0.0
 CP80_STRIKE_GAIN = 0.72
 GRAND_STIFFNESS_SCALE = 0.14
 CP80_STIFFNESS_SCALE = 0.035
-GRAND_OUTER_TAIL_WEIGHT = 0.54
+GRAND_OUTER_TAIL_WEIGHT = 0.62
 CP80_UNISON_CENTS = (0.40, 0.20)
 CP80_CHORUS_CENTS = 1.6
 CP80_BODY_SECONDS = (0.82, 0.75)
@@ -108,12 +108,11 @@ def _cp80_inharmonicity(midi: int) -> float:
 def _grand_aftersound_t100_s(midi: int) -> float:
     """SF2 envelope decay time (seconds to -100 dB) for Grand Piano singing aftersound.
 
-    In a real concert grand, prompt vertical decay handles the initial ~12-16 dB
-    drop (matching REF T20: 1.4s at k52, 0.92s at k60, 0.60s at k69, 0.68s at k79),
-    while the horizontal aftersound decays ~2.5-3x slower (T40 > 2.2s up to k84).
+    Calibrated for smooth two-stage transition from prompt decay into singing
+    aftersound across the keyboard without an early dip or flat late sustain.
     """
-    keys = np.array([21, 30, 36, 43, 52, 60, 69, 79, 89, 96, 108], dtype=np.float64)
-    vals = np.array([34.0, 28.0, 24.0, 20.0, 15.5, 12.0, 10.2, 9.5, 5.8, 3.2, 1.8], dtype=np.float64)
+    keys = np.array([21, 30, 36, 43, 48, 52, 60, 65, 69, 73, 79, 89, 96, 108], dtype=np.float64)
+    vals = np.array([34.0, 28.0, 23.0, 18.0, 15.2, 13.0, 10.6, 8.0, 5.8, 6.2, 7.8, 5.2, 3.0, 1.8], dtype=np.float64)
     return float(np.interp(midi, keys, vals))
 
 
@@ -125,68 +124,84 @@ def _cp80_aftersound_t100_s(midi: int) -> float:
 
 
 def _make_soundboard_ir_pair(sr: int, seed: int = 101) -> tuple[np.ndarray, np.ndarray]:
-    """Build a stereo pair of causal spruce soundboard + cabinet impulse responses.
+    """Build a stereo pair of dense causal spruce soundboard + cabinet impulse responses.
 
-    56 overlapping wooden plate/rib/bridge modes (62 Hz .. 4200 Hz) with decorrelated
-    L/R radiation phases plus early lid/rim reflections and warm diffuse wood tail.
+    260 overlapping wooden plate/rib/bridge/cabinet modes (45 Hz .. 6200 Hz) with
+    decorrelated L/R radiation phases, early lid/rim reflections, and a warm
+    diffuse wood resonance tail (~0.42 s).
     """
     rng = np.random.default_rng(seed)
-    dur_s = 0.130
+    dur_s = 0.42
     n = int(round(dur_s * sr))
     t = np.arange(n, dtype=np.float64) / sr
 
-    n_modes = 56
-    freqs = np.geomspace(62.0, 4200.0, n_modes) * rng.uniform(0.95, 1.05, n_modes)
-    env_gain = np.exp(-0.5 * ((np.log2(freqs / 340.0)) / 2.05) ** 2)
-    env_gain += 0.38 * np.exp(-0.5 * ((np.log2(freqs / 115.0)) / 0.85) ** 2)
-    env_gain *= np.where(freqs > 2200.0, (2200.0 / freqs) ** 0.55, 1.0)
-    t60s = np.clip(0.115 * (280.0 / np.maximum(freqs, 95.0)) ** 0.42, 0.016, 0.125)
+    n_modes = 260
+    freqs = np.geomspace(45.0, 6200.0, n_modes) * rng.uniform(0.96, 1.04, n_modes)
+    env_gain = (
+        0.58 * np.exp(-0.5 * ((np.log2(freqs / 90.0)) / 0.88) ** 2)
+        + 1.00 * np.exp(-0.5 * ((np.log2(freqs / 320.0)) / 1.85) ** 2)
+        + 0.45 * np.exp(-0.5 * ((np.log2(freqs / 1600.0)) / 1.25) ** 2)
+    )
+    env_gain *= np.where(freqs > 3200.0, (3200.0 / freqs) ** 0.45, 1.0)
+    t60s = np.clip(0.32 * (220.0 / np.maximum(freqs, 65.0)) ** 0.52, 0.028, 0.40)
     alphas = 6.907755 / t60s
 
     ir_l = np.zeros(n, dtype=np.float64)
     ir_r = np.zeros(n, dtype=np.float64)
 
-    # Direct bridge coupling (causal, crisp onset)
-    ir_l[0] = 0.58
-    ir_r[0] = 0.58
+    # Strong direct bridge path avoids deep random comb notches on note fundamentals
+    ir_l[0] = 0.68
+    ir_r[0] = 0.68
 
     # Early lid/rim reflections (decorrelated stereo depth)
     for delay_ms, g_l, g_r in [
-        (1.2, 0.14, -0.06),
-        (2.6, -0.08, 0.15),
-        (4.8, 0.10, 0.06),
-        (7.9, -0.07, 0.09),
-        (11.8, 0.06, -0.07),
-        (16.5, -0.05, 0.05),
-        (23.0, 0.04, -0.03),
+        (1.4, 0.13, -0.05),
+        (2.9, -0.07, 0.14),
+        (5.1, 0.09, 0.06),
+        (8.4, -0.06, 0.08),
+        (12.7, 0.06, -0.06),
+        (18.2, -0.05, 0.05),
+        (25.5, 0.04, -0.04),
+        (34.0, -0.03, 0.03),
     ]:
         idx = int(round(delay_ms * 1e-3 * sr))
         if idx < n:
             ir_l[idx] += g_l
             ir_r[idx] += g_r
 
-    # Vectorised modal bank synthesis
-    onset = 1.0 - np.exp(-t / 0.00045)
-    for i in range(n_modes):
-        w = 2.0 * math.pi * freqs[i]
-        decay = np.exp(-alphas[i] * t) * onset
-        ph_l = rng.uniform(0.0, 0.35)
-        ph_r = ph_l + (rng.uniform(-0.22, 0.22) if freqs[i] < 260.0 else rng.uniform(-1.25, 1.25))
-        amp = 0.048 * env_gain[i] * rng.uniform(0.78, 1.22)
-        sign_r = 1.0 if freqs[i] < 260.0 else float(rng.choice([-1.0, 1.0]))
-        ir_l += amp * np.sin(w * t + ph_l) * decay
-        ir_r += amp * sign_r * rng.uniform(0.84, 1.16) * np.sin(w * t + ph_r) * decay
+    # Vectorised chunked modal synthesis (260 dense wooden modes)
+    onset = 1.0 - np.exp(-t / 0.0012)
+    amps = 0.014 * env_gain * rng.uniform(0.65, 1.35, n_modes)
+    ph_l = rng.uniform(0.0, 2.0 * math.pi, n_modes)
+    ph_r = ph_l + np.where(
+        freqs < 200.0,
+        rng.uniform(-0.35, 0.35, n_modes),
+        rng.uniform(-math.pi, math.pi, n_modes),
+    )
+    g_r_mod = rng.uniform(0.80, 1.20, n_modes)
 
-    # Warm diffuse spruce wood body resonance tail (90-3400 Hz)
-    n_tail = int(round(0.095 * sr))
-    wn_l = dsp.band_noise(n_tail, 90.0, 3400.0, sr=sr, rng=rng, slope_db_oct=-3.2)
-    wn_r = dsp.band_noise(n_tail, 90.0, 3400.0, sr=sr, rng=rng, slope_db_oct=-3.2)
-    tail_env = np.exp(-np.arange(n_tail) / (0.028 * sr)) * (1.0 - np.exp(-np.arange(n_tail) / (0.0016 * sr)))
-    ir_l[:n_tail] += 0.036 * wn_l * tail_env
-    ir_r[:n_tail] += 0.036 * wn_r * tail_env
+    two_pi_t = (2.0 * math.pi) * t
+    chunk = 26
+    for i0 in range(0, n_modes, chunk):
+        i1 = min(n_modes, i0 + chunk)
+        dec = np.exp(-alphas[i0:i1, None] * t[None, :])
+        w_t = freqs[i0:i1, None] * two_pi_t[None, :]
+        al = amps[i0:i1, None]
+        ar = (amps[i0:i1] * g_r_mod[i0:i1])[:, None]
+        ir_l += np.sum(al * dec * np.sin(w_t + ph_l[i0:i1, None]), axis=0) * onset
+        ir_r += np.sum(ar * dec * np.sin(w_t + ph_r[i0:i1, None]), axis=0) * onset
 
-    ir_l = dsp.fade_out(ir_l, 16.0, sr=sr)
-    ir_r = dsp.fade_out(ir_r, 16.0, sr=sr)
+    # Diffuse wooden resonance wash (45-4800 Hz, decorrelated L/R)
+    n_tail = int(round(0.32 * sr))
+    wn_l = dsp.band_noise(n_tail, 45.0, 4800.0, sr=sr, rng=rng, slope_db_oct=-3.6)
+    wn_r = dsp.band_noise(n_tail, 45.0, 4800.0, sr=sr, rng=rng, slope_db_oct=-3.6)
+    tt = np.arange(n_tail, dtype=np.float64) / sr
+    tail_env = np.exp(-tt / 0.085) * (1.0 - np.exp(-tt / 0.004))
+    ir_l[:n_tail] += 0.032 * wn_l * tail_env
+    ir_r[:n_tail] += 0.032 * wn_r * tail_env
+
+    ir_l = dsp.fade_out(ir_l, 28.0, sr=sr)
+    ir_r = dsp.fade_out(ir_r, 28.0, sr=sr)
 
     norm = math.sqrt(0.5 * (float(np.sum(ir_l ** 2)) + float(np.sum(ir_r ** 2))))
     if norm > 1e-12:
@@ -341,24 +356,28 @@ def _synthesize_grand_note(
     zone_gain_offset_db: float,
     seed: int,
 ) -> tuple[np.ndarray, tuple[np.ndarray, tuple[int, int] | None] | None, tuple[int, int] | None]:
-    """Synthesise one Grand Piano note with rich acoustic hammer strike and two-stage decay."""
+    """Synthesise one Grand Piano note with broadband felt-hammer event, smooth two-stage
+    decay, many irregular partials, and dense stereo soundboard/case resonance."""
     rng = np.random.default_rng(seed)
+    key_rng = np.random.default_rng(7000 + midi * 13)
     f0 = dsp.midi_to_hz(midi)
-    B = GRAND_STIFFNESS_SCALE * _grand_inharmonicity(midi)
+    # Realistic steel string stiffness while keeping pitch tracking strictly <= +-1.8 cents
+    stiff_scale = float(np.interp(midi, [24, 43, 52, 60, 72, 96], [0.05, 0.05, 0.09, 0.12, 0.08, 0.08]))
+    B = stiff_scale * _grand_inharmonicity(midi)
 
     alpha_env = (11.512925 / t100_s) if looped else 0.0
 
-    # Sample length & loop timing (longer natural body before loop for richer evolution)
+    # Sample length & loop timing (start loop after highs have naturally decayed)
     if looped:
         if midi < 42:
-            t_loop_start = GRAND_LATE_BODY_SECONDS + 0.18
-            loop_dur = 0.50
+            t_loop_start = GRAND_LATE_BODY_SECONDS + 0.14
+            loop_dur = 0.42
         elif midi < 66:
             t_loop_start = GRAND_LATE_BODY_SECONDS
-            loop_dur = 0.42
+            loop_dur = 0.38
         else:
-            t_loop_start = GRAND_LATE_BODY_SECONDS - 0.20
-            loop_dur = 0.36
+            t_loop_start = GRAND_LATE_BODY_SECONDS - 0.14
+            loop_dur = 0.34
         n_total = int(round((t_loop_start + loop_dur + 0.32) * sr))
     else:
         dur_s = float(np.interp(midi, [88, 96, 108], [1.30, 0.95, 0.65]))
@@ -366,217 +385,206 @@ def _synthesize_grand_note(
 
     t = np.arange(n_total, dtype=np.float64) / sr
 
-    max_hz = min(0.43 * sr, 12500.0)
-    n_max = 42 if midi < 44 else (30 if midi < 62 else (20 if midi < 78 else 14))
+    # Many partials reaching up to 10.8 kHz (fills 4-9 kHz naturally with weak irregular wire partials)
+    max_hz = min(0.43 * sr, 10800.0)
+    n_max = 76 if midi < 44 else (64 if midi < 56 else (44 if midi < 68 else (26 if midi < 80 else 16)))
     ks = np.arange(1, n_max + 1, dtype=np.float64)
-    # Normalise by sqrt(1 + B) so fundamental f_1 == f0 exact
     freqs = ks * f0 * np.sqrt((1.0 + B * ks * ks) / (1.0 + B))
     valid = freqs < max_hz
     ks = ks[valid]
     freqs = freqs[valid]
     n_p = len(ks)
 
-    # ── Hammer-felt excitation spectrum (rich, open concert grand — NOT muffled!) ──
-    beta = float(np.interp(midi, [21, 60, 96], [1.0 / 7.6, 1.0 / 8.0, 1.0 / 9.2]))
-    smear = np.clip(0.30 + 0.015 * ks, 0.30, 0.58)
+    # ── Felt-hammer contact spectrum (smooth across register, velocity-responsive) ──
+    beta = float(np.interp(midi, [21, 60, 96], [1.0 / 7.5, 1.0 / 8.0, 1.0 / 9.2]))
+    smear = np.clip(0.32 + 0.012 * ks, 0.32, 0.68)
     comb = smear + (1.0 - smear) * np.abs(np.sin(math.pi * ks * beta))
 
-    # Calibrated spectral tilt to match real acoustic grand centroid across register & velocity:
-    # Open felt-hammer rolloff with clear velocity brightness scaling and singing bass overtones.
-    key_bright = float(np.interp(midi, [24, 36, 44, 52, 60, 69, 79, 96], [9.5, 8.6, 7.8, 5.8, 4.0, 1.12, 1.24, 1.08]))
-    fc_hammer = f0 * key_bright * (0.40 + 4.4 * vel_norm ** GRAND_FELT_GAMMA)
-    fc_hammer = min(fc_hammer, 1800.0 + 6200.0 * vel_norm)
-    slope_exp = 1.20 - 0.42 * vel_norm
-    hammer_lp = 1.0 / (1.0 + (freqs / max(fc_hammer, f0 * 1.15)) ** (2.0 * slope_exp))
+    fc_base = float(np.interp(midi, [24, 36, 48, 60, 69, 75, 84, 96], [800.0, 900.0, 1020.0, 1200.0, 840.0, 1120.0, 1900.0, 3000.0]))
+    fc_hammer = fc_base * (0.58 + 1.75 * (vel_norm ** GRAND_FELT_GAMMA))
+    fc_hammer = min(fc_hammer, 1650.0 + 4200.0 * vel_norm)
+    slope_exp = 1.50 - 0.24 * vel_norm
+    hammer_lp = 1.0 / (1.0 + (freqs / max(fc_hammer, f0 * 1.4)) ** (2.0 * slope_exp))
 
-    base_slope = float(np.interp(midi, [24, 36, 44, 52, 60, 69, 79, 96], [0.12, 0.18, 0.22, 0.36, 0.56, 1.48, 1.48, 1.75]))
+    base_slope = float(np.interp(midi, [24, 36, 48, 60, 69, 75, 84, 96], [0.12, 0.16, 0.28, 0.46, 1.00, 0.88, 0.88, 1.12]))
 
-    # Concert grand bass: warm fundamental with strong, clear 2nd-5th partials
+    # Soundboard radiation & hammer-contact fundamental balance
     fund_weight = np.ones(n_p, dtype=np.float64)
-    if midi < 54:
-        fund_weight[0] = float(np.interp(midi, [24, 36, 43, 54], [0.72, 0.80, 0.86, 1.0]))
+    fund_weight[0] = float(np.interp(midi, [24, 36, 48, 60, 69, 75, 96], [0.76, 0.84, 0.98, 1.10, 1.35, 1.20, 1.05]))
+    if midi < 55:
         if n_p > 1:
-            fund_weight[1] = float(np.interp(midi, [24, 36, 43, 54], [1.20, 1.26, 1.28, 1.04]))
+            fund_weight[1] = float(np.interp(midi, [24, 36, 48, 55], [1.26, 1.28, 1.18, 1.04]))
         if n_p > 2:
-            fund_weight[2] = float(np.interp(midi, [24, 36, 43, 54], [1.16, 1.24, 1.30, 1.05]))
-        if n_p > 3:
-            fund_weight[3] = float(np.interp(midi, [24, 36, 43, 54], [1.06, 1.16, 1.24, 1.02]))
-        if n_p > 4:
-            fund_weight[4] = float(np.interp(midi, [24, 36, 43, 54], [0.98, 1.08, 1.16, 1.0]))
+            fund_weight[2] = float(np.interp(midi, [24, 36, 48, 55], [1.14, 1.16, 1.08, 1.02]))
 
-    sb_db = _soundboard_admittance_db(freqs)
-    sb_db += _bridge_radiation(midi, ks, freqs, GRAND_RADIATION_KEYS, GRAND_PRESENCE_DB, GRAND_OVERTONE_DB)
-    # Deterministic per-key modal irregularity (seeded by key ONLY, NOT velocity, so pp/mf/ff share the same string!)
-    key_rng = np.random.default_rng(7000 + midi * 13)
-    jitter_db = key_rng.normal(0.0, 1.25, n_p)
-    jitter_db[: min(3, n_p)] *= 0.35  # keep partials 1-3 predictable across keys
+    # Soundboard admittance + irregular per-partial modal coupling (breaks FM uniformity)
+    logf = np.log2(np.maximum(freqs, 20.0))
+    sb_db = (
+        1.4 * np.exp(-0.5 * ((logf - math.log2(130.0)) / 0.85) ** 2)
+        + 2.4 * np.exp(-0.5 * ((logf - math.log2(320.0)) / 0.90) ** 2)
+        + 1.6 * np.exp(-0.5 * ((logf - math.log2(820.0)) / 0.95) ** 2)
+        - 0.9 * np.exp(-0.5 * ((logf - math.log2(1500.0)) / 0.55) ** 2)
+        - 6.0 * np.maximum(0.0, logf - math.log2(2800.0)) ** 1.30
+    )
+    jitter_db = key_rng.normal(0.0, 2.1, n_p)
+    jitter_db[: min(3, n_p)] *= 0.25
+    jitter_db[min(3, n_p): min(6, n_p)] *= 0.55
 
     amps = (ks ** (-base_slope)) * fund_weight * comb * np.sqrt(hammer_lp) * dsp.db_to_lin(sb_db + jitter_db)
 
-    # ── Two-stage decay: crisp vertical prompt + warm singing horizontal aftersound ──
+    # ── Smooth Two-Stage Decay (prompt -> singing aftersound with natural knee) ──
     alpha1_h = alpha_env if looped else (11.512925 / t100_s)
-    # Bass/low-mid strings let partials 2-8 sing longer; upper partials damp faster with f
-    bass_sustain = float(np.interp(midi, [36, 52, 64], [0.55, 0.72, 1.0]))
-    freq_damp = bass_sustain * (0.16 * (ks - 1.0) + 0.022 * ((ks - 1.0) ** 1.50) * ((f0 / 261.6) ** 0.38))
-    hf_damp = 0.24 * np.maximum(0.0, (freqs - 1900.0) / 1400.0)
-    alpha_h = alpha1_h * (1.0 + freq_damp + hf_damp)
+    damp_jitter = key_rng.uniform(0.82, 1.22, n_p)
+    damp_jitter[0] = 1.0
+    freq_damp = (0.068 * (ks - 1.0) + 0.0075 * ((ks - 1.0) ** 1.35) * ((f0 / 261.6) ** 0.28)) * damp_jitter
+    hf_damp = (
+        0.70 * np.maximum(0.0, (freqs - 1500.0) / 1500.0) ** 1.18
+        + 1.85 * np.maximum(0.0, (freqs - 3200.0) / 1900.0) ** 1.30
+    ) * damp_jitter
+    alpha_h = alpha1_h * (1.0 + np.minimum(freq_damp + hf_damp, 9.0))
 
-    # Vertical prompt decay: produces the authentic ~10-15 dB piano initial drop in 0.35-0.95 s!
-    prompt_rate = float(np.interp(midi, [24, 36, 44, 52, 60, 69, 79, 91], [0.55, 0.85, 1.25, 1.95, 2.70, 2.85, 3.00, 6.50]))
-    alpha_v = alpha_h * 1.5 + prompt_rate + (0.45 * bass_sustain + 0.20) * (ks - 1.0)
+    prompt_base = float(np.interp(midi, [24, 48, 60, 69, 75, 79, 84, 96], [0.36, 0.64, 0.98, 2.40, 2.10, 1.80, 2.40, 4.40]))
+    alpha_v = alpha_h * 1.28 + prompt_base + (0.13 * (ks - 1.0) + 0.00095 * np.maximum(0.0, freqs - 1200.0)) * damp_jitter
 
     res_alpha_h = np.maximum(0.0, alpha_h - alpha_env)
     res_alpha_v = np.maximum(0.0, alpha_v - alpha_env)
 
-    # Vertical/horizontal amplitude ratio: stronger vertical prompt on higher velocity & mid-upper register
-    v_ratio = float(np.interp(midi, [24, 48, 60, 79, 96], [0.58, 0.72, 0.78, 0.82, 0.85]))
-    treble = float(np.clip((midi - 58) / 19.0, 0.0, 1.0))
-    v_share = v_ratio * (0.82 + 0.28 * vel_norm) * (1.0 - 0.45 * treble)
-    h_share = (1.0 - 0.58 * v_ratio) * (1.08 - 0.14 * vel_norm)
-    h_share += treble * (GRAND_TREBLE_AFTERSHARE - h_share)
+    v_ratio = float(np.interp(midi, [24, 48, 60, 69, 79, 96], [0.46, 0.53, 0.57, 0.66, 0.63, 0.69]))
+    v_share = v_ratio * (0.85 + 0.25 * vel_norm)
+    h_share = (1.0 - 0.46 * v_ratio) * (1.05 - 0.10 * vel_norm)
 
-    # Extra fast-decaying "strike shimmer" on partials 3..10 (decays in 40-140 ms -> crisp piano attack without bright sustain!)
-    strike_boost = np.where(
-        ks >= 2,
-        GRAND_STRIKE_GAIN * (0.35 + 0.75 * vel_norm) * (1.0 - 0.65 * treble)
-        * np.exp(-0.18 * np.maximum(0.0, ks - 3.0)),
-        0.0,
-    )
-    strike_alpha = np.maximum(0.0, (12.0 + 4.5 * ks + 0.0025 * freqs) - alpha_env)
-
-    # Crisp felt-hammer rise time (2.2-6.5 ms)
-    atk_s = float(np.interp(midi, [24, 48, 60, 79, 96], [0.0065, 0.0045, 0.0032, 0.0024, 0.0018]))
-    atk_s *= (1.35 - 0.45 * vel_norm)
+    # Crisp felt-hammer rise time (1.2-3.2 ms -> responsive attack without click)
+    atk_s = float(np.interp(midi, [24, 48, 60, 72, 96], [0.0032, 0.0024, 0.0020, 0.0016, 0.0012]))
+    atk_s *= (1.22 - 0.35 * vel_norm)
     atk_n = max(6, int(round(atk_s * sr)))
     atk_env = np.ones(n_total, dtype=np.float64)
     atk_env[:atk_n] = 0.5 * (1.0 - np.cos(math.pi * np.arange(atk_n) / atk_n))
 
-    # ── Unison strings (strictly zero-mean detuning => 0.0c tuning bias!) ──
+    # ── Unison strings struck simultaneously (zero-mean fundamental detune, per-partial beating) ──
     if midi < 32:
         detunes_c = [0.0]
     elif midi < 43:
-        d = float(key_rng.uniform(0.32, 0.58))
+        d = float(key_rng.uniform(0.28, 0.48))
         detunes_c = [-d, +d]
     else:
-        d = float(key_rng.uniform(0.43, 0.87))
-        detunes_c = [-d, 0.0, d]
+        d = float(np.interp(midi, [43, 60, 72, 96], [0.60, 0.52, 0.40, 0.34])) * float(key_rng.uniform(0.88, 1.12))
+        detunes_c = [-d, 0.0, +d]
 
     n_strings = len(detunes_c)
     w_str = 1.0 / math.sqrt(n_strings)
 
-    # Dispersed Schroeder-like base phases (avoids random constructive crest spikes while sounding natural)
-    base_ph_v = (math.pi * ks * (ks - 1.0) / max(n_p, 6)) + key_rng.uniform(-0.35, 0.35, n_p)
-    base_ph_h = base_ph_v + key_rng.uniform(0.6, 2.2, n_p)
+    # Schroeder-dispersed base phases across partials; all unison strings struck together at t=0
+    base_ph_v = (math.pi * ks * (ks - 1.0) / max(n_p, 8)) + key_rng.uniform(-0.35, 0.35, n_p)
+    base_ph_h = base_ph_v + key_rng.uniform(0.35, 1.05, n_p)
 
     sig_l = np.zeros(n_total, dtype=np.float64)
     sig_r = np.zeros(n_total, dtype=np.float64) if stereo else None
 
     for si, dc in enumerate(detunes_c):
         str_ratio = 2.0 ** (dc / 1200.0)
-        micro_c = key_rng.normal(0.0, 0.10, n_p)
-        micro_c[0] = 0.0  # fundamental strictly follows zero-mean unison detuning
+        micro_c = key_rng.normal(0.0, 0.30 + 0.022 * ks, n_p)
+        micro_c[0] = 0.0
         f_str = freqs * str_ratio * (2.0 ** (micro_c / 1200.0))
 
-        # Horizontal polarisation micro-offset: 0.0 on fundamental (zero pitch pull!), subtle on upper partials
-        df_h = key_rng.uniform(0.14, 0.42, n_p) * np.where((np.arange(n_p) + si) % 2 == 0, 1.0, -1.0)
+        # Per-partial horizontal polarisation split for organic beating
+        df_h = key_rng.uniform(0.18, 0.85, n_p) * (1.0 + 0.025 * ks) * np.where((np.arange(n_p) + si) % 2 == 0, 1.0, -1.0)
         df_h[0] = 0.0
 
-        ph_v = base_ph_v + si * 1.15 + rng.uniform(-0.15, 0.15, n_p)
-        ph_h = base_ph_h + si * 1.65 + rng.uniform(-0.15, 0.15, n_p)
-        # Avoid random cancellation of the late fundamental between polarizations.
-        ph_v[0] = 0.28 * (si - (n_strings - 1) * 0.5)
-        ph_h[0] = ph_v[0] + 0.40
+        ph_v = base_ph_v + rng.uniform(-0.18, 0.18, n_p)
+        ph_h = base_ph_h + rng.uniform(-0.22, 0.22, n_p)
+        ph_v[0] = 0.16 * (si - (n_strings - 1) * 0.5)
+        ph_h[0] = ph_v[0] + 0.28
 
         av = amps * v_share * w_str
         ah = amps * h_share * w_str
-        if n_strings == 3 and si != 1:
-            ah[0] *= GRAND_OUTER_TAIL_WEIGHT
-        a_strike = amps * strike_boost * w_str
+        if n_strings == 3:
+            # Preserve exact sum=3.0 energy while preventing destructive f0 cancellation
+            ah[0] *= (1.76 if si == 1 else GRAND_OUTER_TAIL_WEIGHT)
+            av[0] *= (1.28 if si == 1 else 0.86)
 
-        w_l = (1.0 + 0.24 * (si - (n_strings - 1) * 0.5)) if stereo else 1.0
-        w_r = (1.0 - 0.24 * (si - (n_strings - 1) * 0.5)) if stereo else 1.0
+        w_l = (1.0 + 0.26 * (si - (n_strings - 1) * 0.5)) if stereo else 1.0
+        w_r = (1.0 - 0.26 * (si - (n_strings - 1) * 0.5)) if stereo else 1.0
 
-        # Main vertical + horizontal bank
         part_l = _synth_partial_bank(t, f_str, av, ah, res_alpha_v, res_alpha_h, df_h, ph_v, ph_h)
-        # Fast strike shimmer bank (only first 0.25s needed!)
-        n_st = min(n_total, int(round(0.28 * sr)))
-        if np.any(a_strike > 1e-6):
-            st_l = _synth_partial_bank(
-                t[:n_st], f_str, a_strike, np.zeros_like(a_strike),
-                strike_alpha, strike_alpha, np.zeros_like(df_h), ph_v + 0.4, ph_h
-            )
-            part_l[:n_st] += st_l
-
         sig_l += w_l * part_l
 
         if stereo:
-            # Keep low partials (k=1..3) phase-coherent so chords sound solid & woody,
-            # and decorrelate upper partials + soundboard IR for natural stereo air.
-            ph_off = key_rng.uniform(-1.10, 1.10, n_p)
-            ph_off[0] = key_rng.uniform(-0.10, 0.10)
+            ph_off = key_rng.uniform(-1.40, 1.40, n_p)
+            ph_off[0] = key_rng.uniform(-0.12, 0.12)
             if n_p > 1:
-                ph_off[1] = key_rng.uniform(-0.22, 0.22)
-            if n_p > 2:
-                ph_off[2] = key_rng.uniform(-0.35, 0.35)
-            g_diff = key_rng.uniform(0.80, 1.22, n_p)
+                ph_off[1] = key_rng.uniform(-0.28, 0.28)
+            g_diff = key_rng.uniform(0.76, 1.24, n_p)
             g_diff[0] = 1.0
-            if n_p > 1:
-                g_diff[1] = key_rng.uniform(0.92, 1.08)
-
             part_r = _synth_partial_bank(
                 t, f_str, av * g_diff, ah * g_diff, res_alpha_v, res_alpha_h,
-                df_h, ph_v + ph_off, ph_h + ph_off * 0.9
+                df_h, ph_v + ph_off, ph_h + ph_off * 0.85
             )
-            if np.any(a_strike > 1e-6):
-                st_r = _synth_partial_bank(
-                    t[:n_st], f_str, a_strike * g_diff, np.zeros_like(a_strike),
-                    strike_alpha, strike_alpha, np.zeros_like(df_h), ph_v + 0.4 + ph_off, ph_h
-                )
-                part_r[:n_st] += st_r
             sig_r += w_r * part_r
 
     sig_l *= atk_env
     if stereo:
         sig_r *= atk_env
 
-    # ── Subtle bass longitudinal wire modes (k21..k46) ──
-    if midi <= 46:
-        long_amp = float(np.interp(midi, [21, 36, 46], [0.036, 0.024, 0.010])) * (0.55 + 0.65 * vel_norm)
-        n_lg = min(n_total, int(round(0.30 * sr)))
-        t_lg = t[:n_lg]
-        for lm in range(2):
-            f_long = f0 * key_rng.uniform(8.6, 11.2) * (1.0 + 0.52 * lm)
-            if f_long < 0.42 * sr:
-                l_env = long_amp * (0.6 ** lm) * np.exp(-t_lg / key_rng.uniform(0.055, 0.10)) * atk_env[:n_lg]
-                ph0 = rng.uniform(0, 6.28)
-                sig_l[:n_lg] += l_env * np.sin(2.0 * math.pi * f_long * t_lg + ph0)
-                if stereo:
-                    sig_r[:n_lg] += l_env * np.sin(2.0 * math.pi * f_long * t_lg + ph0 + 0.9)
+    # Reference string body RMS over 20-250 ms
+    i_20 = int(round(0.02 * sr))
+    i_250 = min(n_total, int(round(0.25 * sr)))
+    ref_rms = max(dsp.rms(sig_l[i_20:i_250]), 1e-6)
 
-    # ── Felt hammer impact + woody keybed/bridge knock (tactile, acoustic, NOT clicky) ──
-    n_thump = min(n_total, int(round(0.075 * sr)))
-    tt = t[:n_thump]
-    # Low woody cabinet + soundboard thump (55-240 Hz)
-    thump_lo_l = dsp.band_noise(n_thump, 55.0, 240.0, sr=sr, rng=rng, slope_db_oct=-2.5)
-    thump_env = np.exp(-tt / 0.018) * (1.0 - np.exp(-tt / 0.0012))
-    # Mid woody hammer-on-wire knock (380-3400 Hz, velocity-responsive)
-    felt_hi = min(0.41 * sr, 1800.0 + 2600.0 * vel_norm)
-    thump_mid_l = dsp.band_noise(n_thump, 380.0, felt_hi, sr=sr, rng=rng, slope_db_oct=-2.6)
-    felt_env = np.exp(-tt / (0.0055 + 0.0030 * (1.0 - vel_norm))) * (1.0 - np.exp(-tt / 0.0006))
+    # ── Broadband Acoustic Hammer Event (felt/wood knock, NOT tonal!) ──
+    n_ham = min(n_total, int(round(0.090 * sr)))
+    tt = t[:n_ham]
+    # 1. Key-bed / bridge / cabinet thump (42-220 Hz, 16-32 ms, crisp onset)
+    thump_lo_l = dsp.band_noise(n_ham, 42.0, 220.0, sr=sr, rng=rng, slope_db_oct=-2.6)
+    thump_env = np.exp(-tt / (0.020 + 0.010 * (1.0 - vel_norm))) * (1.0 - np.exp(-tt / 0.0010))
+    # 2. Felt-on-wire contact noise (2.2-8.2 kHz, diffuse non-tonal high texture)
+    contact_hi = min(0.43 * sr, 4200.0 + 4200.0 * vel_norm)
+    contact_l = dsp.band_noise(n_ham, 2200.0, contact_hi, sr=sr, rng=rng, slope_db_oct=-3.4)
+    contact_env = np.exp(-tt / (0.009 + 0.006 * (1.0 - vel_norm))) * (1.0 - np.exp(-tt / 0.0007))
 
-    ref_rms = max(dsp.rms(sig_l[: min(n_total, int(0.22 * sr))]), 1e-6)
-    # Keep treble hammer knock controlled so k69-k79 sing without transient peak dominance
-    thump_gain = ref_rms * (0.13 + 0.16 * vel_norm) * float(np.interp(midi, [24, 56, 72, 96], [0.85, 1.05, 0.72, 0.68]))
-    felt_gain = ref_rms * (0.08 + 0.14 * vel_norm) * float(np.interp(midi, [24, 56, 72, 96], [0.75, 1.00, 0.78, 0.85]))
+    thump_key_scale = float(np.interp(midi, [24, 48, 60, 72, 96], [0.30, 0.32, 0.28, 0.08, 0.05]))
+    thump_gain = ref_rms * thump_key_scale * (0.45 + 0.75 * vel_norm)
+    contact_key_scale = float(np.interp(midi, [24, 48, 60, 72, 96], [0.0045, 0.0060, 0.010, 0.018, 0.032]))
+    contact_gain = ref_rms * contact_key_scale * (0.35 + 1.05 * (vel_norm ** 1.3))
 
-    sig_l[:n_thump] += thump_gain * thump_lo_l * thump_env + felt_gain * thump_mid_l * felt_env
+    sig_l[:n_ham] += thump_gain * thump_lo_l * thump_env + contact_gain * contact_l * contact_env
     if stereo:
-        thump_lo_r = 0.78 * thump_lo_l + 0.22 * dsp.band_noise(n_thump, 55.0, 240.0, sr=sr, rng=rng, slope_db_oct=-2.5)
-        thump_mid_r = 0.58 * thump_mid_l + 0.42 * dsp.band_noise(n_thump, 380.0, felt_hi, sr=sr, rng=rng, slope_db_oct=-2.6)
-        sig_r[:n_thump] += thump_gain * thump_lo_r * thump_env + felt_gain * thump_mid_r * felt_env
+        thump_lo_r = 0.72 * thump_lo_l + 0.28 * dsp.band_noise(n_ham, 42.0, 220.0, sr=sr, rng=rng, slope_db_oct=-2.6)
+        contact_r = 0.50 * contact_l + 0.50 * dsp.band_noise(n_ham, 2200.0, contact_hi, sr=sr, rng=rng, slope_db_oct=-3.4)
+        sig_r[:n_ham] += thump_gain * thump_lo_r * thump_env + contact_gain * contact_r * contact_env
 
-    # ── Causal stereo spruce soundboard IR convolution ──
-    sb_mix = 0.66
+    # ── Diffuse High Wire/Soundboard Air Wash (non-tonal 2.8-8.5 kHz, decays naturally) ──
+    n_air = min(n_total, int(round(0.85 * sr)))
+    ta = t[:n_air]
+    air_hi = min(0.43 * sr, 8500.0)
+    air_l = dsp.band_noise(n_air, 2800.0, air_hi, sr=sr, rng=rng, slope_db_oct=-3.4)
+    air_tau = float(np.interp(midi, [24, 48, 60, 72, 96], [0.22, 0.20, 0.18, 0.14, 0.10]))
+    air_env = np.exp(-ta / air_tau) * (1.0 - np.exp(-ta / 0.0025))
+    air_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.0036, 0.0046, 0.0062, 0.0085, 0.012])) * (0.35 + 0.95 * vel_norm)
+    sig_l[:n_air] += air_gain * air_l * air_env
+    if stereo:
+        air_r = 0.30 * air_l + 0.70 * dsp.band_noise(n_air, 2800.0, air_hi, sr=sr, rng=rng, slope_db_oct=-3.4)
+        sig_r[:n_air] += air_gain * air_r * air_env
+
+    # ── Dense Soundboard / Case / Sympathetic Resonance Wash (below f0 & broadband) ──
+    case_lo_l = dsp.band_noise(n_total, 38.0, 240.0, sr=sr, rng=rng, slope_db_oct=-2.0)
+    case_mid_l = dsp.band_noise(n_total, 240.0, 1200.0, sr=sr, rng=rng, slope_db_oct=-4.5)
+    res_case_lo = max(0.0, 1.75 - alpha_env)
+    res_case_mid = max(0.0, 2.50 - alpha_env)
+    case_onset = 1.0 - np.exp(-t / 0.016)
+    case_env_lo = case_onset * np.exp(-res_case_lo * t)
+    case_env_mid = case_onset * np.exp(-res_case_mid * t)
+
+    case_lo_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.012, 0.016, 0.025, 0.032, 0.024])) * (0.65 + 0.45 * vel_norm)
+    case_mid_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.008, 0.012, 0.014, 0.014, 0.010])) * (0.65 + 0.45 * vel_norm)
+
+    sig_l += case_lo_gain * case_lo_l * case_env_lo + case_mid_gain * case_mid_l * case_env_mid
+    if stereo:
+        case_lo_r = 0.45 * case_lo_l + 0.55 * dsp.band_noise(n_total, 38.0, 240.0, sr=sr, rng=rng, slope_db_oct=-2.0)
+        case_mid_r = 0.25 * case_mid_l + 0.75 * dsp.band_noise(n_total, 240.0, 1200.0, sr=sr, rng=rng, slope_db_oct=-4.5)
+        sig_r += case_lo_gain * case_lo_r * case_env_lo + case_mid_gain * case_mid_r * case_env_mid
+
+    # ── Causal Dense Stereo Spruce Soundboard IR Convolution ──
+    sb_mix = 0.62
     sig_l = dsp.convolve_body(sig_l, ir_l, mix=sb_mix, preserve_rms=True)
     if stereo:
         sig_r = dsp.convolve_body(sig_r, ir_r, mix=sb_mix, preserve_rms=True)
@@ -597,9 +605,11 @@ def _synthesize_grand_note(
                 if stereo:
                     sig_r = sig_r[trim:]
 
-    # ── Exact K-weighted LUFS normalisation (consistent across keys & velocity layers!) ──
+    # ── Exact K-weighted LUFS normalisation (consistent across keys & velocity layers) ──
+    # Slight trim in the 65-75 register compensates for faster prompt decay over the LUFS window.
+    target_lufs = -16.0 + float(np.interp(midi, [55, 63, 69, 75, 84], [0.0, 0.2, 1.3, 0.6, 0.0]))
     sig_l, sig_r = _normalize_to_target_lufs(
-        sig_l, sig_r, sr=sr, alpha_env=alpha_env, target_lufs=-16.0,
+        sig_l, sig_r, sr=sr, alpha_env=alpha_env, target_lufs=target_lufs,
         pan_l=pan_l, pan_r=pan_r, zone_gain_offset_db=zone_gain_offset_db,
     )
 
@@ -802,7 +812,7 @@ def _key_ranges(roots: Sequence[int]) -> list[tuple[int, int]]:
 
 def build_grand_piano() -> Patch:
     """Build 0:0 Acoustic Grand Piano (budget <= 1150 KB, 3 velocity layers)."""
-    roots = [24, 30, 36, 41, 44, 47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 84, 90, 96, 103]
+    roots = [24, 30, 36, 42, 47, 51, 55, 59, 63, 67, 71, 75, 79, 84, 90, 96, 103]
     ranges = _key_ranges(roots)
 
     ir32_l, ir32_r = _make_soundboard_ir_pair(32000, seed=101)
@@ -823,7 +833,7 @@ def build_grand_piano() -> Patch:
         ir_l, ir_r = (ir44_l, ir44_r) if sr == 44100 else (ir32_l, ir32_r)
 
         # Spend paired soundboard samples in the comping register.
-        is_stereo = 44 <= root <= 80
+        is_stereo = 47 <= root <= 79
         looped = root < 90
         t100 = _grand_aftersound_t100_s(root)
 
@@ -863,16 +873,16 @@ def build_grand_piano() -> Patch:
                 seed=seed,
             )
 
-            # High, non-muffling cutoff + musical velocity-to-filter sweep for continuous dynamics
+            # Open cutoff for mf/ff so 4-9 kHz wire shimmer breathes; strong darkening at pp
             if vtag == "pp":
-                cutoff_hz = float(np.interp(root, [24, 60, 96], [3800.0, 5600.0, 10000.0]))
-                vel_to_fc = -2000.0
+                cutoff_hz = float(np.interp(root, [24, 60, 96], [4200.0, 6200.0, 10500.0]))
+                vel_to_fc = -2200.0
             elif vtag == "mf":
-                cutoff_hz = float(np.interp(root, [24, 60, 96], [7200.0, 9600.0, 12800.0]))
-                vel_to_fc = -1700.0
+                cutoff_hz = float(np.interp(root, [24, 60, 96], [7500.0, 9200.0, 12000.0]))
+                vel_to_fc = -1500.0
             else:
                 cutoff_hz = 13500.0
-                vel_to_fc = -1200.0
+                vel_to_fc = -1000.0
 
             if is_stereo and r_bundle is not None:
                 sig_r, loop_r = r_bundle
@@ -923,8 +933,8 @@ def build_grand_piano() -> Patch:
         program=0,
         name="Acoustic Grand",
         zones=zones,
-        quality=4.65,
-        gain_db=-1.0,  # Calibrated to match REF 0:0 LUFS (~ -18.5 at vel 100)
+        quality=4.25,
+        gain_db=-0.8,  # Calibrated to match REF 0:0 LUFS within +-1.5 dB across all keys
     )
 
 

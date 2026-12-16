@@ -1,6 +1,6 @@
 # custom-soundfont-v1
 
-Our own SF3 instrument library: 33 presets, 9.13 MB, every sample synthesised by the Python code in `generator/` (no recordings, no third-party samples). **Draft v1, not wired into the app**: the live library is still `public/soundfonts/packs-v1`.
+Our own SF3 instrument library: 33 presets, 8.95 MB, every sample synthesised by the Python code in `generator/` (no recordings, no third-party samples). **Draft v1, not wired into the app**: the live library is still `public/soundfonts/packs-v1`.
 
     PYTHONUTF8=1 python generator/build.py                # rebuild everything (~4 min, byte-identical)
     PYTHONUTF8=1 python generator/build.py --only bass    # one family or preset (0:33)
@@ -36,7 +36,7 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 
 | Preset | Name | KB | Styles today | Method |
 |---|---|---|---|---|
-| 0:0 | Acoustic Grand Piano | 1153 | 30 | 3-layer stiff-string trichord additive + two-stage decay + stereo spruce soundboard IR |
+| 0:0 | Acoustic Grand Piano | 910 | 30 | 3-layer stiff-string trichord additive + two-stage decay + stereo spruce soundboard IR |
 | 0:2 | Electric Grand CP80 | 390 | – | 3-layer short-scale stiff-string additive + piezo pickup EQ + soft preamp drive + stereo chorus |
 
 ## Keys
@@ -55,8 +55,8 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 
 | Preset | Name | KB | Styles today | Method |
 |---|---|---|---|---|
-| 0:24 | Nylon Guitar | 265 | 11 | dual-polarisation waveguide + cedar modal body IR + 2-vel finger/nail |
-| 0:25 | Steel Acoustic Guitar | 375 | 11 | dual-polarisation waveguide + dreadnought modal body IR + 2-vel finger/pick |
+| 0:24 | Nylon Guitar | 199 | 11 | frequency-dependent string loss + cedar modal body IR + 2-vel finger/nail |
+| 0:25 | Steel Acoustic Guitar | 452 | 11 | frequency-dependent string loss + dreadnought modal body IR + 2-vel finger/pick |
 | 0:105 | Banjo | 125 | new | stiff dual-polarisation waveguide + stretched membrane body IR + 2-vel pick |
 
 ## Electric guitars
@@ -75,7 +75,7 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 |---|---|---|---|---|
 | 0:48 | String Ensemble | 555 | 26 | 28-player bowed Helmholtz ensemble + violin/viola/cello body resonances |
 | 0:50 | Synth Strings 1 | 169 | 6 | divide-down saw+PWM string machine + stereo multi-phase BBD ensemble chorus |
-| 0:52 | Choir Aahs | 336 | 1 | 20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants |
+| 0:52 | Choir Aahs | 387 | 1 | 20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants |
 | 0:61 | Brass Section | 267 | new | 2-vel-layer nonlinear FM shock-wave horn section + bell radiation & tongue accent |
 | 0:89 | Warm Pad | 123 | 5 | 20-voice detuned analog cushion pad + steep resonant low-pass |
 
@@ -83,6 +83,16 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 
 - All 41 styles: mix loudness within ±1.6 dB of the current library (`docs/style-check.json`). Click detector: every melodic preset is clean (≤ 3.4 dB) except 0:89 Warm Pad, which still shows a 5.5 dB bump around key 52.
 - Our 0:26–0:30 also stand in for the bank-1 MS Basic guitars (1:26–1:30) of `tpl_dreamy_d_mixo`.
-- Blind listening test (audio model, same phrase, no names), what it heard in OURS: Rhodes, strings, drums and overdrive recognised; upright bass heard as electric bass (the same happens with the current library); **grand piano heard as nylon guitar / electric piano, steel guitar as harpsichord, choir as accordion, nylon as clean electric guitar**. Side by side the grand scored 4/10 for realism against 9/10 for the current one.
-- Next: piano, steel, nylon and choir: either another synthesis round judged by blind tests, or our own recordings as samples.
+- Blind listening (audio models, same phrase, no names). First pass over 10 presets: Rhodes, strings, drums and overdrive recognised; upright bass heard as electric bass, also with the current library.
+- The four that failed were reworked the same day. Realism 1-10, mean of 4 blind ratings (2 models x 2 orders; small sample, treat ±0.5 as noise), and how often the right instrument was named:
+
+| Preset | first version | now | current library | named correctly now |
+|---|---|---|---|---|
+| 0:0 grand piano | 3.8 | 5.8 | 7.5 | 4 of 4 |
+| 0:25 steel | 2.5 | 3.8 | 4.8 | 1 of 4 |
+| 0:24 nylon | 4.5 | 5.2 | 6.0 | 2 of 4 |
+| 0:52 choir | 3.8 | 3.8 | 5.5 | 3 of 4 (was 1) |
+
+- What helped: `tools/timbre_time.py`. Averages matched REF long before the sounds did; the errors were in how the spectrum evolves (loops that froze the highs, a hole after the attack, hiss before the voice).
+- Next: the owner's own rating in a listening dashboard, then his recordings as samples for steel and nylon.
 - The kits 128:16/24/32/40 need an app change before they are heard: the app always selects 128:0.

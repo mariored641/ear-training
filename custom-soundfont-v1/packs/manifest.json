@@ -5,11 +5,11 @@
     "0:0": {
       "file": "000-000.sf3",
       "name": "Acoustic Grand Piano",
-      "bytes": 1153412,
-      "quality": 4.65,
+      "bytes": 910242,
+      "quality": 4.25,
       "family": "pianos",
       "method": "3-layer stiff-string trichord additive + two-stage decay + stereo spruce soundboard IR",
-      "samples": 98,
+      "samples": 74,
       "budget_kb": 1150,
       "replaces": [
         "0:0"
@@ -130,10 +130,10 @@
     "0:24": {
       "file": "000-024.sf3",
       "name": "Nylon Guitar",
-      "bytes": 265418,
-      "quality": 5.0,
+      "bytes": 199412,
+      "quality": 3.4,
       "family": "guitars_acoustic",
-      "method": "dual-polarisation waveguide + cedar modal body IR + 2-vel finger/nail",
+      "method": "frequency-dependent string loss + cedar modal body IR + 2-vel finger/nail",
       "samples": 18,
       "budget_kb": 330,
       "replaces": [],
@@ -143,10 +143,10 @@
     "0:25": {
       "file": "000-025.sf3",
       "name": "Steel Acoustic Guitar",
-      "bytes": 374648,
-      "quality": 5.0,
+      "bytes": 452368,
+      "quality": 4.0,
       "family": "guitars_acoustic",
-      "method": "dual-polarisation waveguide + dreadnought modal body IR + 2-vel finger/pick",
+      "method": "frequency-dependent string loss + dreadnought modal body IR + 2-vel finger/pick",
       "samples": 20,
       "budget_kb": 520,
       "replaces": [],
@@ -347,11 +347,11 @@
     "0:52": {
       "file": "000-052.sf3",
       "name": "Choir Aahs",
-      "bytes": 336222,
-      "quality": 2.9,
+      "bytes": 387070,
+      "quality": 2.6,
       "family": "ensemble",
       "method": "20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants",
-      "samples": 20,
+      "samples": 14,
       "budget_kb": 380.0,
       "replaces": [
         "0:52"

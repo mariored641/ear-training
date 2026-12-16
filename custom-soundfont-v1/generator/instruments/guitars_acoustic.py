@@ -1,21 +1,10 @@
 """Acoustic plucked strings: Nylon Guitar (0:24), Steel-String Acoustic (0:25), Banjo (0:105).
 
-Physical model:
-- Dual-polarisation waveguide/Karplus-Strong strings (vertical + horizontal modes
-  with fractional-delay allpass tuning, stiffness dispersion, and differential
-  damping for natural two-stage decay).
-- Per-string gauge physics (wound bass vs. plain treble: stiffness dispersion,
-  brightness, decay rate, pluck noise character).
-- Physical bridge-force / velocity pluck excitation (two-level step derivative of
-  triangular displacement -> exact sin(k*pi*beta)/k harmonic spectrum with rich
-  fundamental and natural 1/k upper harmonics, rounded by finger/nail/pick width
-  plus shaped transient noise).
-- Commuted synthetic modal body IR (classical cedar top, dreadnought spruce top,
-  or stretched banjo membrane + resonator).
-- Envelope-flattened crossfade loops with matched SF2 volume-envelope decay
-  continuation (seamless tail, no loop step or buzz).
-- 2 velocity layers (soft finger/light pick vs. hard nail/pick) + vel_to_cutoff,
-  symmetric stereo width via dual-zone micro-detune/panning.
+The guitars synthesise the plucked-string bridge force with material-dependent
+harmonic losses and a faster decay from coupling to the bridge. Fingertip and
+pick contact excite the modal soundboard separately. Two velocity layers shape
+the attack, and unlooped samples preserve the changing balance of harmonics.
+The banjo uses a dual-polarisation waveguide and a membrane/resonator body.
 """
 
 from __future__ import annotations
@@ -115,14 +104,12 @@ def _make_banjo_body_ir(sr: int, seed: int = 10501) -> np.ndarray:
 # Physical Pluck Excitation & Dual-Polarisation String Synthesis
 # ---------------------------------------------------------------------------
 
-def _make_pluck_excitation(
+def _make_banjo_excitation(
     f0: float,
     sr: int,
     *,
     pick_pos: float,
     hard: bool,
-    style: str,  # "nylon" | "steel" | "banjo"
-    wound: bool,
     rng: np.random.Generator,
 ) -> np.ndarray:
     """Physical plucked-string bridge-force excitation: rounded two-level step wave + noise.
@@ -139,50 +126,17 @@ def _make_pluck_excitation(
     beta = float(np.clip(pick_pos, 0.08, 0.45))
     vel_wave = np.where(t < beta, 1.0 - beta, -beta)
 
-    # Blend a touch of triangular displacement (1/k^2) on nylon for warmth while keeping treble clarity
-    if style == "nylon":
-        tri = np.where(t < beta, t / beta, (1.0 - t) / (1.0 - beta))
-        tri = (tri - np.mean(tri)) / (dsp.rms(tri) + 1e-12)
-        vel_wave = vel_wave / (dsp.rms(vel_wave) + 1e-12)
-        if wound:
-            w_vel = 0.64 if hard else 0.46
-        else:
-            w_vel = 0.78 if hard else 0.66
-        base = w_vel * vel_wave + (1.0 - w_vel) * tri
-    else:
-        base = vel_wave / (dsp.rms(vel_wave) + 1e-12)
-
-    # Round edges according to finger flesh vs nail vs celluloid/metal pick
-    if style == "nylon":
-        if wound:
-            corner_hz = (f0 * 14.0 if hard else f0 * 8.5)
-            corner_hz = float(np.clip(corner_hz, 1600.0 if not hard else 2800.0, 8500.0 if hard else 5200.0))
-        else:
-            corner_hz = (f0 * 18.0 if hard else f0 * 12.5)
-            corner_hz = float(np.clip(corner_hz, 2600.0 if not hard else 4200.0, 10500.0 if hard else 7200.0))
-        base = dsp.lowpass(base, min(corner_hz, 0.42 * sr), sr=sr, order=2)
-        noise_amt = 0.26 if hard else 0.16
-    elif style == "steel":
-        corner_hz = (f0 * 34.0 if hard else f0 * 22.0)
-        corner_hz = float(np.clip(corner_hz, 5600.0 if not hard else 10500.0, 17500.0 if hard else 13000.0))
-        base = dsp.lowpass(base, min(corner_hz, 0.44 * sr), sr=sr, order=1)
-        noise_amt = 0.34 if hard else 0.22
-    else:  # banjo
-        corner_hz = float(np.clip(f0 * (36.0 if hard else 22.0), 6500.0, 14500.0))
-        base = dsp.lowpass(base, min(corner_hz, 0.44 * sr), sr=sr, order=1)
-        noise_amt = 0.40 if hard else 0.26
+    base = vel_wave / (dsp.rms(vel_wave) + 1e-12)
+    corner_hz = float(np.clip(f0 * (36.0 if hard else 22.0), 6500.0, 14500.0))
+    base = dsp.lowpass(base, min(corner_hz, 0.44 * sr), sr=sr, order=1)
+    noise_amt = 0.40 if hard else 0.26
 
     base = base / (dsp.rms(base) + 1e-12)
 
     # Organic pink-weighted pluck texture
     pn = dsp.pink_noise(period, rng=rng)
     pn = pn - np.mean(pn)
-    if style == "nylon":
-        pn = dsp.lowpass(pn, min(5400.0 if hard else 2900.0, 0.41 * sr), sr=sr, order=2)
-    elif style == "steel":
-        pn = dsp.lowpass(pn, min(13500.0 if hard else 7500.0, 0.43 * sr), sr=sr, order=2)
-    else:
-        pn = dsp.lowpass(pn, min(12000.0 if hard else 7500.0, 0.43 * sr), sr=sr, order=2)
+    pn = dsp.lowpass(pn, min(12000.0 if hard else 7500.0, 0.43 * sr), sr=sr, order=2)
     pn = pn / (dsp.rms(pn) + 1e-12)
 
     exc = base + noise_amt * pn
@@ -190,27 +144,11 @@ def _make_pluck_excitation(
     # Tactile nail / pick transient in first 3 ms
     n_clk = min(period, int(0.0032 * sr))
     if n_clk >= 8:
-        if style == "nylon":
-            if hard:
-                clk = dsp.band_noise(n_clk, 2000.0, 6800.0, sr=sr, rng=rng)
-                clk *= dsp.exp_decay(n_clk, 0.003, sr=sr) * 0.30
-            else:
-                clk = dsp.band_noise(n_clk, 500.0, 2200.0, sr=sr, rng=rng)
-                clk *= dsp.exp_decay(n_clk, 0.0042, sr=sr) * 0.18
-        elif style == "steel":
-            if hard:
-                clk = dsp.band_noise(n_clk, 2600.0, 10500.0, sr=sr, rng=rng)
-                clk *= dsp.exp_decay(n_clk, 0.0028, sr=sr) * (0.42 if wound else 0.32)
-            else:
-                clk = dsp.band_noise(n_clk, 1600.0, 6200.0, sr=sr, rng=rng)
-                clk *= dsp.exp_decay(n_clk, 0.0036, sr=sr) * 0.22
-        else:  # banjo metal fingerpick snap
-            clk = dsp.band_noise(n_clk, 2400.0, 10500.0, sr=sr, rng=rng)
-            clk *= dsp.exp_decay(n_clk, 0.0025, sr=sr) * (0.58 if hard else 0.30)
+        clk = dsp.band_noise(n_clk, 2400.0, 10500.0, sr=sr, rng=rng)
+        clk *= dsp.exp_decay(n_clk, 0.0025, sr=sr) * (0.58 if hard else 0.30)
         exc[:n_clk] += clk
 
-    ramp_ms = 0.65 if (style == "nylon" and not hard) else 0.22
-    exc = dsp.fade_in(exc, ramp_ms, sr=sr)
+    exc = dsp.fade_in(exc, 0.22, sr=sr)
     return exc / (dsp.rms(exc) + 1e-12)
 
 
@@ -226,12 +164,11 @@ def _apply_attack_pitch_bend(y: np.ndarray, sr: int, cents: float, tau_s: float)
     return np.interp(idx, np.arange(n, dtype=np.float64), y)
 
 
-def _synth_dual_string(
+def _synth_banjo(
     midi: int,
     sr: int,
     dur_s: float,
     *,
-    style: str,
     hard: bool,
     body_ir: np.ndarray,
     body_mix: float,
@@ -242,54 +179,23 @@ def _synth_dual_string(
     f0 = dsp.midi_to_hz(midi)
     n = int(round(dur_s * sr))
 
-    # Gauge boundary: wound bass vs plain treble
-    if style == "nylon":
-        wound = midi <= 55  # E2..G3 wound bass; G3..E4+ plain nylon
-        if wound:
-            t60_v = 3.8 * ((58.0 / max(36.0, float(midi))) ** 0.40)
-            bright_v = 0.74 + (0.12 if hard else -0.04)
-            bright_h = bright_v * 0.88
-            pick_pos = 0.16 if hard else 0.23
-        else:
-            # Compensate Karplus-Strong per-second damping (scales with f0) so treble sings & sustains
-            hi_frac = min(1.0, (midi - 55) / 18.0)
-            t60_v = 4.6 * ((58.0 / float(midi)) ** 0.16)
-            bright_v = (0.80 + 0.16 * hi_frac) + (0.05 if hard else -0.01)
-            bright_h = bright_v * 0.94
-            pick_pos = 0.125 if hard else 0.155
-        t60_h = t60_v * 1.42
-        stiffness = 0.012 if wound else 0.006
-        detune_cents = 1.0 if wound else 1.4
-        pol_mix_h = 0.35
-    elif style == "steel":
-        wound = midi <= 58  # E2..A3 phosphor-bronze wound; B3..E4+ plain steel
-        t60_v = (4.4 if wound else 3.6) * ((58.0 / max(36.0, float(midi))) ** 0.50)
-        t60_h = t60_v * 1.50
-        bright_v = (0.91 if wound else 0.88) + (0.05 if hard else -0.04)
-        bright_h = bright_v * 0.91
-        stiffness = 0.030 if wound else 0.045
-        pick_pos = 0.13 if hard else 0.18
-        detune_cents = 1.4 if wound else 1.9
-        pol_mix_h = 0.40
-    else:  # banjo
-        wound = midi <= 50
-        t60_v = 1.08 * ((60.0 / max(40.0, float(midi))) ** 0.60)
-        t60_h = t60_v * 1.28
-        bright_v = 0.97 if hard else 0.92
-        bright_h = bright_v * 0.94
-        stiffness = 0.055
-        pick_pos = 0.085 if hard else 0.125
-        detune_cents = 2.0
-        pol_mix_h = 0.30
+    t60_v = 1.08 * ((60.0 / max(40.0, float(midi))) ** 0.60)
+    t60_h = t60_v * 1.28
+    bright_v = 0.97 if hard else 0.92
+    bright_h = bright_v * 0.94
+    stiffness = 0.055
+    pick_pos = 0.085 if hard else 0.125
+    detune_cents = 2.0
+    pol_mix_h = 0.30
 
     bright_v = float(np.clip(bright_v, 0.16, 0.985))
     bright_h = float(np.clip(bright_h, 0.14, 0.96))
 
-    exc_v = _make_pluck_excitation(
-        f0, sr, pick_pos=pick_pos, hard=hard, style=style, wound=wound, rng=rng,
+    exc_v = _make_banjo_excitation(
+        f0, sr, pick_pos=pick_pos, hard=hard, rng=rng,
     )
-    exc_h = _make_pluck_excitation(
-        f0, sr, pick_pos=min(0.42, pick_pos * 1.15), hard=hard, style=style, wound=wound, rng=rng,
+    exc_h = _make_banjo_excitation(
+        f0, sr, pick_pos=min(0.42, pick_pos * 1.15), hard=hard, rng=rng,
     )
 
     f_v = f0 * (2.0 ** (-detune_cents * 0.3 / 1200.0))
@@ -311,13 +217,8 @@ def _synth_dual_string(
     y = y_v + pol_mix_h * y_h
 
     # Subtle pluck-tension pitch bend on onset (smaller on high treble to keep pitch rock-solid)
-    if style == "banjo":
-        bend_c = (12.0 if hard else 5.5) * (0.65 if midi >= 72 else 1.0)
-        y = _apply_attack_pitch_bend(y, sr, cents=bend_c, tau_s=0.020)
-    elif style == "steel" and hard:
-        y = _apply_attack_pitch_bend(y, sr, cents=4.0, tau_s=0.018)
-    elif style == "nylon" and hard:
-        y = _apply_attack_pitch_bend(y, sr, cents=3.0, tau_s=0.018)
+    bend_c = (12.0 if hard else 5.5) * (0.65 if midi >= 72 else 1.0)
+    y = _apply_attack_pitch_bend(y, sr, cents=bend_c, tau_s=0.020)
 
     # Commuted body resonance
     y = dsp.convolve_body(y, body_ir, mix=body_mix, preserve_rms=True)
@@ -325,35 +226,12 @@ def _synth_dual_string(
     # Subtle tactile wood/head knock on attack
     n_kn = min(n, int(0.015 * sr))
     early_ref = dsp.rms(y[:min(n, int(0.10 * sr))]) + 1e-6
-    if style == "nylon":
-        kn = dsp.band_noise(n_kn, 100.0, 380.0, sr=sr, rng=rng) * dsp.exp_decay(n_kn, 0.013, sr=sr)
-        y[:n_kn] += kn * (0.042 if hard else 0.025) * early_ref
-    elif style == "steel":
-        kn = dsp.band_noise(n_kn, 130.0, 560.0, sr=sr, rng=rng) * dsp.exp_decay(n_kn, 0.011, sr=sr)
-        y[:n_kn] += kn * (0.038 if hard else 0.020) * early_ref
-    else:  # banjo membrane pop
-        kn = dsp.band_noise(n_kn, 250.0, 1600.0, sr=sr, rng=rng) * dsp.exp_decay(n_kn, 0.010, sr=sr)
-        y[:n_kn] += kn * (0.11 if hard else 0.06) * early_ref
+    kn = dsp.band_noise(n_kn, 250.0, 1600.0, sr=sr, rng=rng) * dsp.exp_decay(n_kn, 0.010, sr=sr)
+    y[:n_kn] += kn * (0.11 if hard else 0.06) * early_ref
 
-    # Gentle acoustic tonal balance (matched to real cedar/dreadnought/banjo spectral tilt)
-    if style == "nylon":
-        # Warm fundamental + clear cedar/nail presence, singing treble, avoid boxy 680 Hz
-        y = dsp.biquad(y, "lowshelf", 220.0, sr=sr, q=0.7, gain_db=1.5)
-        y = dsp.biquad(y, "peak", 680.0, sr=sr, q=0.9, gain_db=-2.0)
-        y = dsp.biquad(y, "highshelf", 1600.0, sr=sr, q=0.7, gain_db=5.5 if hard else 3.5)
-        if midi >= 64:
-            y = dsp.biquad(y, "peak", 1600.0, sr=sr, q=0.75, gain_db=4.2)
-            y = dsp.biquad(y, "highshelf", 1200.0, sr=sr, q=0.7, gain_db=3.8)
-    elif style == "steel":
-        # Dreadnought woody warmth + shimmering phosphor-bronze/steel top (>1.9 kHz)
-        y = dsp.biquad(y, "lowshelf", 180.0, sr=sr, q=0.7, gain_db=1.0)
-        y = dsp.biquad(y, "peak", 550.0, sr=sr, q=0.9, gain_db=-2.0)
-        y = dsp.biquad(y, "highshelf", 1900.0, sr=sr, q=0.7, gain_db=6.4 if hard else 4.5)
-    else:  # banjo
-        # Tight low-cut, unmistakable nasal membrane bite, bright metallic sparkle
-        y = dsp.highpass(y, 195.0, sr=sr, order=2)
-        y = dsp.biquad(y, "peak", 1650.0, sr=sr, q=0.85, gain_db=6.5)
-        y = dsp.biquad(y, "highshelf", 2800.0, sr=sr, q=0.7, gain_db=7.5 if hard else 5.0)
+    y = dsp.highpass(y, 195.0, sr=sr, order=2)
+    y = dsp.biquad(y, "peak", 1650.0, sr=sr, q=0.85, gain_db=6.5)
+    y = dsp.biquad(y, "highshelf", 2800.0, sr=sr, q=0.7, gain_db=7.5 if hard else 5.0)
 
     y = dsp.dc_block(y, sr=sr, hz=25.0)
     y = dsp.trim_leading_silence(y, thresh_db=-55.0, pre_ms=0.2, sr=sr)
@@ -361,61 +239,132 @@ def _synth_dual_string(
 
 
 # ---------------------------------------------------------------------------
-# Seamless Envelope-Flattened Looping & Sample Builders
+# Guitar String Losses & Sample Builders
 # ---------------------------------------------------------------------------
 
-def _build_looped_sample(
-    name: str,
-    y: np.ndarray,
+def _synth_guitar(
     midi: int,
     sr: int,
     *,
-    loop_start_s: float,
-    loop_len_s: float,
-    target_rms: float,
-) -> tuple[Sample, float, float]:
-    """Build a seamless crossfade-looped sample with constant-RMS loop region."""
+    nylon: bool,
+    hard: bool,
+    body_ir: np.ndarray,
+    seed: int,
+) -> np.ndarray:
+    """Render bridge force with separate radiation and internal string losses."""
+    rng = np.random.default_rng(seed)
     f0 = dsp.midi_to_hz(midi)
-    ls = int(round(loop_start_s * sr))
-    le = int(round((loop_start_s + loop_len_s) * sr))
-    ls = max(2048, min(ls, len(y) - 4096))
-    le = max(ls + int(0.20 * sr), min(le, len(y) - 2048))
-    xf = min(int(0.14 * sr), (le - ls) // 3)
+    wound = midi <= (55 if nylon else 58)
+    n = round((2.85 if nylon else 3.25) * sr)
+    t = np.arange(n, dtype=np.float64) / sr
+    k = np.arange(1, int(0.45 * sr / f0) + 1, dtype=np.float64)
+    stiffness = (0.000014 if wound else 0.000006) if nylon else (0.000030 if wound else 0.000045)
+    freqs = k * f0 * np.sqrt((1.0 + stiffness * k**2) / (1.0 + stiffness))
+    k = k[freqs < 0.45 * sr]
+    freqs = freqs[:len(k)]
 
-    # Measure natural decay rate (dB/s) across the loop region
-    win = max(int(0.06 * sr), int(4.0 * sr / f0))
-    r1 = dsp.rms(y[max(0, ls - win // 2):min(len(y), ls + win // 2)]) + 1e-12
-    r2 = dsp.rms(y[max(0, le - win // 2):min(len(y), le + win // 2)]) + 1e-12
-    dt_s = max(0.05, (le - ls) / sr)
-    rate_db_s = max(4.0, min(50.0, (20.0 * math.log10(r1 / r2)) / dt_s))
+    # A triangular displacement gives sin(pi*k*pluck)/k in bridge force.
+    # The contact width of a finger or pick smooths the initial displacement.
+    pluck = (0.14 if hard else 0.175) if nylon else (0.125 if hard else 0.17)
+    if nylon:
+        contact_hz = (2800.0 if hard else 2100.0) * (f0 / 220.0)**0.20
+    else:
+        contact_hz = 6500.0 if hard else 4400.0
+    strengths = np.sin(np.pi * k * pluck) / k
+    strengths *= np.exp(-0.5 * (freqs / contact_hz)**2)
+    if nylon:
+        strengths *= rng.uniform(0.76, 1.24, len(k))
+    else:
+        strengths *= rng.uniform(0.90, 1.10, len(k))
 
-    # Compensate decay smoothly starting at t_ref = ls - xf so [ls-xf, le+post] is stationary
-    y_flat = y.copy()
-    t_ref = max(0, ls - xf)
-    idx = np.arange(t_ref, len(y_flat), dtype=np.float64)
-    comp_db = np.minimum(24.0, rate_db_s * (idx - t_ref) / sr)
-    y_flat[t_ref:] *= np.power(10.0, comp_db / 20.0)
+    # Coupling to the bridge drains one polarisation faster. Material loss
+    # grows with frequency in both polarisations, most strongly for nylon.
+    low_decay = (14.2 if nylon else 5.0) * (f0 / 220.0)**0.16
+    if nylon:
+        bending_loss = (freqs / 1850.0)**2.7
+        internal_loss = low_decay + 92.0 * bending_loss / (1.0 + bending_loss)
+        internal_loss -= 4.2 / (1.0 + (freqs / 175.0)**4)
+        # Let the fundamental decay faster so partials 2-6 stay audible in the tail.
+        internal_loss[0] += 5.5
+    else:
+        internal_loss = low_decay + 23.0 * freqs**2 / (freqs**2 + 2500.0**2)
+        # The spruce top draws gentle extra energy near its lowest bending mode.
+        bridge_loss_peak = 4.0 * np.exp(-0.5 * ((freqs - 182.0) / 47.0)**2)
+        internal_loss += bridge_loss_peak
+    bridge_loss = (15.0 if nylon else 25.0) + (9.0 if nylon else 10.0) * freqs / (freqs + (550.0 if nylon else 520.0))
+    slow_weight = 0.65 if nylon else 0.76
+    pol_detunes = rng.uniform(0.8, 2.4, len(k)) * rng.choice([-1.0, 1.0], len(k))
+    pol_detunes[0] = 0.7 if nylon else 0.5
+    if not nylon:
+        pol_detunes[1:] *= 0.65
 
-    looped, (l0, l1) = dsp.make_crossfade_loop(
-        y_flat, ls, le, xfade=xf, align_period_hz=f0, sr=sr, equal_power=True, post_margin=2048,
-    )
+    y = np.zeros(n, dtype=np.float64)
+    for strength, freq, slow, fast, detune_c in zip(
+        strengths, freqs, internal_loss, bridge_loss, pol_detunes
+    ):
+        f_fast = freq * (2.0 ** (detune_c / 1200.0))
+        slow_decay = np.exp((-slow * math.log(10.0) / 20.0) * t)
+        fast_decay = np.exp((-(slow + fast * 0.65) * math.log(10.0) / 20.0) * t)
+        y += strength * (
+            slow_weight * slow_decay * np.sin(2.0 * np.pi * freq * t)
+            + (1.0 - slow_weight) * fast_decay * np.sin(2.0 * np.pi * f_fast * t)
+        )
 
-    seg = looped[int(0.08 * sr):min(len(looped), int(0.55 * sr))]
-    err_c = dsp.measure_f0_cents(seg, f0, sr=sr)
-    cents = 0.0
-    if err_c is not None and abs(err_c) < 45.0:
-        cents = float(-err_c)
+    y = dsp.fade_in(y, 0.50 if nylon and not hard else (0.42 if not nylon else 0.25), sr=sr)
+    if hard:
+        y = _apply_attack_pitch_bend(y, sr, cents=2.2 if nylon else 3.0, tau_s=0.015)
 
-    early = looped[:min(len(looped), int(0.40 * sr))]
-    cur_rms = dsp.rms(early) + 1e-12
-    looped = looped * (target_rms / cur_rms)
-    pk = float(np.max(np.abs(looped))) + 1e-12
-    if pk > 0.95:
-        looped = looped * (0.95 / pk)
+    # Contact is a separate, aperiodic excitation of the soundboard. Only
+    # the plucked string goes into the long decay.
+    early_rms = dsp.rms(y[:round(0.050 * sr)])
+    if nylon:
+        # Subtle warm flesh thump routed through the body IR.
+        thump_n = round(0.014 * sr)
+        thump = dsp.band_noise(thump_n, 420.0, 1850.0, sr=sr, rng=rng)
+        thump *= dsp.exp_decay(thump_n, 0.012, sr=sr)
+        thump = dsp.fade_in(thump, 0.30, sr=sr)
+        y[:thump_n] += thump * early_rms * (0.10 if hard else 0.08)
+    else:
+        contact_n = round(0.014 * sr)
+        low, high = (1700.0, 7400.0) if hard else (1100.0, 4600.0)
+        contact = dsp.band_noise(contact_n, low, high, sr=sr, rng=rng)
+        contact *= dsp.exp_decay(contact_n, 0.015, sr=sr)
+        contact = dsp.fade_in(contact, 0.65, sr=sr)
+        y[:contact_n] += contact * early_rms * (0.11 if hard else 0.075)
 
-    env_hold_s = t_ref / sr
-    env_decay_s = 100.0 / rate_db_s
-    return Sample(name=name, data=looped, rate=sr, root=midi, cents=cents, loop=(l0, l1)), env_hold_s, env_decay_s
+    y = dsp.convolve_body(y, body_ir, mix=0.65 if nylon else 0.63, preserve_rms=True)
+    if nylon:
+        # Crisp short finger/nail release noise (5-15 ms, 2-9 kHz, velocity dependent).
+        rel_n = round((0.010 if hard else 0.013) * sr)
+        r_lo, r_hi = (2700.0, 9400.0) if hard else (2500.0, 9100.0)
+        nail = dsp.band_noise(rel_n, r_lo, r_hi, sr=sr, rng=rng)
+        nail *= dsp.exp_decay(rel_n, 0.0038 if hard else 0.0050, sr=sr)
+        nail = dsp.fade_in(nail, 0.20, sr=sr)
+        nail = dsp.fade_out(nail, 2.0, sr=sr)
+        y[:rel_n] += nail * early_rms * (1.85 if hard else 1.50)
+
+        # A brief force pulse moves the top and back as the fingertip releases.
+        pulse_n = round(0.0035 * sr)
+        pulse = np.sin(np.pi * np.arange(pulse_n) / pulse_n)**2
+        wood = dsp.modal_bank(
+            np.pad(pulse, (0, round(0.055 * sr) - pulse_n)),
+            [108.0, 185.0, 275.0, 385.0], [0.068, 0.055, 0.042, 0.030],
+            [0.85, 1.0, 0.65, 0.35], sr=sr,
+        )
+        wood = dsp.fade_out(dsp.peak_normalize(wood), 12.0, sr=sr)
+        y[:len(wood)] += wood * early_rms * (0.30 if hard else 0.24)
+    else:
+        # Dreadnought body knock and low-mid bloom in the first 100 ms.
+        pulse_n = round(0.0045 * sr)
+        pulse = np.sin(np.pi * np.arange(pulse_n) / pulse_n)**2
+        wood = dsp.modal_bank(
+            np.pad(pulse, (0, round(0.110 * sr) - pulse_n)),
+            [96.0, 162.0, 230.0], [0.095, 0.080, 0.058],
+            [0.95, 1.0, 0.60], sr=sr,
+        )
+        wood = dsp.fade_out(dsp.peak_normalize(wood), 18.0, sr=sr)
+        y[:len(wood)] += wood * early_rms * (0.28 if hard else 0.24)
+    return dsp.dc_block(y, sr=sr, hz=25.0)
 
 
 def _build_oneshot_sample(
@@ -425,6 +374,7 @@ def _build_oneshot_sample(
     sr: int,
     *,
     target_rms: float,
+    level_window: float = 0.30,
 ) -> Sample:
     """Create an unlooped Sample with smooth natural decay to silence and fine-tuning."""
     f0 = dsp.midi_to_hz(midi)
@@ -436,7 +386,7 @@ def _build_oneshot_sample(
     if err_c is not None and abs(err_c) < 45.0:
         cents = float(-err_c)
 
-    early = y[:min(len(y), int(0.30 * sr))]
+    early = y[:min(len(y), int(level_window * sr))]
     cur_rms = dsp.rms(early) + 1e-12
     y = y * (target_rms / cur_rms)
     pk = float(np.max(np.abs(y))) + 1e-12
@@ -502,7 +452,7 @@ def _stereo_zones(
 # ---------------------------------------------------------------------------
 
 def build_nylon_guitar() -> Patch:
-    sr = 32000
+    sr = 22050
     body_ir = _make_guitar_body_ir(
         sr,
         air_hz=96.0, air_db=5.5,
@@ -518,28 +468,22 @@ def build_nylon_guitar() -> Patch:
     zones: list[Zone] = []
 
     for idx, (r, kr) in enumerate(zip(roots, ranges)):
-        dur_s = 2.35 if r <= 58 else (2.10 if r <= 72 else 1.90)
-        loop_start = 1.40 if r <= 58 else (1.20 if r <= 72 else 1.02)
-        loop_len = 0.48 if r <= 58 else 0.40
-
-        reg_trim_db = -min(6.8, 0.32 * max(0, r - 60))
+        reg_trim_db = -min(7.5, 0.32 * max(0, r - 60))
 
         # Layer 1: Soft finger-pad sample (shared across pp/mp and mf zones)
-        y_soft = _synth_dual_string(
-            r, sr, dur_s, style="nylon", hard=False,
-            body_ir=body_ir, body_mix=0.70, seed=24100 + idx,
+        y_soft = _synth_guitar(
+            r, sr, nylon=True, hard=False, body_ir=body_ir, seed=24100 + idx,
         )
-        s_soft, hold_s, dec_s = _build_looped_sample(
-            f"nyl_s_{r}", y_soft, r, sr,
-            loop_start_s=loop_start, loop_len_s=loop_len, target_rms=0.11,
+        s_soft = _build_oneshot_sample(
+            f"nyl_s_{r}", y_soft, r, sr, target_rms=0.11, level_window=0.40,
         )
         # Zone 1a: Soft finger (vel 0..68) — raised to match REF's gentle low-velocity dynamics
         zones.extend(_stereo_zones(
             s_soft, kr, (0, 68),
             gain_db=4.4 + reg_trim_db,
-            pan_spread=0.22, detune_cents=1.0,
-            attack=0.004, hold=hold_s, decay=dec_s, sustain_db=-100.0,
-            release=0.13, key_decay=-8.0,
+            pan_spread=0.22, detune_cents=0.0,
+            attack=0.003, hold=0.0, decay=0.0, sustain_db=0.0,
+            release=0.13, key_decay=0.0,
             cutoff_hz=min(13000.0, 5600.0 + (r - 40) * 160.0),
             vel_to_cutoff_cents=-1200.0,
             reverb=0.16,
@@ -548,35 +492,33 @@ def build_nylon_guitar() -> Patch:
         zones.extend(_stereo_zones(
             s_soft, kr, (69, 102),
             gain_db=-2.8 + reg_trim_db,
-            pan_spread=0.22, detune_cents=1.0,
-            attack=0.003, hold=hold_s, decay=dec_s, sustain_db=-100.0,
-            release=0.13, key_decay=-8.0,
-            cutoff_hz=min(14000.0, 6800.0 + (r - 40) * 160.0),
-            vel_to_cutoff_cents=-1200.0,
-            reverb=0.16,
-        ))
-
-        # Layer 2: Hard nail+flesh (vel 103..127)
-        y_hard = _synth_dual_string(
-            r, sr, dur_s, style="nylon", hard=True,
-            body_ir=body_ir, body_mix=0.66, seed=24200 + idx,
-        )
-        s_hard, hold_h, dec_h = _build_looped_sample(
-            f"nyl_h_{r}", y_hard, r, sr,
-            loop_start_s=loop_start, loop_len_s=loop_len, target_rms=0.11,
-        )
-        zones.extend(_stereo_zones(
-            s_hard, kr, (103, 127),
-            gain_db=1.6 + reg_trim_db,
-            pan_spread=0.24, detune_cents=1.1,
-            attack=0.002, hold=hold_h, decay=dec_h, sustain_db=-100.0,
-            release=0.13, key_decay=-8.0,
-            cutoff_hz=min(15000.0, 9000.0 + (r - 40) * 160.0),
+            pan_spread=0.22, detune_cents=0.0,
+            attack=0.0015, hold=0.0, decay=0.0, sustain_db=0.0,
+            release=0.13, key_decay=0.0,
+            cutoff_hz=min(15500.0, 9200.0 + (r - 40) * 160.0),
             vel_to_cutoff_cents=-1100.0,
             reverb=0.16,
         ))
 
-    return Patch(bank=0, program=24, name="Nylon Guitar", zones=zones, quality=5.0, gain_db=-1.2)
+        # Layer 2: Hard nail+flesh (vel 103..127)
+        y_hard = _synth_guitar(
+            r, sr, nylon=True, hard=True, body_ir=body_ir, seed=24200 + idx,
+        )
+        s_hard = _build_oneshot_sample(
+            f"nyl_h_{r}", y_hard, r, sr, target_rms=0.11, level_window=0.40,
+        )
+        zones.extend(_stereo_zones(
+            s_hard, kr, (103, 127),
+            gain_db=1.6 + reg_trim_db,
+            pan_spread=0.24, detune_cents=0.0,
+            attack=0.0012, hold=0.0, decay=0.0, sustain_db=0.0,
+            release=0.13, key_decay=0.0,
+            cutoff_hz=min(16500.0, 11000.0 + (r - 40) * 160.0),
+            vel_to_cutoff_cents=-1000.0,
+            reverb=0.16,
+        ))
+
+    return Patch(bank=0, program=24, name="Nylon Guitar", zones=zones, quality=3.4, gain_db=-1.2)
 
 
 # ---------------------------------------------------------------------------
@@ -584,15 +526,15 @@ def build_nylon_guitar() -> Patch:
 # ---------------------------------------------------------------------------
 
 def build_steel_guitar() -> Patch:
-    sr = 44100
+    sr = 32000
     body_ir = _make_guitar_body_ir(
         sr,
-        air_hz=92.0, air_db=5.5,
-        top_hz=182.0, top_db=6.0,
-        back_hz=268.0, back_db=2.2,
+        air_hz=92.0, air_db=7.5,
+        top_hz=182.0, top_db=7.5,
+        back_hz=268.0, back_db=3.8,
         mid_modes=[(395.0, 12.0, 1.5), (520.0, 14.0, 1.0)],
         dense_lo=850.0, dense_hi=5400.0, n_dense=22, dense_gain_db=-1.0,
-        dur_s=0.15, direct=0.68, seed=25003,
+        dur_s=0.15, direct=0.62, seed=25003,
     )
 
     roots = [40, 45, 50, 55, 60, 65, 70, 75, 80, 86]
@@ -600,54 +542,46 @@ def build_steel_guitar() -> Patch:
     zones: list[Zone] = []
 
     for idx, (r, kr) in enumerate(zip(roots, ranges)):
-        dur_s = 2.40 if r <= 58 else (2.10 if r <= 72 else 1.85)
-        loop_start = 1.45 if r <= 58 else (1.22 if r <= 72 else 1.00)
-        loop_len = 0.46 if r <= 58 else 0.38
-
         # Gentle even register balance across wound bass and plain steel treble
         reg_trim_db = -0.14 * min(12, max(0, r - 60))
 
         # Layer 1: Finger / light strum (vel 0..84)
-        y_soft = _synth_dual_string(
-            r, sr, dur_s, style="steel", hard=False,
-            body_ir=body_ir, body_mix=0.62, seed=25100 + idx,
+        y_soft = _synth_guitar(
+            r, sr, nylon=False, hard=False, body_ir=body_ir, seed=25100 + idx,
         )
-        s_soft, hold_s, dec_s = _build_looped_sample(
-            f"stl_s_{r}", y_soft, r, sr,
-            loop_start_s=loop_start, loop_len_s=loop_len, target_rms=0.11,
+        s_soft = _build_oneshot_sample(
+            f"stl_s_{r}", y_soft, r, sr, target_rms=0.11, level_window=0.40,
         )
         zones.extend(_stereo_zones(
             s_soft, kr, (0, 84),
             gain_db=0.6 + reg_trim_db,
-            pan_spread=0.28, detune_cents=1.2,
-            attack=0.002, hold=hold_s, decay=dec_s, sustain_db=-100.0,
-            release=0.13, key_decay=-14.0,
+            pan_spread=0.28, detune_cents=0.0,
+            attack=0.002, hold=0.0, decay=0.0, sustain_db=0.0,
+            release=0.13, key_decay=0.0,
             cutoff_hz=min(16500.0, 9200.0 + (r - 40) * 160.0),
             vel_to_cutoff_cents=-2200.0,
             reverb=0.18,
         ))
 
         # Layer 2: Firm pick / strum (vel 85..127)
-        y_hard = _synth_dual_string(
-            r, sr, dur_s, style="steel", hard=True,
-            body_ir=body_ir, body_mix=0.58, seed=25200 + idx,
+        y_hard = _synth_guitar(
+            r, sr, nylon=False, hard=True, body_ir=body_ir, seed=25200 + idx,
         )
-        s_hard, hold_h, dec_h = _build_looped_sample(
-            f"stl_h_{r}", y_hard, r, sr,
-            loop_start_s=loop_start, loop_len_s=loop_len, target_rms=0.11,
+        s_hard = _build_oneshot_sample(
+            f"stl_h_{r}", y_hard, r, sr, target_rms=0.11, level_window=0.40,
         )
         zones.extend(_stereo_zones(
             s_hard, kr, (85, 127),
             gain_db=0.9 + reg_trim_db,
-            pan_spread=0.30, detune_cents=1.3,
-            attack=0.0012, hold=hold_h, decay=dec_h, sustain_db=-100.0,
-            release=0.13, key_decay=-14.0,
+            pan_spread=0.30, detune_cents=0.0,
+            attack=0.0012, hold=0.0, decay=0.0, sustain_db=0.0,
+            release=0.13, key_decay=0.0,
             cutoff_hz=min(18500.0, 13000.0 + (r - 40) * 160.0),
             vel_to_cutoff_cents=-1800.0,
             reverb=0.18,
         ))
 
-    return Patch(bank=0, program=25, name="Steel Guitar", zones=zones, quality=5.0, gain_db=-0.7)
+    return Patch(bank=0, program=25, name="Steel Guitar", zones=zones, quality=4.0, gain_db=-0.7)
 
 
 # ---------------------------------------------------------------------------
@@ -667,8 +601,8 @@ def build_banjo() -> Patch:
         dur_s = 1.25 if r <= 62 else 0.95
 
         # Soft layer (vel 0..85)
-        y_soft = _synth_dual_string(
-            r, sr, dur_s, style="banjo", hard=False,
+        y_soft = _synth_banjo(
+            r, sr, dur_s, hard=False,
             body_ir=body_ir, body_mix=0.74, seed=10510 + idx,
         )
         s_soft = _build_oneshot_sample(
@@ -686,8 +620,8 @@ def build_banjo() -> Patch:
         ))
 
         # Hard layer (vel 86..127)
-        y_hard = _synth_dual_string(
-            r, sr, dur_s, style="banjo", hard=True,
+        y_hard = _synth_banjo(
+            r, sr, dur_s, hard=True,
             body_ir=body_ir, body_mix=0.70, seed=10520 + idx,
         )
         s_hard = _build_oneshot_sample(
@@ -712,14 +646,14 @@ INSTRUMENTS = {
         build=build_nylon_guitar,
         name="Nylon Guitar",
         role="guitar",
-        method="dual-polarisation waveguide + cedar modal body IR + 2-vel finger/nail",
+        method="frequency-dependent string loss + cedar modal body IR + 2-vel finger/nail",
         budget_kb=330,
     ),
     "0:25": Spec(
         build=build_steel_guitar,
         name="Steel Acoustic Guitar",
         role="guitar",
-        method="dual-polarisation waveguide + dreadnought modal body IR + 2-vel finger/pick",
+        method="frequency-dependent string loss + dreadnought modal body IR + 2-vel finger/pick",
         budget_kb=520,
     ),
     "0:105": Spec(
