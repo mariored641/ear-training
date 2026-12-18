@@ -110,3 +110,10 @@ Work economically: write your module early, improve it in place, keep tool outpu
 ## Owner feedback
 Before tuning a preset read `feedback/ratings.json` (the owner's verdict, tags and note, see README "Listening
 dashboard"). It outranks every metric. Do not edit that file.
+Also read your preset's entry in `docs/status.json` (state, known issues, `ownerNote` = the owner's words). Do not edit
+`docs/status.json`, `docs/tasks.json` or `docs/HISTORY.md`: the orchestrating Claude session updates them after checking your work.
+
+## Your own verdict is not the verdict
+Your blind A/B is a guide while you work. After you finish, an independent judge (`tools/judge.py`, a fresh model that only
+listens) decides. In Dec 2026 agents reported "near coin flip" and the judge caught the synthetic side 6 of 6 times.
+Report what still gives your sound away, plainly.

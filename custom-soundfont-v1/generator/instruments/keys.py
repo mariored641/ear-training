@@ -332,7 +332,7 @@ def _synth_rhodes_note(midi: int, vel_norm: float, sr: int, seed: int) -> tuple[
     sig = _fade_to_loop_tail(sig, f0, t_loop_start, sr=sr, max_ratio=12.0)
 
     looped, loop = _compensate_and_loop_decaying(sig, f0, t_loop_start, loop_dur, t100, sr=sr, xfade_s=0.16)
-    looped = _calibrate_sample_lufs(looped, -17.2 + float(np.interp(midi, [30, 54, 68, 78, 88], [0.2, 0.0, -0.4, 2.2, 2.8])) + (vel_norm - 0.5) * 1.3, sr=sr)
+    looped = _calibrate_sample_lufs(looped, -17.2 + float(np.interp(midi, [30, 46, 54, 62, 70, 78, 88], [0.2, -0.35, 0.9, -0.2, -0.15, 2.7, 2.8])) + (vel_norm - 0.5) * 0.65, sr=sr)
     return looped, loop
 
 
@@ -361,7 +361,7 @@ def build_rhodes() -> Patch:
                         decay=t100,
                         sustain_db=-96.0,
                         release=0.35,
-                        cutoff_hz=fc_hz,
+                        cutoff_hz=1900.0 if r == 62 and lname == "soft" else fc_hz,
                         vel_to_cutoff_cents=v_fc,
                         vib_hz=v_hz,
                         vib_cents=1.8,
@@ -370,7 +370,8 @@ def build_rhodes() -> Patch:
                         chorus=0.10,
                     )
                 )
-    return Patch(bank=0, program=4, name="Electric Piano 1", zones=zones, quality=5.4, gain_db=-6.0)
+    patch = Patch(bank=0, program=4, name="Electric Piano 1", zones=zones, quality=5.4, gain_db=-6.0)
+    return dsp.align_encoded_loops(dsp._taper_zone_edges(patch, {75: 2.1}))
 
 
 # ── 0:5 Electric Piano 2 (Wurlitzer) ─────────────────────────────────────────
@@ -475,7 +476,11 @@ def build_wurlitzer() -> Patch:
                         chorus=0.06,
                     )
                 )
-    return Patch(bank=0, program=5, name="Electric Piano 2", zones=zones, quality=5.4, gain_db=-4.5)
+    for zone in zones:
+        zone.gain_db += {41: -0.55, 49: 0.4, 65: -0.55}.get(zone.sample.root, 0.0)
+    patch = Patch(bank=0, program=5, name="Electric Piano 2", zones=zones, quality=5.4, gain_db=-4.5)
+    dsp._taper_zone_edges(patch, {46: 1.0, 62: -2.0, 70: 1.85})
+    return dsp.align_encoded_loops(patch, crossfaded=True)
 
 
 # ── 0:7 Clavinet (Hohner D6) ─────────────────────────────────────────────────
@@ -572,7 +577,9 @@ def build_clavinet() -> Patch:
                     reverb=0.07,
                 )
             )
-    return Patch(bank=0, program=7, name="Clavinet", zones=zones, quality=5.0, gain_db=1.0)
+    patch = Patch(bank=0, program=7, name="Clavinet", zones=zones, quality=5.0, gain_db=-0.55)
+    dsp._taper_zone_edges(patch, {49: -2.2, 57: -2.3, 65: -1.8})
+    return dsp.align_encoded_loops(patch)
 
 
 # ── 0:11 Vibraphone ──────────────────────────────────────────────────────────
@@ -658,7 +665,8 @@ def build_vibraphone() -> Patch:
                         reverb=0.24,
                     )
                 )
-    return Patch(bank=0, program=11, name="Vibraphone", zones=zones, quality=5.2, gain_db=-4.5)
+    patch = Patch(bank=0, program=11, name="Vibraphone", zones=zones, quality=5.2, gain_db=-7.3)
+    return dsp._route_sends(dsp.align_encoded_loops(patch, crossfaded=True))
 
 
 # ── 0:14 Tubular Bells ───────────────────────────────────────────────────────
@@ -735,7 +743,8 @@ def build_tubular_bells() -> Patch:
         t100 = _bell_t100_s(r)
         for lname, vrange, vnorm, fc_hz, v_fc in layers:
             data, loop = _synth_bell_note(r, vnorm, SR_STD, seed=14000 + r * 11 + len(lname))
-            samp = Sample(name=f"tb_{r}_{lname[:1]}", data=data, rate=SR_STD, root=r, loop=loop)
+            samp = Sample(name=f"tb_{r}_{lname[:1]}", data=data, rate=SR_STD, root=r,
+                          cents=-2 if r == 55 else (-1 if r == 63 else 0), loop=loop)
             for pan, det_c in ((-0.40, -0.8), (+0.40, +0.8)):
                 zones.append(
                     Zone(
@@ -753,7 +762,10 @@ def build_tubular_bells() -> Patch:
                         reverb=0.28,
                     )
                 )
-    return Patch(bank=0, program=14, name="Tubular Bells", zones=zones, quality=4.1, gain_db=-6.2)
+    for zone in zones:
+        if zone.vel[1] == 78:
+            zone.gain_db += 0.9
+    return dsp.align_encoded_loops(Patch(bank=0, program=14, name="Tubular Bells", zones=zones, quality=4.1, gain_db=-6.2))
 
 
 # ── 0:16 Drawbar Organ (888000000 Jazz/Reggae) ───────────────────────────────
@@ -819,12 +831,13 @@ def build_drawbar_organ() -> Patch:
                     attack=0.002,
                     sustain_db=0.0,
                     release=0.065,
-                    cutoff_hz=3600.0,
-                    vel_to_cutoff_cents=-1400.0,
+                    cutoff_hz=max(1300.0, dsp.midi_to_hz(r) * 5.5),
+                    vel_to_cutoff_cents=-3300.0,
                     reverb=0.18,
                 )
             )
-    return Patch(bank=0, program=16, name="Drawbar Organ", zones=zones, quality=5.5, gain_db=-4.8)
+    patch = Patch(bank=0, program=16, name="Drawbar Organ", zones=zones, quality=5.5, gain_db=-5.7)
+    return dsp._route_sends(dsp.align_encoded_loops(patch, crossfaded=True))
 
 
 # ── 0:18 Rock Organ (Overdriven Full Registration + Fast Rotary) ──────────────
@@ -899,12 +912,14 @@ def build_rock_organ() -> Patch:
                     attack=0.002,
                     sustain_db=0.0,
                     release=0.075,
-                    cutoff_hz=5600.0,
-                    vel_to_cutoff_cents=-2000.0,
+                    cutoff_hz=max(2600.0, dsp.midi_to_hz(r) * 7.0),
+                    vel_to_cutoff_cents=-3000.0,
                     reverb=0.18,
                 )
             )
-    return Patch(bank=0, program=18, name="Rock Organ", zones=zones, quality=4.4, gain_db=-4.8)
+    patch = Patch(bank=0, program=18, name="Rock Organ", zones=zones, quality=4.4, gain_db=-5.9)
+    dsp._taper_zone_edges(patch, {59: -1.55, 68: 1.25, 78: 0.8})
+    return dsp.align_encoded_loops(patch)
 
 
 # ── Instrument Registry ──────────────────────────────────────────────────────

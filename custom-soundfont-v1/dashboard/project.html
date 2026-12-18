@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לוח הפרויקט · ספריית סאונד</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 6v4M5 3v10M8 5v6M11 2v12M14 6v4' stroke='%23b8923d' stroke-width='1.8' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="project.css">
+</head>
+<body class="board">
+<header class="top">
+  <div>
+    <p class="muted small">ספריית סאונד עצמאית · custom-soundfont-v1</p>
+    <h1>לוח הפרויקט</h1>
+  </div>
+  <nav class="seg big tabs" role="tablist" aria-label="מסכים">
+    <button role="tab" data-tab="instruments" aria-pressed="true">כלים</button>
+    <button role="tab" data-tab="tasks" aria-pressed="false">משימות</button>
+    <button role="tab" data-tab="history" aria-pressed="false">היסטוריה</button>
+  </nav>
+  <a class="btn" href="/">חדר האזנה ←</a>
+</header>
+
+<section class="stats" id="stats" aria-label="מצב כללי"></section>
+
+<main class="pane" id="tab-instruments">
+  <div class="row">
+    <div class="seg" id="stateFilter" role="group" aria-label="סינון לפי מצב"></div>
+    <span class="muted small" id="instCount"></span>
+  </div>
+  <div id="families"></div>
+</main>
+
+<main class="pane" id="tab-tasks" hidden>
+  <div class="row">
+    <div class="seg" id="taskFilter" role="group" aria-label="סינון משימות"></div>
+    <button class="btn" id="newTaskBtn">משימה חדשה</button>
+  </div>
+  <form id="newTask" class="taskform" hidden>
+    <label>משימה <input name="title" required maxlength="300"></label>
+    <label>כלים / תחום <input name="area" placeholder="0:29,0:30 או library / app"></label>
+    <label>עדיפות <select name="priority"><option value="1">1 · דחוף</option><option value="2" selected>2</option><option value="3">3 · בהמשך</option></select></label>
+    <label>מי <select name="who"><option value="claude">Claude</option><option value="agents">סוכנים</option><option value="mario">מריו</option></select></label>
+    <label class="wide">הערות <textarea name="notes" rows="2"></textarea></label>
+    <div class="row"><button class="btn primary">הוסף</button><button type="button" class="btn ghost" id="cancelTask">ביטול</button></div>
+  </form>
+  <ol id="tasks" class="tasks"></ol>
+</main>
+
+<main class="pane" id="tab-history" hidden>
+  <article id="history" class="md"></article>
+</main>
+
+<dialog id="promptDlg">
+  <h3>פרומפט לסשן חדש</h3>
+  <p class="small muted">הועתק ללוח. מדביקים בסשן חדש של Claude Code בתיקייה ear-training.</p>
+  <pre id="promptText"></pre>
+  <div class="row"><button class="btn" id="copyAgain">העתק שוב</button><button class="btn ghost" id="closePrompt">סגור</button></div>
+</dialog>
+<p id="toast" class="toast" role="status" hidden></p>
+<script type="module" src="project.js"></script>
+</body>
+</html>

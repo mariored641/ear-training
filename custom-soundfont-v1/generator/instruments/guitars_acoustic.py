@@ -10,6 +10,7 @@ The banjo uses a dual-polarisation waveguide and a membrane/resonator body.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 import numpy as np
 
 from generator import dsp
@@ -273,9 +274,26 @@ def _synth_guitar(
     strengths = np.sin(np.pi * k * pluck) / k
     strengths *= np.exp(-0.5 * (freqs / contact_hz)**2)
     if nylon:
-        strengths *= rng.uniform(0.76, 1.24, len(k))
+        strengths *= rng.uniform(0.84, 1.16, len(k))
+        # Finger pad near the sound hole excites less of the second and
+        # third modes. A nail releases closer to the bridge.
+        if not hard:
+            strengths[1:3] *= 0.60
+        if wound:
+            strengths[0] *= 1.18 if hard else 1.32
+            strengths[3:] *= 1.95 if hard else 1.32
+        if midi >= 70:
+            strengths[1:] *= 1.3
+            strengths[freqs > 3800] *= 2.5
     else:
         strengths *= rng.uniform(0.90, 1.10, len(k))
+        # A short stopped length radiates mainly through its fundamental.
+        # Keep the pick edge above the bridge's broad midrange resonance.
+        treble = np.clip((midi - 62) / 18.0, 0.0, 1.0)
+        strengths[1:] *= dsp.db_to_lin(-treble * 7.0)
+        # The short bridge impulse excites a halo of high string modes.
+        strengths *= dsp.db_to_lin((3.0 + 7.0 * treble) * np.clip((freqs - 3300.0) / 1200.0, 0.0, 1.0))
+        strengths *= dsp.db_to_lin(3.0 * np.exp(-0.5 * ((freqs - 440.0) / 115.0)**2))
 
     # Coupling to the bridge drains one polarisation faster. Material loss
     # grows with frequency in both polarisations, most strongly for nylon.
@@ -284,13 +302,17 @@ def _synth_guitar(
         bending_loss = (freqs / 1850.0)**2.7
         internal_loss = low_decay + 92.0 * bending_loss / (1.0 + bending_loss)
         internal_loss -= 4.2 / (1.0 + (freqs / 175.0)**4)
-        # Let the fundamental decay faster so partials 2-6 stay audible in the tail.
-        internal_loss[0] += 5.5
+        # Slow horizontal motion survives on the wound bass strings.
+        internal_loss[0] += float(np.interp(midi, [46, 52, 61, 74], [-2.0, 0.0, 8.5, 5.5]))
+        internal_loss[1:3] += 2.0
     else:
         internal_loss = low_decay + 23.0 * freqs**2 / (freqs**2 + 2500.0**2)
         # The spruce top draws gentle extra energy near its lowest bending mode.
         bridge_loss_peak = 4.0 * np.exp(-0.5 * ((freqs - 182.0) / 47.0)**2)
         internal_loss += bridge_loss_peak
+        # More energy escapes into the top at the ends of the register.
+        internal_loss += 4.5 * np.clip((180.0 - freqs) / 55.0, 0.0, 1.0)
+        internal_loss += treble * (3.2 + 10.0 * (k > 1)) + 4.0 * np.exp(-0.5 * ((freqs - 1400.0) / 470.0)**2)
     bridge_loss = (15.0 if nylon else 25.0) + (9.0 if nylon else 10.0) * freqs / (freqs + (550.0 if nylon else 520.0))
     slow_weight = 0.65 if nylon else 0.76
     pol_detunes = rng.uniform(0.8, 2.4, len(k)) * rng.choice([-1.0, 1.0], len(k))
@@ -310,7 +332,7 @@ def _synth_guitar(
             + (1.0 - slow_weight) * fast_decay * np.sin(2.0 * np.pi * f_fast * t)
         )
 
-    y = dsp.fade_in(y, 0.50 if nylon and not hard else (0.42 if not nylon else 0.25), sr=sr)
+    y = dsp.fade_in(y, (17.0 if wound else 2.5) if nylon else 0.42, sr=sr)
     if hard:
         y = _apply_attack_pitch_bend(y, sr, cents=2.2 if nylon else 3.0, tau_s=0.015)
 
@@ -341,7 +363,7 @@ def _synth_guitar(
         nail *= dsp.exp_decay(rel_n, 0.0038 if hard else 0.0050, sr=sr)
         nail = dsp.fade_in(nail, 0.20, sr=sr)
         nail = dsp.fade_out(nail, 2.0, sr=sr)
-        y[:rel_n] += nail * early_rms * (1.85 if hard else 1.50)
+        y[:rel_n] += nail * early_rms * (1.45 if hard else 0.72)
 
         # A brief force pulse moves the top and back as the fingertip releases.
         pulse_n = round(0.0035 * sr)
@@ -352,7 +374,11 @@ def _synth_guitar(
             [0.85, 1.0, 0.65, 0.35], sr=sr,
         )
         wood = dsp.fade_out(dsp.peak_normalize(wood), 12.0, sr=sr)
-        y[:len(wood)] += wood * early_rms * (0.30 if hard else 0.24)
+        y[:len(wood)] += wood * early_rms * (0.38 if hard else 0.30)
+        # A wound bass transfers its energy to the cedar top over several
+        # cycles. Keep the short contact, let the radiated note bloom.
+        if wound:
+            y *= 1.0 - 0.75 * np.exp(-t / 0.021)
     else:
         # Dreadnought body knock and low-mid bloom in the first 100 ms.
         pulse_n = round(0.0045 * sr)
@@ -468,7 +494,7 @@ def build_nylon_guitar() -> Patch:
     zones: list[Zone] = []
 
     for idx, (r, kr) in enumerate(zip(roots, ranges)):
-        reg_trim_db = -min(7.5, 0.32 * max(0, r - 60))
+        reg_trim_db = float(np.interp(r, [46, 58, 64, 70, 76, 82, 88], [0.45, 0.4, -0.9, -5.8, -8.0, -9.65, -11.0]))
 
         # Layer 1: Soft finger-pad sample (shared across pp/mp and mf zones)
         y_soft = _synth_guitar(
@@ -509,7 +535,7 @@ def build_nylon_guitar() -> Patch:
         )
         zones.extend(_stereo_zones(
             s_hard, kr, (103, 127),
-            gain_db=1.6 + reg_trim_db,
+            gain_db=1.6 + reg_trim_db + float(np.interp(r, [52, 58, 64, 70, 82], [1.8, -0.25, -1.35, 0.6, 1.6])),
             pan_spread=0.24, detune_cents=0.0,
             attack=0.0012, hold=0.0, decay=0.0, sustain_db=0.0,
             release=0.13, key_decay=0.0,
@@ -518,7 +544,23 @@ def build_nylon_guitar() -> Patch:
             reverb=0.16,
         ))
 
-    return Patch(bank=0, program=24, name="Nylon Guitar", zones=zones, quality=3.4, gain_db=-1.2)
+    # Spread the dynamic compression over the finger range, then let
+    # the nail take over progressively in level without a jump at 103.
+    shaped = []
+    for zone in zones:
+        lo, hi = zone.vel
+        if lo == 0:
+            shaped.append(replace(zone, vel=(0, 50)))
+            lo = 51
+        for v in range(lo, hi + 1):
+            if v < 103:
+                trim = (7.2 if v >= 69 else 0.0) - 0.19 * min(40, v - 50)
+                trim += 0.18 * max(0, v - 90)
+            else:
+                trim = -2.36 + 0.14 * min(17, v - 103)
+            shaped.append(replace(zone, vel=(v, v), gain_db=zone.gain_db + trim))
+    patch = Patch(bank=0, program=24, name="Nylon Guitar", zones=shaped, quality=3.4, gain_db=-1.2)
+    return dsp._taper_zone_edges(patch, {68: -3.5})
 
 
 # ---------------------------------------------------------------------------
@@ -543,7 +585,7 @@ def build_steel_guitar() -> Patch:
 
     for idx, (r, kr) in enumerate(zip(roots, ranges)):
         # Gentle even register balance across wound bass and plain steel treble
-        reg_trim_db = -0.14 * min(12, max(0, r - 60))
+        reg_trim_db = -0.18 * min(12, max(0, r - 60))
 
         # Layer 1: Finger / light strum (vel 0..84)
         y_soft = _synth_guitar(
@@ -581,7 +623,18 @@ def build_steel_guitar() -> Patch:
             reverb=0.18,
         ))
 
-    return Patch(bank=0, program=25, name="Steel Guitar", zones=zones, quality=4.0, gain_db=-0.7)
+    # Compress hard strums smoothly. Keep a positive velocity slope even
+    # above 112 where the comparison instrument drops sharply in level.
+    shaped = []
+    for zone in zones:
+        if zone.vel[1] <= 84:
+            shaped.append(zone)
+            continue
+        shaped.append(replace(zone, vel=(85, 89)))
+        for v in range(90, 128):
+            trim = 0.13 * max(0, v - 89)
+            shaped.append(replace(zone, vel=(v, v), gain_db=zone.gain_db - trim))
+    return Patch(bank=0, program=25, name="Steel Guitar", zones=shaped, quality=4.0, gain_db=-1.25)
 
 
 # ---------------------------------------------------------------------------
@@ -638,7 +691,8 @@ def build_banjo() -> Patch:
             reverb=0.12,
         ))
 
-    return Patch(bank=0, program=105, name="Banjo", zones=zones, quality=2.8, gain_db=-0.5)
+    patch = Patch(bank=0, program=105, name="Banjo", zones=zones, quality=2.8, gain_db=-0.5)
+    return dsp._taper_zone_edges(patch, {52: 1.4, 59: 1.6, 66: 1.4, 73: 1.3})
 
 
 INSTRUMENTS = {

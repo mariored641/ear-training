@@ -1232,3 +1232,88 @@ def measure_f0_cents(
     if f0 is None or f0 <= 0.0 or expected_hz <= 0.0:
         return None
     return float(1200.0 * math.log2(f0 / float(expected_hz)))
+
+
+def align_encoded_loops(patch, *, crossfaded=False):
+    """Rotate a padded loop to a quiet splice in our decoded Vorbis signal.
+
+    A periodic input need not decode periodically. The two MDCT blocks can
+    quantize a smooth bass waveform differently. Keep the period and audio
+    unchanged and search only the existing wrapped extension, before its fade.
+    The writer reuses these same encoded bytes from its content cache.
+    """
+    import io
+    from concurrent.futures import ThreadPoolExecutor
+    import soundfile as sf
+    from generator.sf3 import CACHE_DIR, _encode_sample_cached
+
+    def align(sample):
+        start, end = sample.loop
+        # Never enter a tail fade, or consume the final codec margin.
+        limit = min(1536, len(sample.data) - end - 2048)
+        if limit < 8:
+            return
+        encoded = _encode_sample_cached(sample, patch.quality, CACHE_DIR)
+        x, _ = sf.read(io.BytesIO(encoded["ogg"]))
+        offsets = np.arange(limit)
+        i, j = start + offsets, end + offsets
+        # Match the value and local slope on both sides of the wrap. A
+        # zero crossing alone cannot detect a discontinuity in slope.
+        before = x[i - 1] - x[j - 1]
+        after = x[i] - x[j]
+        cost = before**2 + after**2 + (after - before)**2
+        cost += 0.1 * ((x[i - 2] - x[j - 2])**2 + (x[i + 1] - x[j + 1])**2)
+        crossing = np.signbit(x[i]) != np.signbit(x[i - 1])
+        # For a fully crossfaded extension the waveform already matches
+        # at every phase. A quiet nonzero splice can be more accurate
+        # than the few available crossings on low, almost pure tones.
+        candidates = offsets if crossfaded else np.flatnonzero(crossing)
+        if candidates.size:
+            shift = int(candidates[np.argmin(cost[candidates])])
+            if cost[shift] < cost[0]:
+                sample.loop = (start + shift, end + shift)
+
+    samples = {id(z.sample): z.sample for z in patch.zones if z.sample.loop}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(align, samples.values()))
+    return patch
+
+
+def _route_sends(patch):
+    """Map the instrument's intended sends onto the current writer.
+
+    SF2 operators 15 and 16 are chorus and reverb respectively. The v1
+    writer labels them in reverse. Keep the workaround local to patches
+    calibrated with these sends and retire it when the writer is fixed.
+    """
+    from generator import sf3
+    if (sf3.GEN_REVERB_SEND, sf3.GEN_CHORUS_SEND) == (15, 16):
+        for zone in patch.zones:
+            zone.chorus, zone.reverb = zone.reverb, zone.chorus
+    return patch
+
+
+def _taper_zone_edges(patch, edges):
+    """Ease adjacent gain steps without overlapping voices or extra samples.
+
+    Each entry gives the first key of the new zone and the signed dB jump
+    to cancel. Distribute the correction symmetrically over four keys.
+    """
+    from dataclasses import replace
+    trims = {}
+    for boundary, jump in edges.items():
+        for i, weight in enumerate((0.16, 0.34, -0.34, -0.16)):
+            key = boundary - 2 + i
+            trims[key] = trims.get(key, 0.0) + weight * jump
+    zones = []
+    for zone in patch.zones:
+        lo, hi = zone.key
+        for key in sorted(k for k in trims if lo <= k <= hi):
+            if key > lo:
+                zones.append(replace(zone, key=(lo, key - 1)))
+            zones.append(replace(zone, key=(key, key), gain_db=zone.gain_db + trims[key]))
+            lo = key + 1
+        if lo <= hi:
+            zones.append(replace(zone, key=(lo, hi)))
+    patch.zones = zones
+    return patch

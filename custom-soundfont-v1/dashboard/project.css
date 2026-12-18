@@ -1,0 +1,74 @@
+/* Project board: reuses the listening room palette from style.css */
+body.board { display: block; height: auto; min-height: 100vh; padding: 22px 32px 60px }
+body.board > * { max-width: 1240px; margin-inline: auto }
+.top { display: flex; align-items: end; gap: 22px; flex-wrap: wrap; margin-bottom: 18px }
+.top > div { margin-inline-end: auto }
+.top h1 { font-size: 30px }
+.tabs { flex: 0 1 420px } a.btn { color: inherit; text-decoration: none }
+.btn.primary { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); font-weight: 600 }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 22px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 15px }
+.stat b { display: block; font-size: 22px; margin-top: 2px } .stat .small { margin-top: 2px }
+.stat .bar { margin-top: 8px }
+.stat .bar i.warn { background: #e0a33c }
+
+.pane { display: grid; gap: 16px }
+.family h2 { font-size: 19px; color: var(--muted); margin: 18px 0 8px; font-weight: 600 }
+.inst { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden }
+.inst > button.sum { display: grid; grid-template-columns: 14px minmax(130px, 190px) 92px 150px 1fr 120px; gap: 14px; align-items: center; width: 100%; border: 0; background: none; padding: 11px 15px; text-align: start }
+.inst > button.sum:hover { background: #ffffff08 }
+.inst[open-row] > button.sum { border-bottom: 1px solid var(--line) }
+.nm b { display: block } .nm span { font-size: 12.5px; color: var(--muted); direction: ltr; unicode-bidi: isolate }
+.st-dot { width: 12px; height: 12px; border-radius: 50% }
+.st-good { background: #7fb56b } .st-ok { background: #b8c46a } .st-weak { background: #e0a33c } .st-bad { background: #dd7058 } .st-untested { background: none; border: 1.5px solid var(--muted) }
+.badge { display: inline-block; border-radius: 99px; padding: 2px 10px; font-size: 13px; font-weight: 600 }
+.badge.st-good, .badge.st-ok { color: #13210d } .badge.st-weak { color: #2a1a02 } .badge.st-bad { color: #2a0b05 } .badge.st-untested { color: var(--muted) }
+.real { font-size: 13px } .real .meter { position: relative; height: 7px; background: #0005; border-radius: 9px; margin-top: 4px; direction: ltr }
+.real .meter i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 9px; background: var(--brass) }
+.real .meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ref) }
+.summ { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.own { font-size: 13px; text-align: end }
+.detail { padding: 14px 18px 18px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px }
+.detail h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--muted); font-weight: 600 }
+.detail ul { margin: 0; padding-inline-start: 18px } .detail li { margin: 2px 0 }
+.detail .block + .block { margin-top: 14px }
+.listen { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.listen button.on { border-color: var(--brass); color: var(--brass) }
+.clip { display: grid; gap: 4px; margin-top: 8px } .clip span { font-size: 13px; color: var(--muted); direction: ltr; text-align: end }
+audio { width: 100%; height: 34px }
+.edit { background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; color-scheme: light; align-self: start }
+.edit label { display: block; font-size: 13.5px; font-weight: 600; margin: 10px 0 4px }
+.edit select, .taskform input, .taskform select, .task select { font: inherit; border-radius: 7px; border: 1px solid var(--paper-line); background: #f3e9d0; color: var(--ink); padding: 5px 8px }
+.edit .row { margin-top: 8px } .edit .saved { font-size: 13px; color: var(--ink2) }
+
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.task { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 15px; display: grid; grid-template-columns: 34px 1fr auto; gap: 6px 14px; align-items: start }
+.task.done { opacity: .55 } .task.done .tt { text-decoration: line-through }
+.task .pr { font-weight: 700; font-size: 15px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line) }
+.task .pr.p1 { border-color: #dd7058; color: #f0a594 } .task .pr.p2 { border-color: #e0a33c; color: #ecc27a }
+.task .tt { font-weight: 600 } .task .meta { font-size: 13px; color: var(--muted); margin-top: 2px }
+.task .notes { grid-column: 2 / -1; font-size: 14px; color: var(--muted); white-space: pre-wrap }
+.task .ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: end }
+.task select { background: #0004; color: var(--text); border-color: var(--line); color-scheme: dark; padding: 4px 6px; font-size: 14px }
+.task .ctl .btn { padding: 4px 10px; font-size: 14px }
+.who { border-radius: 6px; padding: 1px 7px; font-size: 12.5px; border: 1px solid var(--line) }
+.taskform { background: var(--paper); color: var(--ink); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px 14px; color-scheme: light }
+.taskform label { display: grid; gap: 4px; font-size: 13.5px; font-weight: 600 }
+.taskform .wide, .taskform .row { grid-column: 1 / -1 }
+
+.md { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 26px; line-height: 1.65 }
+.md h1 { font-size: 24px } .md h2 { font-size: 19px; margin: 24px 0 8px; color: var(--brass) } .md h3 { margin: 16px 0 6px }
+.md p { margin: 6px 0 } .md ul { margin: 6px 0; padding-inline-start: 22px }
+.md code { background: #0005; border-radius: 4px; padding: 0 5px; font-size: 14px; direction: ltr; unicode-bidi: isolate }
+.md table { border-collapse: collapse; margin: 10px 0 } .md td, .md th { border: 1px solid var(--line); padding: 4px 12px }
+.toast { position: fixed; bottom: 20px; inset-inline-start: 50%; transform: translateX(50%); background: var(--brass); color: var(--brass-ink); font-weight: 600; border-radius: 9px; padding: 8px 16px }
+.rail .boardlink { display: block; margin-top: 10px; font-size: 14px; color: var(--brass) }
+
+@media (max-width: 1000px) {
+  .inst > button.sum { grid-template-columns: 14px 1fr 90px; } .inst .summ, .inst .own, .inst .kb { display: none }
+  .detail { grid-template-columns: 1fr } .taskform { grid-template-columns: 1fr 1fr } body.board { padding: 16px 14px 40px }
+  .task { grid-template-columns: 34px 1fr } .task .ctl { grid-column: 2; justify-content: start }
+}
+.edit h4 { color: var(--ink2) }
+@media (min-width: 900px) { .stats { grid-template-columns: repeat(6, 1fr) } }

@@ -5,6 +5,8 @@
  * Audio is rendered on demand with the app's own FluidSynth (tools/render.mjs) and cached in
  * .cache/dashboard. Ratings are saved to feedback/ratings.json (commit it: tuning rounds read it).
  * Versions: `ref` = live app library, `ours` = packs/ as built now, `<git hash>` = that commit's pack.
+ * Project board (/project.html): instrument status (docs/status.json), tasks (docs/tasks.json), history (docs/HISTORY.md),
+ * comparison clips (listening/**.mp3). The owner edits status and tasks there; Claude updates the same files after a round.
  */
 import http from 'node:http'
 import fs from 'node:fs'
@@ -21,6 +23,10 @@ const OURS = path.join(ROOT, 'packs')
 const CACHE = path.join(ROOT, '.cache', 'dashboard')
 const UI = path.join(ROOT, 'dashboard')
 const RATINGS = path.join(ROOT, 'feedback', 'ratings.json')
+const DOCS = path.join(ROOT, 'docs'), STATUS = path.join(DOCS, 'status.json'), TASKS = path.join(DOCS, 'tasks.json')
+const CLIPS = path.join(ROOT, 'listening')
+const BUDGET_KB = 10240
+const STATES = ['good', 'ok', 'weak', 'bad', 'untested']
 const PORT = Number(process.argv[2] ?? 5198)
 fs.mkdirSync(path.join(CACHE, 'packs'), { recursive: true })
 fs.mkdirSync(path.dirname(RATINGS), { recursive: true })
@@ -82,13 +88,64 @@ function instruments() {
   return Object.entries(ours).map(([key, p]) => {
     const [bank, program] = key.split(':').map(Number), role = roleOf(key)
     return {
-      key, bank, program, name: p.name, family: p.family, role, kb: Math.round(p.bytes / 1000), method: p.method,
-      refKb: ref[key] ? Math.round(ref[key].bytes / 1000) : null, hasRef: !!ref[key], added: !!p.added,
+      key, bank, program, name: p.name, family: p.family, role, kb: Math.round(p.bytes / 1024), method: p.method,
+      refKb: ref[key] ? Math.round(ref[key].bytes / 1024) : null, hasRef: !!ref[key], added: !!p.added,
       styles: bank === 128 ? Object.values(usage.presets ?? {}).flatMap(x => x.styles).filter((s, i, a) => a.indexOf(s) === i).sort() : (usage.presets?.[key]?.styles ?? []),
       hash: packOf('ours', key).hash, blind: blind[key] ?? null,
       phrases: Object.entries(ROLES[role]).map(([id, [label]]) => ({ id, label })),
     }
   }).sort((a, b) => a.bank - b.bank || a.program - b.program)
+}
+
+// ── project board ────────────────────────────────────────────────────────────
+const git = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim() } catch { return '' } }
+function project() {
+  const ours = manifest(OURS), styles = readJson(path.join(DOCS, 'style-check.json'))
+  const loud = Object.entries(styles).map(([id, v]) => [id, v.loudness_diff_db]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+  const status = readJson(STATUS)
+  for (const st of Object.values(status)) st.clips = (st.clips ?? []).map(c => ({ path: c, exists: fs.existsSync(path.join(ROOT, c)) }))
+  return {
+    status, tasks: readJson(TASKS, { tasks: [] }).tasks, ratings: readJson(RATINGS),
+    history: fs.existsSync(path.join(DOCS, 'HISTORY.md')) ? fs.readFileSync(path.join(DOCS, 'HISTORY.md'), 'utf8') : '',
+    lib: { count: Object.keys(ours).length, kb: Math.round(Object.values(ours).reduce((a, p) => a + p.bytes, 0) / 1024), budgetKb: BUDGET_KB },
+    styles: { count: loud.length, worst: loud[0] ?? null, within1: loud.filter(x => Math.abs(x[1]) <= 1).length },
+    git: { head: git('log', '-1', '--format=%h %ad %s', '--date=format:%d.%m %H:%M'), ahead: Number(git('rev-list', '--count', 'origin/main..HEAD')) || 0,
+      dirty: git('status', '--porcelain', '--', '.').split('\n').filter(Boolean).length },
+  }
+}
+function writeJson(file, data) { fs.writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 1) + '\n'); fs.renameSync(`${file}.tmp`, file) }
+const clean = (v, n = 4000) => String(v ?? '').slice(0, n)
+function editStatus({ key, patch }) {
+  if (!manifest(OURS)[key] || typeof patch !== 'object' || !patch) throw new HttpError(400, 'bad status')
+  const all = readJson(STATUS), st = all[key] ?? (all[key] = { state: 'untested', summary: '', issues: [] })
+  if ('state' in patch) { if (!STATES.includes(patch.state)) throw new HttpError(400, 'bad state'); st.state = patch.state }
+  if ('ownerNote' in patch) { const n = clean(patch.ownerNote); if (n) st.ownerNote = n; else delete st.ownerNote }
+  st.editedAt = new Date().toISOString()
+  writeJson(STATUS, all)
+  return st
+}
+const TASK_FIELDS = { title: v => clean(v, 300), area: v => clean(v, 100), notes: v => clean(v), priority: v => [1, 2, 3].includes(Number(v)) ? Number(v) : 2,
+  who: v => ['mario', 'claude', 'agents'].includes(v) ? v : 'claude', status: v => ['open', 'doing', 'blocked', 'done'].includes(v) ? v : 'open' }
+function editTasks({ op, task }) {
+  const doc = readJson(TASKS, { tasks: [] }), list = doc.tasks
+  if (!task || typeof task !== 'object') throw new HttpError(400, 'bad task')
+  const pick = t => Object.fromEntries(Object.entries(TASK_FIELDS).filter(([k]) => k in t).map(([k, f]) => [k, f(t[k])]))
+  if (op === 'add') {
+    const t = { id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1, title: '', area: 'library', priority: 2, who: 'claude', status: 'open', notes: '', ...pick(task), created: new Date().toISOString().slice(0, 10) }
+    if (!t.title) throw new HttpError(400, 'title')
+    list.push(t)
+  } else {
+    const i = list.findIndex(x => x.id === Number(task.id))
+    if (i < 0) throw new HttpError(404, 'task')
+    if (op === 'delete') list.splice(i, 1)
+    else if (op === 'update') {
+      const t = Object.assign(list[i], pick(task))
+      if (t.status === 'done' && !t.done) t.done = new Date().toISOString().slice(0, 10)
+      if (t.status !== 'done') delete t.done
+    } else throw new HttpError(400, 'op')
+  }
+  writeJson(TASKS, doc)
+  return list
 }
 
 // ── audio ────────────────────────────────────────────────────────────────────
@@ -145,7 +202,7 @@ async function styleAudio(style, key, mode, bars) {
 }
 
 // ── http ─────────────────────────────────────────────────────────────────────
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
+const TYPES = { '.mp3': 'audio/mpeg', '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
 const LOCAL = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`])
 const json = (res, data) => res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(data))
 const sendWav = (res, file) => { res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': fs.statSync(file).size, 'cache-control': 'no-store' }); fs.createReadStream(file).pipe(res) }
@@ -153,22 +210,27 @@ const sendWav = (res, file) => { res.writeHead(200, { 'content-type': 'audio/wav
 async function handle(req, res) {
   if (!LOCAL.has(req.headers.host)) throw new HttpError(403, 'local only')
   const u = new URL(req.url, `http://${req.headers.host}`), q = u.searchParams
-  if (req.method === 'POST' && u.pathname === '/api/ratings') {
+  if (req.method === 'POST') {
     if (!LOCAL.has(String(req.headers.origin ?? '').replace('http://', ''))) throw new HttpError(403, 'bad origin')
     let body = ''
     for await (const c of req) { body += c; if (body.length > 1e6) throw new HttpError(413, 'too big') }
-    const { key, rating } = JSON.parse(body)
+    const data = JSON.parse(body)
+    if (u.pathname === '/api/status') return json(res, editStatus(data))
+    if (u.pathname === '/api/tasks') return json(res, editTasks(data))
+    if (u.pathname !== '/api/ratings') throw new HttpError(404, 'not found')
+    const { key, rating } = data
     if (!manifest(OURS)[key] || typeof rating !== 'object') throw new HttpError(400, 'bad rating')
     const all = readJson(RATINGS)                       // per-instrument merge: two open tabs never erase each other
     if (rating) all[key] = { name: manifest(OURS)[key].name, ...rating, pack: packOf('ours', key).hash, savedAt: new Date().toISOString() }
     else delete all[key]
-    fs.writeFileSync(`${RATINGS}.tmp`, JSON.stringify(all, null, 1) + '\n'); fs.renameSync(`${RATINGS}.tmp`, RATINGS)
+    writeJson(RATINGS, all)
     return json(res, all[key] ?? null)
   }
   if (req.method !== 'GET') throw new HttpError(405, 'method')
   switch (u.pathname) {
     case '/api/instruments': return json(res, instruments())
     case '/api/ratings': return json(res, readJson(RATINGS))
+    case '/api/project': return json(res, project())
     case '/api/versions': return json(res, versionsOf(q.get('preset')))
     case '/audio/phrase': {
       const key = q.get('preset'), ev = phraseEvents(roleOf(key), q.get('id'), Number(q.get('shift') ?? 0))
@@ -180,6 +242,11 @@ async function handle(req, res) {
       return sendWav(res, await phraseAudio(q.get('lib'), q.get('preset'), [{ on: 0, off: 2.5, pitch, vel }], 1.2))
     }
     case '/audio/style': return sendWav(res, await styleAudio(q.get('style') ?? '', q.get('preset') ?? '', ['ref', 'ours', 'one'].includes(q.get('mode')) ? q.get('mode') : 'ref', Math.min(24, Number(q.get('bars')) || 8)))
+  }
+  if (u.pathname.startsWith('/clips/')) {
+    const clip = path.join(CLIPS, path.normalize(decodeURIComponent(u.pathname.slice(7))))
+    if (!clip.startsWith(CLIPS + path.sep) || path.extname(clip) !== '.mp3' || !fs.existsSync(clip)) throw new HttpError(404, 'no clip')
+    res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': fs.statSync(clip).size }); return fs.createReadStream(clip).pipe(res)
   }
   const file = path.join(UI, u.pathname === '/' ? 'index.html' : path.normalize(u.pathname))
   if (!file.startsWith(UI + path.sep) || !TYPES[path.extname(file)] || !fs.existsSync(file)) throw new HttpError(404, 'not found')

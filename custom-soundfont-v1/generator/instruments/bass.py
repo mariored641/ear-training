@@ -380,7 +380,7 @@ def _synth_upright_note(root: int, sr: int, tier: int, seed: int) -> Sample:
     reg = float(np.clip((root - 24.0) / 28.0, 0.0, 1.0))
 
     finger_ms = (10.5, 8.2, 6.0)[tier] * (1.0 - 0.34 * reg)
-    bright = (0.20, 0.30, 0.44)[tier] + 0.14 * reg
+    bright = (0.32, 0.38, 0.46)[tier] + 0.14 * reg
     stiff = 0.028 * (1.0 - 0.5 * reg)
 
     exc = _plucked_excitation(
@@ -400,7 +400,7 @@ def _synth_upright_note(root: int, sr: int, tier: int, seed: int) -> Sample:
         n,
         sr,
         brightness=bright,
-        pick_pos=(0.22, 0.18, 0.145)[tier],
+        pick_pos=(0.18, 0.16, 0.145)[tier],
         stiffness=stiff,
         pol_detune_cents=1.25,
         pol_mix=0.36,
@@ -430,7 +430,7 @@ def _synth_upright_note(root: int, sr: int, tier: int, seed: int) -> Sample:
 
     ir = dsp.body_ir(UPRIGHT_BODY_MODES_MAIN, sr=sr, dur_s=0.14, direct=0.46)
     bodied = dsp.convolve_body(voiced, ir, mix=0.72, preserve_rms=True)
-    bodied = _reinforce_fundamental(bodied, f0, sr, fund_db=10.5 - 3.0 * reg, h2_db=2.5)
+    bodied = _reinforce_fundamental(bodied, f0, sr, fund_db=6.5 - 4.0 * reg, h2_db=3.5)
 
     bodied = dsp.dc_block(bodied, sr=sr, hz=18.0)
     bodied = dsp.eq_minimum_phase(
@@ -440,15 +440,15 @@ def _synth_upright_note(root: int, sr: int, tier: int, seed: int) -> Sample:
             (55.0, 6.5),
             (95.0, 4.5),
             (185.0, -0.5),
-            (360.0, (5.5, 7.5, 9.0)[tier]),     # warm wood & laptop pitch clarity!
-            (720.0, (2.5, 5.0, 7.5)[tier]),    # expressive velocity growl
-            (1450.0, (-12.0, -7.0, -2.5)[tier]),
+            (360.0, (10.0, 10.5, 11.0)[tier]),     # warm wood & laptop pitch clarity!
+            (720.0, (7.0, 7.4, 7.8)[tier]),    # expressive velocity growl
+            (1450.0, (-5.0, -3.5, -2.5)[tier]),
             (3000.0, -28.0),
         ],
         sr=sr,
         n_taps=513,
     )
-    bodied = dsp.fade_in(bodied, ms=(4.2, 3.0, 1.8)[tier], sr=sr, curve="cos")
+    bodied = dsp.fade_in(bodied, ms=(19.0, 16.0, 12.0)[tier], sr=sr, curve="cos")
     bodied = dsp.trim_leading_silence(bodied, thresh_db=-52.0, pre_ms=0.25, sr=sr)
 
     looped, loop = _morph_to_periodic_loop(
@@ -463,7 +463,7 @@ def _synth_upright_note(root: int, sr: int, tier: int, seed: int) -> Sample:
     )
 
     reg_trim = -2.8 * max(0.0, (32.0 - root) / 8.0) - 0.3 * max(0.0, (root - 44.0) / 10.0)
-    target_lufs = -8.5 + reg_trim + (-0.15, 0.0, 0.25)[tier]
+    target_lufs = -8.5 + reg_trim + (-0.15, 0.0, 0.20)[tier] - max(0, 35 - root) * 0.14
     looped = _level_to_target_lufs(looped, sr=sr, target_lufs=target_lufs, max_peak=0.90)
     cents = _calibrate_pitch_cents(looped, root, sr=sr)
 
@@ -484,7 +484,8 @@ def build_acoustic_bass() -> Patch:
     ]
 
     for idx, (root, klo, khi) in enumerate(ranges):
-        dec_100 = max(6.5, 11.5 - 0.09 * max(0, root - 24))
+        # Lower strings feed a much longer aftersound than the short stopped notes.
+        dec_100 = float(np.interp(root, [24, 31, 39, 48, 56], [32, 21, 11, 8, 6.5]))
         for tier, vrange, cut_hz, v2c in vel_splits:
             smp = _synth_upright_note(root, sr=sr, tier=tier, seed=3200 + idx * 3 + tier)
             zones.append(
@@ -665,7 +666,8 @@ def build_finger_bass() -> Patch:
             )
         )
 
-    return Patch(bank=0, program=33, name="Finger Bass", zones=zones, quality=6.0, gain_db=0.0)
+    patch = Patch(bank=0, program=33, name="Finger Bass", zones=zones, quality=6.0, gain_db=-0.18)
+    return dsp._taper_zone_edges(patch, {45: -2.6})
 
 
 # ── 3. 0:34 Pick Bass (Defined Pick Attack + Heavy Rock Low End) ─────────────
@@ -702,9 +704,12 @@ def _synth_pick_note(root: int, sr: int, tier: int, seed: int) -> Sample:
         rng=rng,
     )
 
+    # More string displacement at the neck pickup for a soft pick
+    # on the A string. The bridge pickup dominates the hard articulation.
     p_sig = _pickup_comb(raw, f0, sr, pos=0.180, aperture_ms=0.42, mix=0.44)
     b_sig = _pickup_comb(raw, f0, sr, pos=0.095, aperture_ms=0.30, mix=0.45)
-    pu = (0.76, 0.68, 0.58)[tier] * p_sig + (0.24, 0.32, 0.42)[tier] * b_sig
+    neck = (0.90, 0.68, 0.58)[tier]
+    pu = neck * p_sig + (1.0 - neck) * b_sig
     pu = dsp.peak_normalize(pu, 0.85)
 
     # Focused plectrum click in first 6.5 ms (scales strongly with velocity tier 0->1->2)
@@ -806,7 +811,7 @@ def build_pick_bass() -> Patch:
             )
         )
 
-    return Patch(bank=0, program=34, name="Pick Bass", zones=zones, quality=6.0, gain_db=0.0)
+    return dsp.align_encoded_loops(Patch(bank=0, program=34, name="Pick Bass", zones=zones, quality=6.0, gain_db=-0.16))
 
 
 # ── 4. 0:35 Fretless Bass (Added: Mwah Harmonic Swell + Light Vibrato) ───────
@@ -954,7 +959,8 @@ def build_fretless_bass() -> Patch:
             )
         )
 
-    return Patch(bank=0, program=35, name="Fretless Bass", zones=zones, quality=5.8, gain_db=0.0)
+    patch = Patch(bank=0, program=35, name="Fretless Bass", zones=zones, quality=5.8, gain_db=0.2)
+    return dsp.align_encoded_loops(dsp._taper_zone_edges(patch, {47: -2.0}))
 
 
 # ── 5. 0:36 Slap Bass 1 (Thumb Thump + Fret Clank / High-Vel Pop) ────────────
@@ -1117,7 +1123,7 @@ def build_slap_bass() -> Patch:
             )
         )
 
-    return Patch(bank=0, program=36, name="Slap Bass 1", zones=zones, quality=4.7, gain_db=0.0)
+    return dsp.align_encoded_loops(Patch(bank=0, program=36, name="Slap Bass 1", zones=zones, quality=4.7, gain_db=-0.08))
 
 
 # ── 6. 0:38 Synth Bass 1 (Added: Warm Analogue Saw/Square + Ladder Sweep) ────
@@ -1202,13 +1208,14 @@ def build_synth_bass() -> Patch:
                     decay=14.0,
                     sustain_db=-12.0,
                     release=0.14,  # tight monosynth release (~85 ms)
-                    cutoff_hz=2400.0,
-                    q_db=3.0,
-                    vel_to_cutoff_cents=-3400.0,  # dramatic analogue velocity filter sweep!
+                    cutoff_hz=max(1050.0, 13.0 * dsp.midi_to_hz(root)),
+                    q_db=0.0,
+                    vel_to_cutoff_cents=-4400.0,
                 )
             )
 
-    return Patch(bank=0, program=38, name="Synth Bass 1", zones=zones, quality=4.5, gain_db=0.0)
+    patch = Patch(bank=0, program=38, name="Synth Bass 1", zones=zones, quality=4.5, gain_db=-0.55)
+    return dsp.align_encoded_loops(dsp._taper_zone_edges(patch, {48: -2.8}), crossfaded=True)
 
 
 # ── Registry Export ──────────────────────────────────────────────────────────

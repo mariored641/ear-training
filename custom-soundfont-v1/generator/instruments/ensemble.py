@@ -574,7 +574,7 @@ def build_string_ensemble() -> Patch:
                 alpha_bright = rng_.uniform(0.016, 0.027)
                 tilt_d, tilt_b = 0.96, 0.87
             elif root <= 72:
-                raw_comb[0] = 0.84
+                raw_comb[0] = 0.71
                 alpha_dark = rng_.uniform(0.026, 0.040)
                 alpha_bright = rng_.uniform(0.012, 0.022)
                 tilt_d, tilt_b = 0.91, 0.82
@@ -596,8 +596,9 @@ def build_string_ensemble() -> Patch:
         vib_hz_r = (4.2, 5.3) if is_low else (4.9, 6.1)
         vib_c_r = (7.0, 13.0) if is_low else (11.5, 19.5)
 
-        reg_db = float(np.interp(root, [28, 45, 53, 61, 69, 77, 85], [0.8, 1.0, 0.5, -1.0, 0.1, 1.4, 1.4]))
-        atk_env = 0.105 if root <= 45 else (0.092 if root <= 61 else 0.080)
+        reg_db = float(np.interp(root, [28, 45, 53, 61, 69, 77, 85], [0.8, 1.0, 0.95, -0.65, -0.35, 2.45, 2.45]))
+        # The upper desks previously spoke before the cellos, even at pp.
+        atk_env = 0.105 if root <= 53 else (0.135 if root <= 61 else 0.160)
         rel_env = 0.38 if root <= 45 else (0.34 if root <= 61 else 0.30)
         cutoff = min(13600.0, max(6200.0, f0 * 22.0))
         shared_loop_s = 3.25 + (idx % 3) * 0.12
@@ -624,7 +625,7 @@ def build_string_ensemble() -> Patch:
                 detune_cycles_max=2,
                 noise_eq=rosin_eq,
                 noise_db=-33.5,
-                onset_noise_db=-26.5,
+                onset_noise_db=-31.0,
                 onset_noise_dur_s=0.090,
                 onset_bright_boost=0.0,
                 onset_bright_dur_s=0.090,
@@ -653,7 +654,8 @@ def build_string_ensemble() -> Patch:
                 )
             )
 
-    return Patch(bank=0, program=48, name="String Ensemble", zones=zones, quality=3.8, gain_db=-4.8)
+    patch = Patch(bank=0, program=48, name="String Ensemble", zones=zones, quality=3.8, gain_db=-4.8)
+    return dsp._taper_zone_edges(patch, {58: -2.3, 74: 2.0})
 
 
 # ── 2. 0:50 Synth Strings ────────────────────────────────────────────────────
@@ -701,7 +703,7 @@ def build_synth_strings() -> Patch:
         ]
         modes = [(min(1900.0, max(340.0, f0 * 2.3)), 1.2, 1.2)]
 
-        reg_db = float(np.interp(root, [36, 48, 60, 71, 82], [2.1, 2.0, 1.5, 0.4, 0.6]))
+        reg_db = float(np.interp(root, [36, 48, 60, 71, 82], [2.1, 2.0, 1.2, 1.15, 1.35]))
         cutoff = min(9800.0, max(4800.0, f0 * 18.0))
         shared_loop_s = 2.48 + (idx % 2) * 0.10
 
@@ -743,7 +745,7 @@ def build_synth_strings() -> Patch:
                     key=(klo, khi),
                     pan=pan_val,
                     gain_db=reg_db,
-                    attack=0.14,
+                    attack=0.18 if root > 60 else 0.14,
                     release=0.36,
                     cutoff_hz=cutoff,
                     vel_to_cutoff_cents=-1150.0,
@@ -752,7 +754,8 @@ def build_synth_strings() -> Patch:
                 )
             )
 
-    return Patch(bank=0, program=50, name="Synth Strings 1", zones=zones, quality=3.1, gain_db=-4.9)
+    patch = Patch(bank=0, program=50, name="Synth Strings 1", zones=zones, quality=3.1, gain_db=-4.35)
+    return dsp._route_sends(dsp._taper_zone_edges(patch, {55: -1.75, 66: -1.6}))
 
 
 # ── 3. 0:52 Choir Aahs ───────────────────────────────────────────────────────
@@ -946,13 +949,19 @@ def build_choir_aahs() -> Patch:
         k_max = max(1, int(math.floor(0.45 * sr / f0_exact)))
         k = np.arange(1, k_max + 1, dtype=np.float64)
         fk = k * f0_exact
-        # Strong low-mid chest rolloff below F1 (-5 dB in 250-500 Hz) + glottal LP + smooth air ceiling
+        # Keep the voiced chest register below F1. A steep high-pass here
+        # left only the nasal second formant on low vowels.
         harm_env = (
-            np.power(fk / np.sqrt(fk ** 2 + 660.0 ** 2), 2.32)
+            np.power(fk / np.sqrt(fk ** 2 + 570.0 ** 2), 1.38)
             / np.sqrt(1.0 + (fk / 4200.0) ** 2)
             / np.sqrt(1.0 + (fk / 7500.0) ** 4)
         )
 
+        # The clustered upper formants project independently of the breath.
+        harm_env *= dsp.db_to_lin(
+            6.0 * np.exp(-0.5 * ((fk - 2850.0) / 660.0)**2)
+            - 4.0 * np.exp(-0.5 * ((fk - 1280.0) / 290.0)**2)
+        )
         ring = np.zeros(loop_len, dtype=np.float64)
         player_records = []
         for m in range(n_singers):
@@ -976,7 +985,8 @@ def build_choir_aahs() -> Patch:
             ]
 
             base_slope = 1.40 if root <= 68 else 1.15
-            oq = float(rng.uniform(0.56, 0.72))
+            oq = float(rng.uniform(0.54, 0.74))
+            base_slope += 1.6 * (oq - 0.64)
             glot_dark = 1.0 / (k ** (base_slope + 0.16))
             glot_mid = 1.0 / (k ** base_slope)
             glot_open = 1.0 / (k ** (base_slope - 0.14))
@@ -1026,7 +1036,7 @@ def build_choir_aahs() -> Patch:
         for m in range(n_singers):
             tbl_0, tbl_1, tbl_2, p_gain, n_cyc, ph0 = player_records[m]
             delay_s = float(rng.uniform(0.0, 0.075))
-            rise_s = float(rng.uniform(0.080, 0.135))
+            rise_s = float(rng.uniform(0.105, 0.175))
             if delay_s + rise_s > (active_pre / float(sr)) - 0.012:
                 rise_s = max(0.040, (active_pre / float(sr)) - 0.012 - delay_s)
 
@@ -1123,20 +1133,21 @@ def build_choir_aahs() -> Patch:
                 loop_s=shared_loop_s,
                 pre_s=0.25,
                 n_singers=12,
-                noise_db=-22.8 if root >= 72 else -24.5,
+                noise_db=-25.5 if root >= 72 else -30.0,
                 target_lufs=-20.5,
                 rng=rng,
                 side_i=side_i,
             )
             cents_corr = 1200.0 * math.log2(f0 / f0_ex)
-            smp = Sample(name=f"chr_k{root}_{side_tag}", data=data, rate=sr, root=root, cents=cents_corr, loop=loop)
+            smp = Sample(name=f"chr_k{root}_{side_tag}", data=data, rate=sr, root=root,
+                         cents=cents_corr - (0 if root in (64, 72) else 2 if root == 80 else 1), loop=loop)
             zones.append(
                 Zone(
                     sample=smp,
                     key=(klo, khi),
                     pan=pan_val,
                     gain_db=reg_db,
-                    attack=0.020,
+                    attack=0.075,
                     release=0.42,
                     cutoff_hz=cutoff,
                     vel_to_cutoff_cents=-1550.0,
@@ -1144,7 +1155,8 @@ def build_choir_aahs() -> Patch:
                 )
             )
 
-    return Patch(bank=0, program=52, name="Choir Aahs", zones=zones, quality=2.6, gain_db=-1.2)
+    patch = Patch(bank=0, program=52, name="Choir Aahs", zones=zones, quality=2.6, gain_db=0.8)
+    return dsp._route_sends(dsp._taper_zone_edges(patch, {47: 1.7}))
 
 
 # ── 4. 0:89 Warm Pad ─────────────────────────────────────────────────────────
@@ -1152,7 +1164,7 @@ def build_choir_aahs() -> Patch:
 def build_warm_pad() -> Patch:
     """0:89 Warm Pad — velvety low-passed analog cushion pad (<130 KB, zero loop bump or wobble)."""
     sr = 22050
-    # 4 roots aligned to REF's register shelf (zone 70..127 matches REF's -3.8 dB drop at k73/k82!)
+    # Ease the register shelf into the high pad without doubling voices.
     roots = [38, 52, 63, 75]
     zones: list[Zone] = []
 
@@ -1178,8 +1190,8 @@ def build_warm_pad() -> Patch:
         ]
 
         # Calibrated against REF 0:89 (-25.5 @ k41, -22.1 @ k52, -22.6 @ k64, -26.4 @ k73, -25.8 @ k82)
-        reg_db = float(np.interp(root, [38, 52, 63, 75], [-1.7, -0.3, 0.8, -3.1]))
-        cutoff = min(8800.0, max(2100.0, f0 * 10.0))
+        reg_db = float(np.interp(root, [38, 52, 63, 75], [-0.8, 2.55, 1.8, -1.15]))
+        cutoff = min(6200.0, max(1400.0, f0 * 7.0))
         shared_loop_s = 2.34 + (idx % 2) * 0.10
 
         for side_i, (side_tag, pan_val) in enumerate((("L", -0.90), ("R", 0.90))):
@@ -1220,16 +1232,17 @@ def build_warm_pad() -> Patch:
                     key=(klo, khi),
                     pan=pan_val,
                     gain_db=reg_db,
-                    attack=0.28,
+                    attack=0.36,
                     release=0.45,
                     cutoff_hz=cutoff,
-                    vel_to_cutoff_cents=-950.0,
+                    vel_to_cutoff_cents=-2100.0,
                     reverb=0.35,
                     chorus=0.0,
                 )
             )
 
-    return Patch(bank=0, program=89, name="Warm Pad", zones=zones, quality=3.1, gain_db=-5.2)
+    patch = Patch(bank=0, program=89, name="Warm Pad", zones=zones, quality=3.6, gain_db=-4.8)
+    return dsp._route_sends(dsp._taper_zone_edges(patch, {46: 1.6, 70: -4.3}))
 
 
 # ── 5. 0:61 Brass Section (added) ────────────────────────────────────────────
@@ -1392,6 +1405,11 @@ def build_brass_section() -> Patch:
                 w_dark = _shock_brass_harmonics(k_max, f0_hz, drv_d, pw_d, bell_hz, sax_blend=sax_b)
                 w_bright = _shock_brass_harmonics(k_max, f0_hz, drv_b, pw_b, bell_hz * 1.15, sax_blend=sax_b * 0.5)
 
+                # Bell radiation suppresses the fundamental as the low horns
+                # overblow. Otherwise the forte layer here gets darker.
+                if _ff and root == 51:
+                    w_dark[0] *= 0.63
+                    w_bright[0] *= 0.63
                 hf_corner = 8200.0 if _ff else 4200.0
                 hf_tame = 1.0 / (1.0 + (fk / hf_corner) ** 2.3)
                 micro = dsp.db_to_lin(rng_.normal(0.0, 0.85, size=k_max))
@@ -1490,7 +1508,8 @@ def build_brass_section() -> Patch:
                         )
                     )
 
-    return Patch(bank=0, program=61, name="Brass Section", zones=zones, quality=3.0, gain_db=-2.8)
+    patch = Patch(bank=0, program=61, name="Brass Section", zones=zones, quality=3.0, gain_db=-5.1)
+    return dsp._route_sends(dsp._taper_zone_edges(patch, {70: -1.3}))
 
 
 # ── Exported Registry ────────────────────────────────────────────────────────

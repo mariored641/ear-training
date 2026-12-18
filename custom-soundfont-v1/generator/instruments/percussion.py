@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 import numpy as np
+from scipy import signal
 
 from generator import dsp
 from generator.instruments import Spec
@@ -26,6 +27,46 @@ from generator.sf3 import Patch, Sample, Zone
 
 def _rng(seed: int) -> np.random.Generator:
     return np.random.default_rng(seed)
+
+
+def _perc_room(
+    x: np.ndarray,
+    sr: int,
+    *,
+    mix: float = 0.24,
+    rt60: float = 0.34,
+    tail_s: float = 0.14,
+    hp_hz: float = 160.0,
+    lp_hz: float = 8800.0,
+    seed: int = 9000,
+) -> np.ndarray:
+    """Compact deterministic wooden studio room (12 early reflections + warm diffuse tail)."""
+    if mix <= 0.0 or len(x) < 32:
+        return x
+    g = _rng(seed)
+    n_ir = max(64, int(round(min(0.65, max(0.18, rt60 * 0.95)) * sr)))
+    ir = np.zeros(n_ir, dtype=np.float64)
+    er_ms = [3.6, 6.2, 9.4, 12.8, 16.5, 20.4, 24.8, 29.5, 35.0, 41.2, 48.0, 56.5]
+    for k, ms in enumerate(er_ms):
+        idx = int(round(ms * 1e-3 * sr))
+        if idx < n_ir:
+            ir[idx] += (0.86 ** k) * (1.0 if (k % 2 == 0) else -1.0) * g.uniform(0.82, 1.18)
+    t = np.arange(n_ir, dtype=np.float64) / sr
+    onset = 0.5 * (1.0 - np.cos(math.pi * np.clip((t - 0.008) / 0.020, 0.0, 1.0)))
+    diff = dsp.band_noise(n_ir, hp_hz, min(0.42 * sr, lp_hz), sr=sr, rng=g, slope_db_oct=-1.8)
+    diff *= onset * dsp.exp_decay(n_ir, rt60, sr=sr)
+    ir = 0.58 * (ir / (math.sqrt(float(np.sum(ir * ir))) + 1e-12)) + 0.42 * (diff / (math.sqrt(float(np.sum(diff * diff))) + 1e-12))
+    ir = dsp.highpass(ir, hp_hz, sr=sr, order=2)
+    ir = dsp.lowpass(ir, min(0.42 * sr, lp_hz), sr=sr, order=2)
+    ir /= (math.sqrt(float(np.sum(ir * ir))) + 1e-12)
+
+    n_ext = len(x) + int(round(max(0.0, tail_s) * sr))
+    dry = np.zeros(n_ext, dtype=np.float64)
+    dry[:len(x)] = x
+    wet = signal.fftconvolve(dry, ir, mode="full")[:n_ext]
+    n_ref = min(len(x), int(round(0.22 * sr)))
+    scale = (dsp.rms(x[:n_ref]) / (dsp.rms(wet[:n_ref]) + 1e-12)) * mix
+    return dry + scale * wet
 
 
 def _finalize(
@@ -135,49 +176,56 @@ def _membrane_hit(
 # ── Individual Instrument Generators ─────────────────────────────────────────
 
 def _make_tambourine() -> Sample:
-    """54 Tambourine: crisp hand-strike jingle burst + fluttering brass-disc cloud + soft frame thump."""
+    """54 Tambourine: wooden hoop/hand impact + mid/high brass-disc jingle cloud + studio room."""
     sr = 44100
-    dur = 0.48
+    dur = 0.46
     n = int(round(dur * sr))
     rng = _rng(5401)
     t = np.arange(n, dtype=np.float64) / sr
 
     strike_times = np.concatenate([
-        rng.uniform(0.000, 0.0012, 14),
-        rng.uniform(0.004, 0.055, 12),
-        rng.exponential(0.095, 22) + 0.025,
+        rng.uniform(0.000, 0.0014, 16),
+        rng.uniform(0.004, 0.055, 14),
+        rng.exponential(0.095, 24) + 0.024,
     ])
     strike_times = strike_times[strike_times < dur - 0.03]
 
     exc = np.zeros(n, dtype=np.float64)
     for st in strike_times:
         idx = int(st * sr)
-        amp = (1.55 if st < 0.0015 else 0.72 * math.exp(-st / 0.22)) * rng.uniform(0.55, 1.2)
-        m = min(int(0.0016 * sr), n - idx)
+        amp = (1.55 if st < 0.0016 else 0.72 * math.exp(-st / 0.22)) * rng.uniform(0.55, 1.2)
+        m = min(int(0.0018 * sr), n - idx)
         if m > 2:
             exc[idx:idx + m] += amp * rng.normal(0.0, 1.0, m) * np.hanning(m)
 
+    # Full brass-disc modal spread: warm 2.2-5.4 kHz disc rattle + shimmering 5.8-16.9 kHz jingles
     jingle_freqs = [
+        2350, 3120, 3890, 4680,
         5840, 6140, 7420, 7880, 8640, 9180, 9910,
         10480, 11260, 12220, 13150, 14300, 15650, 16950,
     ]
-    jingle_t60s = [0.34, 0.32, 0.36, 0.34, 0.36, 0.38, 0.35, 0.37, 0.32, 0.29, 0.27, 0.24, 0.20, 0.17]
-    jingle_gains = [0.22, 0.25, 0.40, 0.48, 0.68, 0.75, 0.92, 1.00, 0.96, 0.88, 0.76, 0.62, 0.46, 0.34]
+    jingle_t60s = [0.22, 0.24, 0.28, 0.30, 0.34, 0.32, 0.36, 0.34, 0.36, 0.38, 0.35, 0.37, 0.32, 0.29, 0.27, 0.24, 0.20, 0.17]
+    jingle_gains = [0.16, 0.22, 0.28, 0.32, 0.36, 0.40, 0.54, 0.62, 0.78, 0.85, 0.96, 1.00, 0.95, 0.86, 0.74, 0.60, 0.44, 0.32]
 
     jingles = dsp.modal_bank(exc, jingle_freqs, jingle_t60s, jingle_gains, sr=sr)
-    air = dsp.band_noise(n, 7400.0, 17800.0, sr=sr, rng=rng, slope_db_oct=1.5)
-    air_env = dsp.exp_env(n, 0.0004, 0.38, sr=sr, floor_db=-60.0)
-    jingles = dsp.highpass(jingles + 0.32 * air * air_env, 4400.0, sr=sr, order=2)
+    mid_rattle = dsp.band_noise(n, 1600.0, 5800.0, sr=sr, rng=rng, slope_db_oct=-1.2) * dsp.exp_env(n, 0.0005, 0.18, sr=sr)
+    air = dsp.band_noise(n, 6800.0, 17800.0, sr=sr, rng=rng, slope_db_oct=1.2) * dsp.exp_env(n, 0.0004, 0.34, sr=sr)
+    jingles = dsp.highpass(jingles + 0.08 * mid_rattle + 0.30 * air, 1800.0, sr=sr, order=2)
 
-    thump = dsp.additive([195.0, 335.0], [0.04, 0.018], [0.038, 0.020], n, sr=sr, attack_s=0.0008)
-    sig = jingles + thump
-    tail_env = np.where(t > 0.22, np.exp(-(t - 0.22) / 0.060), 1.0)
+    # Subtle wooden hoop + palm strike body (realistic frame touch without booming!)
+    hoop = dsp.additive([195.0, 335.0, 580.0], [1.0, 0.65, 0.38], [0.042, 0.032, 0.020], n, sr=sr, attack_s=0.0006)
+    palm = dsp.band_noise(n, 180.0, 1400.0, sr=sr, rng=rng, slope_db_oct=-2.0) * dsp.exp_env(n, 0.0005, 0.025, sr=sr)
+    frame_body = dsp.peak_normalize(0.70 * dsp.peak_normalize(hoop, 1.0) + 0.50 * dsp.peak_normalize(palm, 1.0), 1.0)
+    j_pk = float(np.max(np.abs(jingles))) + 1e-12
+    sig = jingles + (0.055 * j_pk) * frame_body
+    tail_env = np.where(t > 0.22, np.exp(-(t - 0.22) / 0.068), 1.0)
     sig *= tail_env
-    return Sample("tambourine", _finalize(sig, sr, out_ms=14.0), sr, 60)
+    sig = _perc_room(sig, sr, mix=0.22, rt60=0.32, tail_s=0.12, hp_hz=260.0, lp_hz=10400.0, seed=5409)
+    return Sample("tambourine", _finalize(sig, sr, out_ms=16.0), sr, 60)
 
 
 def _make_shaker() -> Sample:
-    """82 Shaker: PhISEM spherical-bead cylinder shake with ~20ms ergonomic swell."""
+    """82 Shaker: PhISEM spherical-bead cylinder shake with cylinder body + tight studio room."""
     sr = 44100
     dur = 0.20
     n = int(round(dur * sr))
@@ -185,7 +233,7 @@ def _make_shaker() -> Sample:
     t = np.arange(n, dtype=np.float64) / sr
 
     rise = 0.5 * (1.0 - np.cos(math.pi * np.minimum(1.0, t / 0.021)))
-    fall = np.exp(-np.maximum(0.0, t - 0.017) / 0.021)
+    fall = np.exp(-np.maximum(0.0, t - 0.017) / 0.022)
     env = rise * fall
 
     grains = _phisem_grains(
@@ -193,18 +241,22 @@ def _make_shaker() -> Sample:
         env_curve=env,
         grain_rate_hz=1700.0,
         grain_dur_ms=0.75,
-        modes_hz=[6800, 8600, 10600, 12400, 14400, 16500],
-        modes_t60=[0.013, 0.012, 0.011, 0.010, 0.009, 0.008],
-        modes_gain=[0.30, 0.50, 0.85, 1.00, 0.95, 0.75],
+        modes_hz=[2900, 4400, 6800, 8600, 10600, 12400, 14400, 16500],
+        modes_t60=[0.015, 0.014, 0.013, 0.012, 0.011, 0.010, 0.009, 0.008],
+        modes_gain=[0.18, 0.28, 0.42, 0.58, 0.88, 1.00, 0.94, 0.74],
     )
-    wash = dsp.band_noise(n, 7000.0, 18200.0, sr=sr, rng=rng, slope_db_oct=2.5) * env
-    sig = dsp.highpass(grains + 0.52 * wash * dsp.rms(grains) / max(1e-9, dsp.rms(wash)), 5000.0, sr=sr, order=2)
-    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.55, oversample=4)
-    return Sample("shaker", _finalize(sig, sr, in_ms=2.0, out_ms=10.0), sr, 60)
+    body = dsp.band_noise(n, 1600.0, 5200.0, sr=sr, rng=rng, slope_db_oct=-0.8) * env
+    wash = dsp.band_noise(n, 6400.0, 18200.0, sr=sr, rng=rng, slope_db_oct=2.0) * env
+    g_rms = dsp.rms(grains)
+    sig = grains + 0.16 * body * (g_rms / max(1e-9, dsp.rms(body))) + 0.50 * wash * (g_rms / max(1e-9, dsp.rms(wash)))
+    sig = dsp.highpass(sig, 1400.0, sr=sr, order=2)
+    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.45, oversample=4)
+    sig = _perc_room(sig, sr, mix=0.22, rt60=0.26, tail_s=0.10, hp_hz=280.0, lp_hz=10200.0, seed=8209)
+    return Sample("shaker", _finalize(sig, sr, in_ms=2.0, out_ms=14.0), sr, 60)
 
 
 def _make_maracas() -> Sample:
-    """70 Maracas: drier, crisper gourd-bead bursts with tight ~25ms T20 decay."""
+    """70 Maracas: drier, crisper gourd-bead bursts with wooden gourd resonance + tight studio room."""
     sr = 44100
     dur = 0.14
     n = int(round(dur * sr))
@@ -212,7 +264,7 @@ def _make_maracas() -> Sample:
     t = np.arange(n, dtype=np.float64) / sr
 
     rise = 0.5 * (1.0 - np.cos(math.pi * np.minimum(1.0, t / 0.016)))
-    fall = np.exp(-np.maximum(0.0, t - 0.012) / 0.013)
+    fall = np.exp(-np.maximum(0.0, t - 0.012) / 0.014)
     env = rise * fall
 
     grains = _phisem_grains(
@@ -220,18 +272,19 @@ def _make_maracas() -> Sample:
         env_curve=env,
         grain_rate_hz=1350.0,
         grain_dur_ms=0.6,
-        modes_hz=[6400, 8600, 10800, 12800, 14900, 16800],
-        modes_t60=[0.011, 0.010, 0.009, 0.009, 0.008, 0.007],
-        modes_gain=[0.26, 0.52, 0.88, 1.00, 0.90, 0.68],
+        modes_hz=[2600, 4200, 6400, 8600, 10800, 12800, 14900, 16800],
+        modes_t60=[0.014, 0.012, 0.011, 0.010, 0.009, 0.009, 0.008, 0.007],
+        modes_gain=[0.16, 0.24, 0.34, 0.56, 0.88, 1.00, 0.90, 0.68],
     )
-    wash = dsp.band_noise(n, 6400.0, 17800.0, sr=sr, rng=rng, slope_db_oct=2.2) * env
-    sig = dsp.highpass(grains + 0.42 * wash * dsp.rms(grains) / max(1e-9, dsp.rms(wash)), 3800.0, sr=sr, order=2)
-    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.50, oversample=4)
-    return Sample("maracas", _finalize(sig, sr, in_ms=1.5, out_ms=8.0), sr, 60)
+    wash = dsp.band_noise(n, 5800.0, 17800.0, sr=sr, rng=rng, slope_db_oct=1.8) * env
+    sig = dsp.highpass(grains + 0.40 * wash * dsp.rms(grains) / max(1e-9, dsp.rms(wash)), 1500.0, sr=sr, order=2)
+    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.40, oversample=4)
+    sig = _perc_room(sig, sr, mix=0.20, rt60=0.24, tail_s=0.09, hp_hz=280.0, lp_hz=10000.0, seed=7009)
+    return Sample("maracas", _finalize(sig, sr, in_ms=1.5, out_ms=12.0), sr, 60)
 
 
 def _make_cabasa() -> Sample:
-    """69 Cabasa: ~70ms swelling steel-bead-chain scrape over grooved cylinder."""
+    """69 Cabasa: ~70ms swelling steel-bead-chain scrape over grooved cylinder + studio room."""
     sr = 44100
     dur = 0.19
     n = int(round(dur * sr))
@@ -239,33 +292,34 @@ def _make_cabasa() -> Sample:
     t = np.arange(n, dtype=np.float64) / sr
 
     peak_t = 0.070
-    env = np.where(t < peak_t, (t / peak_t) ** 1.45, np.exp(-(t - peak_t) / 0.018))
+    env = np.where(t < peak_t, (t / peak_t) ** 1.45, np.exp(-(t - peak_t) / 0.019))
 
     grains = _phisem_grains(
         n, sr, rng,
         env_curve=env,
         grain_rate_hz=1900.0,
         grain_dur_ms=0.5,
-        modes_hz=[5400, 8400, 10900, 13300, 15400, 17300],
-        modes_t60=[0.011, 0.010, 0.009, 0.008, 0.008, 0.007],
-        modes_gain=[0.22, 0.45, 0.80, 1.00, 1.00, 0.84],
+        modes_hz=[2800, 4400, 5800, 8400, 10900, 13300, 15400, 17300],
+        modes_t60=[0.013, 0.012, 0.011, 0.010, 0.009, 0.008, 0.008, 0.007],
+        modes_gain=[0.16, 0.24, 0.34, 0.52, 0.82, 1.00, 1.00, 0.84],
     )
-    wash = dsp.band_noise(n, 7500.0, 18200.0, sr=sr, rng=rng, slope_db_oct=2.5) * env
-    sig = dsp.highpass(grains + 0.48 * wash * dsp.rms(grains) / max(1e-9, dsp.rms(wash)), 4400.0, sr=sr, order=2)
-    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.45, oversample=4)
-    return Sample("cabasa", _finalize(sig, sr, in_ms=4.0, out_ms=10.0), sr, 60)
+    wash = dsp.band_noise(n, 6800.0, 18200.0, sr=sr, rng=rng, slope_db_oct=2.0) * env
+    sig = dsp.highpass(grains + 0.46 * wash * dsp.rms(grains) / max(1e-9, dsp.rms(wash)), 1600.0, sr=sr, order=2)
+    sig = dsp.soft_clip(sig / max(1e-9, dsp.rms(sig)) * 0.25, drive=1.40, oversample=4)
+    sig = _perc_room(sig, sr, mix=0.20, rt60=0.25, tail_s=0.09, hp_hz=280.0, lp_hz=10400.0, seed=6909)
+    return Sample("cabasa", _finalize(sig, sr, in_ms=4.0, out_ms=12.0), sr, 60)
 
 
 def _make_brush_tap() -> Sample:
-    """25/28 Brush Tap: crisp wire-bristle tap (~65ms T20) + warm ~0.46s brush tail."""
+    """25/28 Brush Tap: crisp wire-bristle tap (~65ms T20) + warm studio room tail."""
     sr = 32000
-    dur = 0.52
+    dur = 0.50
     n = int(round(dur * sr))
     rng = _rng(2501)
     t = np.arange(n, dtype=np.float64) / sr
 
     atk = 0.5 * (1.0 - np.cos(math.pi * np.minimum(1.0, t / 0.013)))
-    env = atk * (0.94 * np.exp(-t / 0.014) + 0.06 * np.exp(-t / 0.26))
+    env = atk * (0.92 * np.exp(-t / 0.016) + 0.08 * np.exp(-t / 0.28))
 
     grains = _phisem_grains(
         n, sr, rng,
@@ -281,18 +335,19 @@ def _make_brush_tap() -> Sample:
         dur, sr, 185.0,
         pitch_bend_oct=0.12, bend_tau_s=0.018,
         mode_ratios=[1.0, 1.59, 2.14],
-        mode_amps=[0.22, 0.13, 0.07],
-        mode_decays=[0.10, 0.06, 0.04],
+        mode_amps=[0.24, 0.14, 0.08],
+        mode_decays=[0.14, 0.08, 0.05],
         body_hz=0.0, slap_gain=0.0, seed=2502,
     )
-    sig = 0.55 * grains + 0.65 * brush_air * (dsp.rms(grains) / max(1e-9, dsp.rms(brush_air))) + 0.16 * head * dsp.rms(grains)
-    return Sample("brush_tap", _finalize(sig, sr, in_ms=1.5, out_ms=20.0), sr, 60)
+    sig = 0.55 * grains + 0.65 * brush_air * (dsp.rms(grains) / max(1e-9, dsp.rms(brush_air))) + 0.18 * head * dsp.rms(grains)
+    sig = _perc_room(sig, sr, mix=0.18, rt60=0.34, tail_s=0.10, hp_hz=200.0, lp_hz=8800.0, seed=2509)
+    return Sample("brush_tap", _finalize(sig, sr, in_ms=1.5, out_ms=22.0), sr, 60)
 
 
 def _make_brush_swirl() -> Sample:
-    """26 Brush Swirl: circular wire-brush sweep on coated drumhead (~0.88s)."""
+    """26 Brush Swirl: circular wire-brush sweep on coated drumhead (~0.88s) + warm studio room."""
     sr = 22050
-    dur = 0.88
+    dur = 0.84
     n = int(round(dur * sr))
     rng = _rng(2601)
     t = np.arange(n, dtype=np.float64) / sr
@@ -313,13 +368,14 @@ def _make_brush_swirl() -> Sample:
         modes_gain=[0.4, 0.7, 1.0, 0.9],
     )
     sig = air + 0.32 * grains * (dsp.rms(air) / max(1e-9, dsp.rms(grains)))
+    sig = _perc_room(sig, sr, mix=0.28, rt60=0.40, tail_s=0.14, hp_hz=180.0, lp_hz=8500.0, seed=2609)
     return Sample("brush_swirl", _finalize(sig, sr, in_ms=10.0, out_ms=30.0), sr, 60)
 
 
 def _make_brush_slap() -> Sample:
-    """27 Brush Slap: warm coated snare-head thump + crisp brush-wire burst (~820Hz centroid)."""
+    """27 Brush Slap: warm coated snare-head thump + crisp brush-wire burst + acoustic studio tail."""
     sr = 22050
-    dur = 0.56
+    dur = 0.58
     n = int(round(dur * sr))
     rng = _rng(2701)
 
@@ -328,21 +384,22 @@ def _make_brush_slap() -> Sample:
         pitch_bend_oct=0.20, bend_tau_s=0.014,
         mode_ratios=[1.0, 1.56, 2.10, 2.65],
         mode_amps=[0.70, 0.50, 0.34, 0.20],
-        mode_decays=[0.36, 0.22, 0.14, 0.09],
-        body_hz=150.0, body_t60=0.14, body_gain=0.22,
+        mode_decays=[0.40, 0.25, 0.16, 0.10],
+        body_hz=150.0, body_t60=0.16, body_gain=0.24,
         slap_lo_hz=700.0, slap_hi_hz=8200.0, slap_dur_s=0.09, slap_gain=0.68,
         seed=2702,
     )
-    wires = dsp.band_noise(n, 1000.0, 8800.0, sr=sr, rng=rng, slope_db_oct=-1.2)
-    wires *= dsp.exp_env(n, 0.002, 0.44, sr=sr, floor_db=-60.0)
-    sig = head + 0.62 * wires * dsp.rms(head[:int(0.15 * sr)])
-    return Sample("brush_slap", _finalize(sig, sr, in_ms=0.5, out_ms=25.0), sr, 60)
+    wires = dsp.band_noise(n, 900.0, 7800.0, sr=sr, rng=rng, slope_db_oct=-1.8)
+    wires *= dsp.exp_env(n, 0.002, 0.52, sr=sr, floor_db=-60.0)
+    sig = head + 0.54 * wires * dsp.rms(head[:int(0.15 * sr)])
+    sig = _perc_room(sig, sr, mix=0.32, rt60=0.46, tail_s=0.18, hp_hz=150.0, lp_hz=7600.0, seed=2709)
+    return Sample("brush_slap", _finalize(sig, sr, in_ms=0.5, out_ms=28.0), sr, 60)
 
 
 def _make_conga_slap() -> Sample:
-    """62 Conga Mute/Slap (+ 13 Surdo Mute): damped palm slap + crisp finger pop (~600Hz)."""
+    """62 Conga Mute/Slap (+ 13 Surdo Mute): damped palm slap + crisp finger pop + room."""
     sr = 22050
-    dur = 0.44
+    dur = 0.42
     sig = _membrane_hit(
         dur, sr, 420.0,
         pitch_bend_oct=0.38, bend_tau_s=0.013,
@@ -353,14 +410,15 @@ def _make_conga_slap() -> Sample:
         slap_lo_hz=550.0, slap_hi_hz=4800.0, slap_dur_s=0.032, slap_gain=1.05,
         seed=6201,
     )
-    sig = dsp.highpass(sig, 200.0, sr=sr, order=2)
-    return Sample("conga_slap", _finalize(sig, sr, in_ms=0.5, out_ms=18.0), sr, 60)
+    sig = dsp.highpass(sig, 180.0, sr=sr, order=2)
+    sig = _perc_room(sig, sr, mix=0.26, rt60=0.36, tail_s=0.12, hp_hz=180.0, lp_hz=7800.0, seed=6209)
+    return Sample("conga_slap", _finalize(sig, sr, in_ms=0.5, out_ms=20.0), sr, 60)
 
 
 def _make_conga_open() -> Sample:
-    """63/64 Conga Open (root=63 High ~285Hz; pitched down for 64 Low ~175Hz)."""
+    """63/64 Conga Open (root=63 High ~285Hz; pitched down for 64 Low ~175Hz) + studio room."""
     sr = 22050
-    dur = 0.58
+    dur = 0.56
     sig = _membrane_hit(
         dur, sr, 286.0,
         pitch_bend_oct=0.38, bend_tau_s=0.022,
@@ -368,16 +426,17 @@ def _make_conga_open() -> Sample:
         mode_amps=[1.0, 0.24, 0.09, 0.05, 0.02],
         mode_decays=[0.56, 0.26, 0.14, 0.09, 0.05],
         body_hz=155.0, body_t60=0.20, body_gain=0.28,
-        slap_lo_hz=360.0, slap_hi_hz=2600.0, slap_dur_s=0.014, slap_gain=0.26,
+        slap_lo_hz=360.0, slap_hi_hz=2600.0, slap_dur_s=0.014, slap_gain=0.28,
         seed=6301,
     )
+    sig = _perc_room(sig, sr, mix=0.26, rt60=0.38, tail_s=0.14, hp_hz=140.0, lp_hz=7200.0, seed=6309)
     return Sample("conga_open", _finalize(sig, sr, in_ms=0.8, out_ms=25.0), sr, 60)
 
 
 def _make_bongo() -> Sample:
-    """60/61 Bongo (root=60 Hi ~510Hz + crisp rim pop; pitched down for 61 Lo)."""
+    """60/61 Bongo (root=60 Hi ~510Hz + crisp rim pop; pitched down for 61 Lo) + studio room."""
     sr = 22050
-    dur = 0.40
+    dur = 0.38
     sig = _membrane_hit(
         dur, sr, 510.0,
         pitch_bend_oct=0.52, bend_tau_s=0.015,
@@ -389,7 +448,8 @@ def _make_bongo() -> Sample:
         seed=6001,
     )
     sig = dsp.biquad(sig, "peak", 1800.0, sr=sr, q=0.8, gain_db=7.5)
-    return Sample("bongo", _finalize(sig, sr, in_ms=0.5, out_ms=15.0), sr, 60)
+    sig = _perc_room(sig, sr, mix=0.24, rt60=0.32, tail_s=0.11, hp_hz=200.0, lp_hz=8200.0, seed=6009)
+    return Sample("bongo", _finalize(sig, sr, in_ms=0.5, out_ms=18.0), sr, 60)
 
 
 def _make_surdo() -> Sample:
@@ -442,6 +502,7 @@ def _make_cowbell() -> Sample:
 
     stick = dsp.band_noise(n, 1500.0, 8200.0, sr=sr, rng=rng) * dsp.exp_env(n, 0.0003, 0.010, sr=sr)
     sig = dsp.soft_clip(bell + 0.70 * stick, drive=1.20, asym=0.05, oversample=4)
+    sig = _perc_room(sig, sr, mix=0.22, rt60=0.28, tail_s=0.10, hp_hz=260.0, lp_hz=8200.0, seed=5609)
     return Sample("cowbell", _finalize(sig, sr, in_ms=0.2, out_ms=15.0), sr, 60)
 
 
@@ -474,8 +535,8 @@ def _make_claves() -> Sample:
     decays = [0.13, 0.11, 0.05]
     wood = dsp.additive(freqs, amps, decays, n, sr=sr, attack_s=0.0005)
     click = dsp.band_noise(n, 1800.0, 8800.0, sr=sr, rng=rng) * dsp.exp_env(n, 0.0002, 0.005, sr=sr)
-    sig = wood + 0.30 * click
-    return Sample("claves", _finalize(sig, sr, in_ms=0.2, out_ms=10.0), sr, 60)
+    sig = _perc_room(wood + 0.30 * click, sr, mix=0.22, rt60=0.26, tail_s=0.09, hp_hz=320.0, lp_hz=8800.0, seed=7509)
+    return Sample("claves", _finalize(sig, sr, in_ms=0.2, out_ms=12.0, peak=0.80), sr, 60)
 
 
 def _make_seq_click() -> Sample:
@@ -585,6 +646,7 @@ def _make_clap() -> Sample:
     tail = dsp.biquad(tail, "peak", 1350.0, sr=sr, q=1.2, gain_db=4.0)
     tail *= dsp.exp_env(m, 0.004, 0.60, sr=sr, floor_db=-60.0)
     sig[tail_idx:] += 0.68 * tail
+    sig = _perc_room(sig, sr, mix=0.28, rt60=0.40, tail_s=0.14, hp_hz=200.0, lp_hz=8600.0, seed=3909)
     return Sample("clap", _finalize(sig, sr, in_ms=0.1, out_ms=25.0), sr, 60)
 
 
@@ -857,8 +919,8 @@ def percussion_zones() -> list[Zone]:
         Z(39, s_clap, gain_db=-5.8, pan=0.32, tune_cents=12.0, attack=0.0015, vel_to_cutoff_cents=-1400.0),
 
         # ── Tambourine, Cowbell, Vibraslap (54, 56, 58) ──
-        Z(54, s_tamb, gain_db=-1.4, pan=-0.12, tune_cents=-8.0, vel_to_cutoff_cents=-600.0),
-        Z(54, s_tamb, gain_db=-1.4, pan=0.22, tune_cents=8.0, attack=0.0010, vel_to_cutoff_cents=-600.0),
+        Z(54, s_tamb, gain_db=-4.2, pan=-0.12, tune_cents=-8.0, vel_to_cutoff_cents=-600.0),
+        Z(54, s_tamb, gain_db=-4.2, pan=0.22, tune_cents=8.0, attack=0.0010, vel_to_cutoff_cents=-600.0),
         Z(56, s_cowbell, gain_db=-5.5, pan=0.20, tune_cents=0.0, vel_to_cutoff_cents=-1200.0),
         Z(58, s_vslap, gain_db=-1.0, pan=-0.34, tune_cents=0.0, attack=0.020, vel_to_cutoff_cents=-900.0),
 
@@ -876,7 +938,7 @@ def percussion_zones() -> list[Zone]:
         Z(68, s_agogo, gain_db=-6.7, pan=-0.30, tune_cents=0.0, vel_to_cutoff_cents=-1000.0),
 
         # ── Cabasa, Maracas, Whistle, Guiro (69-74) ──
-        Z(69, s_cabasa, gain_db=-3.5, pan=0.32, tune_cents=0.0, vel_to_cutoff_cents=-600.0),
+        Z(69, s_cabasa, gain_db=-4.5, pan=0.32, tune_cents=0.0, vel_to_cutoff_cents=-600.0),
         Z(70, s_maracas, gain_db=-5.0, pan=-0.34, tune_cents=0.0, cutoff_hz=15500.0, vel_to_cutoff_cents=-1000.0),
         Z(71, s_whistle, gain_db=-2.0, pan=0.28, tune_cents=0.0, hold=0.08, decay=1.25, sustain_db=-100.0, excl=71, vel_to_cutoff_cents=-600.0),
         Z(72, s_whistle, gain_db=-0.2, pan=0.28, tune_cents=0.0, excl=71, vel_to_cutoff_cents=-600.0),
@@ -891,7 +953,7 @@ def percussion_zones() -> list[Zone]:
         Z(79, s_cuica, gain_db=-1.3, pan=0.20, tune_cents=0.0, excl=78, vel_to_cutoff_cents=-1000.0),
         Z(80, s_tri, gain_db=-4.5, pan=-0.34, tune_cents=120.0, hold=0.02, decay=0.22, sustain_db=-100.0, excl=80, vel_to_cutoff_cents=-800.0),
         Z(81, s_tri, gain_db=-4.9, pan=-0.34, tune_cents=0.0, excl=80, vel_to_cutoff_cents=-800.0),
-        Z(82, s_shaker, gain_db=-2.0, pan=-0.30, tune_cents=0.0, vel_to_cutoff_cents=-600.0),
+        Z(82, s_shaker, gain_db=-2.9, pan=-0.30, tune_cents=0.0, vel_to_cutoff_cents=-600.0),
         Z(83, s_jingle, gain_db=-0.8, pan=0.24, tune_cents=0.0, vel_to_cutoff_cents=-800.0),
         Z(84, s_btree, gain_db=-3.3, pan=0.24, tune_cents=0.0, vel_to_cutoff_cents=-800.0),
     ]

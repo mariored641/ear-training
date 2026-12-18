@@ -401,9 +401,10 @@ def _synthesize_grand_note(
     comb = smear + (1.0 - smear) * np.abs(np.sin(math.pi * ks * beta))
 
     fc_base = float(np.interp(midi, [24, 36, 48, 60, 69, 75, 84, 96], [800.0, 900.0, 1020.0, 1200.0, 840.0, 1120.0, 1900.0, 3000.0]))
-    fc_hammer = fc_base * (0.58 + 1.75 * (vel_norm ** GRAND_FELT_GAMMA))
+    fc_hammer = fc_base * (0.68 + 1.36 * (vel_norm ** GRAND_FELT_GAMMA))
     fc_hammer = min(fc_hammer, 1650.0 + 4200.0 * vel_norm)
-    slope_exp = 1.50 - 0.24 * vel_norm
+    # Finite felt contact still limits high-order modes on a hard bass strike.
+    slope_exp = 1.50 - 0.24 * vel_norm + vel_norm * np.interp(midi, [42, 60, 75], [0.68, 0.44, 0.0])
     hammer_lp = 1.0 / (1.0 + (freqs / max(fc_hammer, f0 * 1.4)) ** (2.0 * slope_exp))
 
     base_slope = float(np.interp(midi, [24, 36, 48, 60, 69, 75, 84, 96], [0.12, 0.16, 0.28, 0.46, 1.00, 0.88, 0.88, 1.12]))
@@ -443,7 +444,7 @@ def _synthesize_grand_note(
     ) * damp_jitter
     alpha_h = alpha1_h * (1.0 + np.minimum(freq_damp + hf_damp, 9.0))
 
-    prompt_base = float(np.interp(midi, [24, 48, 60, 69, 75, 79, 84, 96], [0.36, 0.64, 0.98, 2.40, 2.10, 1.80, 2.40, 4.40]))
+    prompt_base = float(np.interp(midi, [24, 48, 60, 69, 75, 79, 84, 96], [0.32, 0.46, 0.92, 2.40, 2.18, 2.15, 2.50, 4.40]))
     alpha_v = alpha_h * 1.28 + prompt_base + (0.13 * (ks - 1.0) + 0.00095 * np.maximum(0.0, freqs - 1200.0)) * damp_jitter
 
     res_alpha_h = np.maximum(0.0, alpha_h - alpha_env)
@@ -487,7 +488,9 @@ def _synthesize_grand_note(
         f_str = freqs * str_ratio * (2.0 ** (micro_c / 1200.0))
 
         # Per-partial horizontal polarisation split for organic beating
-        df_h = key_rng.uniform(0.18, 0.85, n_p) * (1.0 + 0.025 * ks) * np.where((np.arange(n_p) + si) % 2 == 0, 1.0, -1.0)
+        # A smaller polarization split in the wound strings prevents an early
+        # cancellation of the low modes while the hammer transient dies away.
+        df_h = np.interp(midi, [43, 60, 72], [0.56, 0.90, 1.0]) * key_rng.uniform(0.18, 0.85, n_p) * (1.0 + 0.025 * ks) * np.where((np.arange(n_p) + si) % 2 == 0, 1.0, -1.0)
         df_h[0] = 0.0
 
         ph_v = base_ph_v + rng.uniform(-0.18, 0.18, n_p)
@@ -541,7 +544,7 @@ def _synthesize_grand_note(
     contact_l = dsp.band_noise(n_ham, 2200.0, contact_hi, sr=sr, rng=rng, slope_db_oct=-3.4)
     contact_env = np.exp(-tt / (0.009 + 0.006 * (1.0 - vel_norm))) * (1.0 - np.exp(-tt / 0.0007))
 
-    thump_key_scale = float(np.interp(midi, [24, 48, 60, 72, 96], [0.30, 0.32, 0.28, 0.08, 0.05]))
+    thump_key_scale = float(np.interp(midi, [24, 48, 60, 72, 96], [0.28, 0.27, 0.17, 0.07, 0.04]))
     thump_gain = ref_rms * thump_key_scale * (0.45 + 0.75 * vel_norm)
     contact_key_scale = float(np.interp(midi, [24, 48, 60, 72, 96], [0.0045, 0.0060, 0.010, 0.018, 0.032]))
     contact_gain = ref_rms * contact_key_scale * (0.35 + 1.05 * (vel_norm ** 1.3))
@@ -574,8 +577,8 @@ def _synthesize_grand_note(
     case_env_lo = case_onset * np.exp(-res_case_lo * t)
     case_env_mid = case_onset * np.exp(-res_case_mid * t)
 
-    case_lo_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.012, 0.016, 0.025, 0.032, 0.024])) * (0.65 + 0.45 * vel_norm)
-    case_mid_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.008, 0.012, 0.014, 0.014, 0.010])) * (0.65 + 0.45 * vel_norm)
+    case_lo_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.012, 0.016, 0.025, 0.048, 0.042])) * (0.65 + 0.45 * vel_norm)
+    case_mid_gain = ref_rms * float(np.interp(midi, [24, 48, 60, 72, 96], [0.008, 0.012, 0.014, 0.021, 0.018])) * (0.65 + 0.45 * vel_norm)
 
     sig_l += case_lo_gain * case_lo_l * case_env_lo + case_mid_gain * case_mid_l * case_env_mid
     if stereo:
@@ -607,7 +610,7 @@ def _synthesize_grand_note(
 
     # ── Exact K-weighted LUFS normalisation (consistent across keys & velocity layers) ──
     # Slight trim in the 65-75 register compensates for faster prompt decay over the LUFS window.
-    target_lufs = -16.0 + float(np.interp(midi, [55, 63, 69, 75, 84], [0.0, 0.2, 1.3, 0.6, 0.0]))
+    target_lufs = -16.0 + float(np.interp(midi, [43, 51, 59, 63, 69, 75, 79, 84], [0.0, 0.55, -0.32, 0.25, 1.42, 0.6, -0.16, 0.0]))
     sig_l, sig_r = _normalize_to_target_lufs(
         sig_l, sig_r, sr=sr, alpha_env=alpha_env, target_lufs=target_lufs,
         pan_l=pan_l, pan_r=pan_r, zone_gain_offset_db=zone_gain_offset_db,
@@ -928,14 +931,14 @@ def build_grand_piano() -> Patch:
                     )
                 )
 
-    return Patch(
+    return dsp.align_encoded_loops(Patch(
         bank=0,
         program=0,
         name="Acoustic Grand",
         zones=zones,
         quality=4.25,
         gain_db=-0.8,  # Calibrated to match REF 0:0 LUFS within +-1.5 dB across all keys
-    )
+    ))
 
 
 def build_cp80_electric_grand() -> Patch:
@@ -979,7 +982,8 @@ def build_cp80_electric_grand() -> Patch:
                 zone_gain_offset_db=z_off_db,
                 seed=seed,
             )
-            samp = Sample(name=f"CP_{root}_{vtag}", data=sig, rate=sr, root=root, loop=loop_pts)
+            samp = Sample(name=f"CP_{root}_{vtag}", data=sig, rate=sr, root=root,
+                          cents=-1 if root <= 69 else 0, loop=loop_pts)
 
             if vtag == "pp":
                 cutoff_hz = float(np.interp(root, [24, 60, 97], [5500.0, 8200.0, 12500.0]))
@@ -1020,6 +1024,8 @@ def build_cp80_electric_grand() -> Patch:
                     )
                 )
 
+    for zone in zones:
+        zone.gain_db -= float(np.interp(zone.sample.root, [44, 54, 59, 69, 81], [0.55, 1.25, 0.25, 0.2, -0.2]))
     return Patch(
         bank=0,
         program=2,

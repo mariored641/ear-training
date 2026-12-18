@@ -1,0 +1,164 @@
+{
+ "tasks": [
+  {
+   "id": 1,
+   "title": "להאזין לסבב 17.12 של התופים והגיטרות המעוותות ולדרג בדשבורד",
+   "area": "128:0,0:29,0:30",
+   "priority": 1,
+   "who": "mario",
+   "status": "open",
+   "notes": "קבצים ב-listening/v3-drums-drive. הדירוג נשמר ב-feedback/ratings.json וקובע את הסבב הבא.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 2,
+   "title": "סבב נוסף על ערכה 128:0: מצילות, היי-האט, קראק של סנר, קיק וטומים במילוי",
+   "area": "128:0",
+   "priority": 1,
+   "who": "agents",
+   "status": "open",
+   "notes": "יעד: ריאליזם 7 מול 8 של הנוכחי בשופט העיוור. לבסס על הביקורת שב-docs/status.json.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 3,
+   "title": "סבב נוסף על 0:29 ו-0:30: גוף באמצע-נמוך, palm mute, החזקה חיה",
+   "area": "0:29,0:30",
+   "priority": 1,
+   "who": "agents",
+   "status": "open",
+   "notes": "יעד 7. לשמור את 0:26–0:28 זהות (md5).",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 4,
+   "title": "להריץ שופט עיוור עצמאי אחרי כל סבב סוכנים",
+   "area": "library",
+   "priority": 1,
+   "who": "claude",
+   "status": "open",
+   "notes": "הסוכנים דיווחו \"כמעט מטבע\" והשופט העצמאי זיהה אותם 6/6. כלי: tools/judge.py + agents/prompts/judge.md.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 5,
+   "title": "להחליט: להקליט פלדה וניילון בעצמך כדגימות?",
+   "area": "0:24,0:25",
+   "priority": 2,
+   "who": "mario",
+   "status": "open",
+   "notes": "הסינתזה תקועה על 3.8 ו-5.2. הקלטה של מריו = עדיין 100% שלו.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 6,
+   "title": "לתקן את החלפת reverb/chorus בכותב ה-SF3",
+   "area": "library",
+   "priority": 2,
+   "who": "claude",
+   "status": "open",
+   "notes": "ב-generator/sf3.py: לפי התקן 15=chorus ו-16=reverb, אצלנו הפוך. Astra עקף רק ב-ensemble.py. תיקון משפיע על כל הספרייה: בנייה מחדש + check_styles + האזנה.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 7,
+   "title": "לבדוק את הנסיגות של Astra בפעמונים ובפאד",
+   "area": "0:14,0:89",
+   "priority": 2,
+   "who": "claude",
+   "status": "open",
+   "notes": "0:14 גוון 16.8→17.1, 0:89 עוצמה 3.6→4.0. להשוות לקומיט a9f0599 ולחזור אם צריך.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 8,
+   "title": "לתקן את קפיצת הלופ בפאד החם (קליד 52)",
+   "area": "0:89",
+   "priority": 2,
+   "who": "agents",
+   "status": "open",
+   "notes": "",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 9,
+   "title": "מקהלה: סבב נוסף",
+   "area": "0:52",
+   "priority": 2,
+   "who": "agents",
+   "status": "open",
+   "notes": "3.8 מול 5.5.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 10,
+   "title": "פסנתר כנף: יעד 7",
+   "area": "0:0",
+   "priority": 2,
+   "who": "agents",
+   "status": "open",
+   "notes": "5.8 מול 7.5.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 11,
+   "title": "מיוט 0:28: שגיאת הגוון הגבוהה בספרייה",
+   "area": "0:28",
+   "priority": 2,
+   "who": "agents",
+   "status": "open",
+   "notes": "36.6.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 12,
+   "title": "מבחן עיוור לכל הכלים שלא נבדקו (ג׳אז, קלין, בסים, אורגנים ועוד)",
+   "area": "library",
+   "priority": 2,
+   "who": "claude",
+   "status": "open",
+   "notes": "כדי למלא ריאליזם ב-docs/status.json.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 13,
+   "title": "להחליט על תקציב הגודל",
+   "area": "library",
+   "priority": 2,
+   "who": "mario",
+   "status": "open",
+   "notes": "הספרייה 9.6MB מתוך 10MB. להעלות תקציב או לדחוס כלים אחרים לפני שמגדילים.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 14,
+   "title": "לאפשר באפליקציה לבחור ערכות 128:16/24/32/40",
+   "area": "app",
+   "priority": 3,
+   "who": "claude",
+   "status": "open",
+   "notes": "היום האפליקציה בוחרת תמיד 128:0. שינוי בקוד האפליקציה, לא בספרייה.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 15,
+   "title": "לחבר את הספרייה לאפליקציה: קודם A/B ב-/test/sf2-lab, אחר כך החלפה",
+   "area": "app",
+   "priority": 3,
+   "who": "claude",
+   "status": "open",
+   "notes": "רק אחרי שמריו מאשר את הכלים המרכזיים.",
+   "created": "2026-12-18"
+  },
+  {
+   "id": 16,
+   "title": "לאשר דחיפה לגיטהאב",
+   "area": "library",
+   "priority": 3,
+   "who": "mario",
+   "status": "open",
+   "notes": "כל הקומיטים מקומיים. לא לדחוף בלי אישור.",
+   "created": "2026-12-18"
+  }
+ ]
+}
