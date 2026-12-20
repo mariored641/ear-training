@@ -127,7 +127,9 @@ Production: https://ear-training-rose.vercel.app
 - Route: `/backing-tracks`
 - Component: `backing-tracks/BackingTracksPage.jsx`
 - ז'אנרים: 5 קטגוריות — Jazz (9), Latin (8), Blues (10), Rock & Pop (11), Country (8) — ~46 סגנונות
-- Audio engine: BackingTrackEngine (FluidSynth WASM + JJazzLab SF2 + native JSON style format)
+- Audio engine: BackingTrackEngine (FluidSynth WASM + Custom SF3 + native JSON style format)
+- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs` כוללת 33 חבילות SF3 מקוריות. `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite. ברירת המחדל של SoundFontPlayer היא `custom-v1` בבאקינג טראקס ובתרגילים הריאקטיביים. JJazzLab נשמר להשוואה.
+- לפני שינויי סאונד לקרוא `custom-soundfont-v1/docs/PROJECT.md` ו־`docs/RELEASE-2026-12-20.md` באותה תיקייה. הערות מריו ב־`docs/status.json` בשדה `ownerNote`, ב־`feedback/style-notes.json` וב־`feedback/ratings.json` קודמות למדדים. להפעיל `node custom-soundfont-v1/tools/dashboard.mjs` ולפתוח http://localhost:5198 להאזנה להרכבים.
 - ⚠️ **Yamaha .sty migration (commit 59d144a)**: production no longer parses .sty at runtime. ה-engine קורא `/styles-native/<category>/<id>.json` דרך `src/lib/style-engine/StyleLoader.js`. הקבצים הילידיים נוצרו ב-`scripts/sty-to-native.mjs` (parity verified by `scripts/verify-native-parity.mjs` — 48/48). קבצי .sty המקוריים נשארים מקומית בלבד (לא בגיט; `.gitignore` חוסם `*.sty/STY/prs/sst/bcs`). `StyleParser.js` נשאר בקוד עבור file-upload tests בלבד.
 - **Skills קשורים** (ב-`~/.Codex/skills/`): `sty-clone` (שכפול .sty חיצוני → JSON), `genre-style-builder` (יצירת סטייל מאפס + הנחיה לאבלטון).
 - **Level 2 deferred features**: `docs/jjazzlab-engine/LEVEL2_DEFERRED.md` — מה הפרסר קולט אבל ה-engine לא משתמש (ctb2Low/High, NTT scale variants וכו'). יש script רענון: `node scripts/analyze-level2.mjs`.
@@ -167,7 +169,7 @@ Production: https://ear-training-rose.vercel.app
   - Enharmonic naming: מפתחות שטוחים → שמות שטוחים (Db, Eb…), דיאזים → שמות דיאז (C#, D#…)
   - פונקציות עזר ב-`useBackingTrackEngine.js`: `transposeChordProgression`, `noteNamesForKey`, `transposeNoteName`
 - **SF2 Library Lab** (נסתר): `/test/sf2-lab` → `sf2-lab/Sf2LabPage.jsx`
-  - דשבורד A/B להשוואת ספריות SoundFont (JJazzLab / FluidR3 / GeneralUser / Arachno)
+  - דשבורד A/B להשוואת ספריות SoundFont (Custom / JJazzLab / FluidR3 / GeneralUser / Arachno)
   - מחליף SF2 בזמן ריצה דרך `SFP.swapSoundFont(libraryConfig, onProgress)`
   - registry: `src/lib/soundfont/SoundFontRegistry.js` — להוסיף ספרייה חדשה: עדכון רשימה + `VITE_SF2_URL_<ID>` ב-`.env.local`
   - דירוגים + הערות נשמרים ב-localStorage תחת `sf2-lab:ratings:<libId>` / `sf2-lab:notes:<libId>`
@@ -194,7 +196,7 @@ Production: https://ear-training-rose.vercel.app
 | שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | Salamander piano + gleitz guitar |
 | קצב | `utils/RhythmAudioPlayer.js` | Tone.js synths (click/woodblock) |
 | הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock / bass / drums |
-| באקינג טראקס | `lib/style-engine/BackingTrackEngine.js` | JJazzLab SF2 (FluidSynth WASM) |
+| באקינג טראקס | `lib/style-engine/BackingTrackEngine.js` | Custom SF3 (FluidSynth WASM) |
 
 ---
 

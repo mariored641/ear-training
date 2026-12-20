@@ -1,10 +1,10 @@
 # custom-soundfont-v1
 
-Our own SF3 instrument library: 33 presets, 9.61 MB, every sample synthesised by the Python code in `generator/` (no recordings, no third-party samples). **Draft v1, not wired into the app**: the live library is still `public/soundfonts/packs-v1`.
+The app uses these 33 original SF3 presets (9.58 MiB), synthesised in Python. Vite publishes the checked-in packs under a content-versioned URL. Restart the dev server after rebuilding packs. [Release report and handoff](docs/RELEASE-2026-12-20.md).
 
     PYTHONUTF8=1 python generator/build.py                # rebuild everything (~4 min, byte-identical)
     PYTHONUTF8=1 python generator/build.py --only bass    # one family or preset (0:33)
-    python tools/compare.py 0:33                          # OURS vs current library, numbers
+    python tools/compare.py 0:33                          # OURS vs reference library, numbers
     python tools/check_styles.py                          # all app styles, mix loudness and balance
     python tools/blind_test.py                            # anonymous clips for a listening test
     node tools/render.mjs --lib ours --style blues_slow --out .work/x.wav
@@ -13,7 +13,11 @@ Our own SF3 instrument library: 33 presets, 9.61 MB, every sample synthesised by
 
     node tools/dashboard.mjs        # http://localhost:5198 (launch config: soundfont-dashboard)
 
-Every preset: current library / ours / last committed version, in sync and switchable while playing; phrases, keyboard or drum pads, three velocities, the app's styles (current band, current band + our instrument, whole band ours), a blind test, and the owner's rating. Ratings go to `feedback/ratings.json` per preset: `verdict` (`ok` approved, `tune` needs tuning, `rec` replace with a recording), `stars`, `tags`, `note`, `blindVotes`, `pack` (content hash of the rated build). **Start every tuning round by reading that file.** A rebuilt pack is picked up on page reload. Test phrases: `dashboard/phrases.mjs`.
+The landing page plays full backing tracks from the current local packs. It reads the app's native, generative and template indexes and includes the four ambient presets. Select a genre or play the entire queue. A flag saves the style, playback time, optional comment and library version in `feedback/style-notes.json`. **Read these time-stamped notes before the next tuning round** alongside the owner's instrument notes. Progress is local to the browser and library version. Reopening a track after a rebuild refreshes its audio. The app's stock chord charts are mirrored in `tools/style-room.mjs`.
+
+The individual instrument room is at `/index.html`. Existing links such as `/#128:0` still open that instrument.
+
+Every preset: reference library / ours / last committed version, in sync and switchable while playing; phrases, keyboard or drum pads, three velocities, the app's styles (reference band, reference band + our instrument, whole band ours), a blind test, and the owner's rating. Ratings go to `feedback/ratings.json` per preset: `verdict` (`ok` approved, `tune` needs tuning, `rec` replace with a recording), `stars`, `tags`, `note`, `blindVotes`, `pack` (content hash of the rated build). **Start every tuning round by reading that file.** A rebuilt pack is picked up on page reload. Test phrases: `dashboard/phrases.mjs`.
 
 **Project hub: [docs/PROJECT.md](docs/PROJECT.md)** (Hebrew): goal, state, how a session works, agents, rules. Per-instrument state: `docs/status.json`; tasks: `docs/tasks.json`; log: `docs/HISTORY.md`. All three are shown and editable in the dashboard's project board (`/project.html`). Independent blind judge: `tools/judge.py`. Agent runner and prompts: `agents/`.
 
@@ -23,11 +27,11 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 
 | Preset | Name | KB | Styles today | Method |
 |---|---|---|---|---|
-| 128:0 | Standard Kit | 658 | all | 3D studio room + OH/bleed, 2-stage sub kicks, bottom-head comb-wire snares, nonlinear B20 bronze cymbals |
+| 128:0 | Standard Kit | 676 | all | 3D studio room + OH/bleed, 2-stage sub kicks, bottom-head comb-wire snares, nonlinear B20 bronze cymbals |
 | 128:16 | Power Kit | 482 | new | 24" sub kick, fat deep-shell snare + stereo live room, booming toms, bright B20 crashes |
 | 128:24 | Electronic Kit | 382 | new | clean modern 808/909 kicks & toms, bridged-T + clap snares, stereo studio polish, 6-osc metallic hats |
 | 128:32 | Jazz Kit | 495 | new | open 18" bop kick, high-tuned ringing snare, dark complex K-ride, overhead-led jazz studio room |
-| 128:40 | Brush Kit | 410 | new | coated-head bristle-friction circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals |
+| 128:40 | Brush Kit | 423 | new | coated-head bristle-friction circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals |
 
 ## Basses
 
@@ -74,8 +78,8 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 | 0:26 | Jazz Guitar | 163 | 6 | 2-vel dual-polarization waveguide + neck humbucker comb/RLC + archtop body IR + warm clean tube + 12in cab EQ |
 | 0:27 | Clean Guitar | 234 | 11 | 2-vel dual-polarization waveguide + single-coil RLC + clean tube amp/sag + 12in open-back cab + stereo chorus |
 | 0:28 | Muted Guitar | 113 | 6 | 2-vel heavily damped waveguide + palm chuck transient + single-coil pickup + punchy clean cab |
-| 0:29 | Overdrive Guitar | 541 | 5 | 3-vel dual-pol waveguide + plectrum + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR |
-| 0:30 | Distortion Guitar | 526 | new | 3-vel dual-pol waveguide + plectrum + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR |
+| 0:29 | Overdrive Guitar | 506 | 5 | 3-vel dual-pol waveguide + plectrum + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR |
+| 0:30 | Distortion Guitar | 502 | template | 3-vel dual-pol waveguide + plectrum + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR |
 
 ## Ensemble, pads, brass
 
@@ -87,14 +91,14 @@ Rules and API: [AGENTS.md](AGENTS.md). DSP helpers and FluidSynth gotchas: [gene
 | 0:61 | Brass Section | 263 | new | 2-vel-layer nonlinear FM shock-wave horn section + bell radiation & tongue accent |
 | 0:89 | Warm Pad | 127 | 5 | 20-voice detuned analog cushion pad + steep resonant low-pass |
 
-## State of v1 (2026-12-16; the current state lives in docs/status.json and docs/HISTORY.md)
+## Historical measurements (2026-12-16; the current state lives in docs/status.json and docs/HISTORY.md)
 
-- All 41 styles: mix loudness within ±1.6 dB of the current library (`docs/style-check.json`). Click detector: every melodic preset is clean (≤ 3.4 dB) except 0:89 Warm Pad, which still shows a 5.5 dB bump around key 52.
+- All 41 styles: mix loudness within ±1.6 dB of the reference library (`docs/style-check.json`). Click detector: every melodic preset is clean (≤ 3.4 dB) except 0:89 Warm Pad, which still shows a 5.5 dB bump around key 52.
 - Our 0:26–0:30 also stand in for the bank-1 MS Basic guitars (1:26–1:30) of `tpl_dreamy_d_mixo`.
-- Blind listening (audio models, same phrase, no names). First pass over 10 presets: Rhodes, strings, drums and overdrive recognised; upright bass heard as electric bass, also with the current library.
+- Blind listening (audio models, same phrase, no names). First pass over 10 presets: Rhodes, strings, drums and overdrive recognised; upright bass heard as electric bass, also with the reference library.
 - The four that failed were reworked the same day. Realism 1-10, mean of 4 blind ratings (2 models x 2 orders; small sample, treat ±0.5 as noise), and how often the right instrument was named:
 
-| Preset | first version | now | current library | named correctly now |
+| Preset | first version | now | reference library | named correctly now |
 |---|---|---|---|---|
 | 0:0 grand piano | 3.8 | 5.8 | 7.5 | 4 of 4 |
 | 0:25 steel | 2.5 | 3.8 | 4.8 | 1 of 4 |

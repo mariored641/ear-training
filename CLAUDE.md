@@ -137,8 +137,10 @@ Production: https://ear-training-rose.vercel.app
 - **אוצרות 2026-12** (`docs/style-curation.md`): ג'אז/בלוז/רוק עברו לוח האזנה; סגנונות אוחדו/הוסרו. כל קובץ ג'אז/בלוז/רוק ב-`public/styles-native` נבנה ע"י `node scripts/curate-styles.mjs` (קורא את המקורות מ-git `e960a8c`) — לשנות את ה-recipe שם, לא את ה-JSON. סגנון שהוסר → `REMOVED_STYLE_ALIASES` ב-hook. לפני הסרת סגנון — למפות מחדש את `lessonBackingTracks.js`.
 - **משימות פתוחות של האוצרות** (לפי הסדר): `docs/style-curation.md` → "Round 2". להעיף Chart Pop (קודם למפות 8 טראקי שיעורים), להוריד את הקולות מ-Jazz Swing, לתקן מעבר B→C ב-Slow Blues (C ישר מול A/B/D בטריולות), גרוב גיטרה מתפתח ב-16 Beat Ballad. אחר כך: MIDI ארוך מ-BIAB על CMaj7.
 - לוח האזנה (מקומי, לא בגיט): `node scripts/render-audition.mjs` → `listening/audition/`, שרת: `node scripts/audition-server.mjs` (launch: `audition`, פורט 5199), דירוגים ב-`ratings.json`
-- Audio engine: BackingTrackEngine (FluidSynth WASM + JJazzLab SoundFont packs + native JSON style format)
-- **SoundFont packs (2026-11)**: ה-SF2 המקורי (356MB!) הוחלף ב-19 קבצי SF3 קטנים (Ogg Vorbis, ‏0.1–3.9MB כל אחד, 23.7MB סה"כ) ב-`public/soundfonts/packs-v1/` + `manifest.json`. נטענים **לפי כלי, רק מה שהז'אנר צריך** (~6–11MB בפעם הראשונה, אח"כ IndexedDB).
+- Audio engine: BackingTrackEngine (FluidSynth WASM + Custom SF3 + native JSON style format)
+- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs` כוללת 33 חבילות SF3 מקוריות. `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite. ברירת המחדל של SoundFontPlayer היא `custom-v1` בבאקינג טראקס ובתרגילים הריאקטיביים. JJazzLab נשמר להשוואה.
+- לפני שינויי סאונד לקרוא `custom-soundfont-v1/docs/PROJECT.md` ו־`docs/RELEASE-2026-12-20.md` באותה תיקייה. הערות מריו ב־`docs/status.json` בשדה `ownerNote`, ב־`feedback/style-notes.json` וב־`feedback/ratings.json` קודמות למדדים. להפעיל `node custom-soundfont-v1/tools/dashboard.mjs` ולפתוח http://localhost:5198 להאזנה להרכבים.
+- **ספריית ייחוס ישנה (2026-11)**: ה-SF2 המקורי (356MB!) הוחלף ב-19 קבצי SF3 קטנים (Ogg Vorbis, ‏0.1–3.9MB כל אחד, 23.7MB סה"כ) ב-`public/soundfonts/packs-v1/` + `manifest.json`. נטענים **לפי כלי, רק מה שהז'אנר צריך** (~6–11MB בפעם הראשונה, אח"כ IndexedDB).
   - בנייה: `node scripts/build-soundfont-packs.mjs <JJazzLab-SoundFont.sf2>` (צריך ffmpeg+libvorbis; ה-SF2 ב-GitHub release `assets-v1`). להוספת כלי: להוסיף ל-`PRESETS` בסקריפט. שינוי קידוד קיים → להעלות `PACKS_VERSION` (תיקייה חדשה, cache immutable).
   - הסקריפט מפצה על באג ב-FluidSynth 2.4.6: פענוח SF3 מנרמל כל sample לשיא מלא → מוסיף initialAttenuation לכל zone (מחולק ב-0.4 בגלל EMU_ATTENUATION_FACTOR). אומת: רמות זהות למקור ±0.2dB.
   - FluidSynth נטען בגרסת `public/libfluidsynth-2.4.6-with-libsndfile.js` (חובה ל-SF3).
@@ -189,9 +191,8 @@ Production: https://ear-training-rose.vercel.app
   - שיעורים 1–4: רק סגנונות שהדיפולט שלהם ≤100 BPM. שיעורים 1–3: רק טראקים `easy` — 2 תיבות לכל אקורד (Am Am G7 G7 / C C G7 G7), סגנונות רגועים.
   - צוואר חי: פוזיציה אחת בכל פעם, נבחרת מכפתורים עגולים (`NECKS[...].positions/start` → `preset.live`). הצוואר הכפול (2 צווארים) רק לייצוא וידאו 🎬.
   - **שני מצבי צוואר** (`backing-tracks/neckMode.js`, 2026-12): `positions` (פוזיציה אחת, תמיד על סולם הטונליות של הטראק) ו-`free` (כל הצוואר, כל סולם, טווח סרגים). מתג בראש הפאנל, מעבר חופשי. בתפריט המשפחות רק CAGED ו-3 למיתר (אוקטבה מופיעה רק כששיעור אוקטבה פתוח עליה). שיעור פותח ב-`positions`. השיעור נשאר טעון כל עוד המהלך זהה עד כדי טרנספוזיציה (`progressionSignature`); שינוי אקורדים / סטנדרט / מהלך שמור → יוצא מהשיעור וחוזר ל-`free`. שינוי סגנון או טמפו לא מוציא. שיעור לא כותב יותר להגדרות החופשיות (סולם/שורש/הדגשה).
-- **ספריית סאונד עצמאית (טיוטה, 2026-12)** — `custom-soundfont-v1/`: 33 כלים ב-SF3 (כ-9.6MB) שמסונתזים מאפס בפייתון, בלי דגימות חיצוניות. **עוד לא מחוברת לאפליקציה** (הפעילה: `packs-v1`). להתחיל מ-`custom-soundfont-v1/README.md` (רשימת כלים, פקודות, מצב) ו-`AGENTS.md` שם (חוקים ו-API). לא לערוך `.sf3` ידנית: משנים את המודול ב-`generator/instruments/` ומריצים `build.py`. המצב לכל כלי ב-`docs/status.json`. דשבורד: `node custom-soundfont-v1/tools/dashboard.mjs` (פורט 5198, launch: `soundfont-dashboard`) — חדר האזנה ודירוג (`/`) + **לוח פרויקט** (`/project.html`: מצב לכל כלי, משימות, היסטוריה, פרומפט לסשן). **מסמך הפרויקט: `custom-soundfont-v1/docs/PROJECT.md`** — לקרוא אותו בתחילת כל סשן על הספרייה. מצב לכל כלי: `docs/status.json`, משימות: `docs/tasks.json`, יומן: `docs/HISTORY.md`, הדירוגים של מריו: `feedback/ratings.json` (גוברים על כל מדד). סוכני agy: `custom-soundfont-v1/agents/`.
 - **SF2 Library Lab** (נסתר): `/test/sf2-lab` → `sf2-lab/Sf2LabPage.jsx`
-  - דשבורד A/B להשוואת ספריות SoundFont (JJazzLab / FluidR3 / GeneralUser / Arachno)
+  - דשבורד A/B להשוואת ספריות SoundFont (Custom / JJazzLab / FluidR3 / GeneralUser / Arachno)
   - מחליף SF2 בזמן ריצה דרך `SFP.swapSoundFont(libraryConfig, onProgress)`
   - registry: `src/lib/soundfont/SoundFontRegistry.js` — להוסיף ספרייה חדשה: עדכון רשימה + `VITE_SF2_URL_<ID>` ב-`.env.local`
   - דירוגים + הערות נשמרים ב-localStorage תחת `sf2-lab:ratings:<libId>` / `sf2-lab:notes:<libId>`
@@ -229,13 +230,13 @@ Production: https://ear-training-rose.vercel.app
 | שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | Salamander piano + gleitz guitar |
 | קצב | `utils/RhythmAudioPlayer.js` | Tone.js synths (click/woodblock) |
 | הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock / bass / drums |
-| באקינג טראקס + ריאקטיבי | `lib/style-engine/BackingTrackEngine.js` + `lib/soundfont/SoundFontPlayer.js` | JJazzLab SF3 packs (FluidSynth WASM + libsndfile) |
+| באקינג טראקס + ריאקטיבי | `lib/style-engine/BackingTrackEngine.js` + `lib/soundfont/SoundFontPlayer.js` | Custom SF3 packs (FluidSynth WASM + libsndfile) |
 
 ---
 
 ## 🧹 משימה פתוחה: ניקוי Vercel Blob
 
-**רקע:** עד 2026-11 הבאקינג טראקס טענו SF2 של 356MB מ-Vercel Blob, וזה פוצץ את מכסת ה-Hobby. מאז הסאונדים מוגשים מ-`public/soundfonts/packs-v1/` (קבצים סטטיים רגילים), והאפליקציה **לא משתמשת ב-Blob בכלל**. נשאר רק לנקות.
+**רקע:** עד 2026-11 הבאקינג טראקס טענו SF2 של 356MB מ-Vercel Blob, וזה פוצץ את מכסת ה-Hobby. כיום הסאונדים מוגשים מ־`/soundfonts/custom-v1/<revision>/` (קבצים סטטיים רגילים), והאפליקציה **לא משתמשת ב-Blob בכלל**. נשאר רק לנקות.
 
 **מצב ה-Blob store** (פרויקט `ear-training`, team `meishs-projects`):
 

@@ -2,7 +2,9 @@
 
 We are building our **own** SF3 instrument library for a backing-track app, synthesised from
 scratch in Python. Target: clean, warm, musical accompaniment in the spirit of iReal Pro, playing
-the same *role* as the sounds the app uses today (`../public/soundfonts/packs-v1`, "REF").
+the same *role* as the previous reference library (`../public/soundfonts/packs-v1`, "REF").
+
+The app now ships packs/ through scripts/custom-soundfont.mjs. See docs/RELEASE-2026-12-20.md. Read feedback/style-notes.json and the ownerNote fields before tuning.
 
 ## Hard rules
 1. **Ownership.** Every sample is computed by our code: physical modelling, Karplus-Strong /
