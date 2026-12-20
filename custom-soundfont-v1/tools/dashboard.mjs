@@ -16,6 +16,7 @@ import { execFileSync, execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { renderJob } from './render.mjs'
 import { ROLES, roleOf, phraseEvents } from '../dashboard/phrases.mjs'
+import { createStyleRoom } from './style-room.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const REF = path.resolve(ROOT, '..', 'public', 'soundfonts', 'packs-v1')
@@ -207,6 +208,11 @@ const LOCAL = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`])
 const json = (res, data) => res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(data))
 const sendWav = (res, file) => { res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': fs.statSync(file).size, 'cache-control': 'no-store' }); fs.createReadStream(file).pipe(res) }
 
+const room = createStyleRoom({
+  root: ROOT, cache: CACHE, sha, HttpError, writeJson,
+  packStamp: () => sha(Object.keys(manifest(OURS)).map(k => packOf('ours', k).hash).join()),
+})
+
 async function handle(req, res) {
   if (!LOCAL.has(req.headers.host)) throw new HttpError(403, 'local only')
   const u = new URL(req.url, `http://${req.headers.host}`), q = u.searchParams
@@ -215,6 +221,7 @@ async function handle(req, res) {
     let body = ''
     for await (const c of req) { body += c; if (body.length > 1e6) throw new HttpError(413, 'too big') }
     const data = JSON.parse(body)
+    if (u.pathname === '/api/style-notes') return json(res, room.annotate(data))
     if (u.pathname === '/api/status') return json(res, editStatus(data))
     if (u.pathname === '/api/tasks') return json(res, editTasks(data))
     if (u.pathname !== '/api/ratings') throw new HttpError(404, 'not found')
@@ -228,6 +235,12 @@ async function handle(req, res) {
   }
   if (req.method !== 'GET') throw new HttpError(405, 'method')
   switch (u.pathname) {
+    case '/api/styles': return json(res, room.list())
+    case '/audio/band': {
+      const { file, version } = await room.audio(q.get('style'))
+      res.setHeader('X-Pack-Version', version)
+      return sendWav(res, file)
+    }
     case '/api/instruments': return json(res, instruments())
     case '/api/ratings': return json(res, readJson(RATINGS))
     case '/api/project': return json(res, project())
@@ -248,7 +261,7 @@ async function handle(req, res) {
     if (!clip.startsWith(CLIPS + path.sep) || path.extname(clip) !== '.mp3' || !fs.existsSync(clip)) throw new HttpError(404, 'no clip')
     res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': fs.statSync(clip).size }); return fs.createReadStream(clip).pipe(res)
   }
-  const file = path.join(UI, u.pathname === '/' ? 'index.html' : path.normalize(u.pathname))
+  const file = path.join(UI, u.pathname === '/' ? 'styles.html' : path.normalize(u.pathname))
   if (!file.startsWith(UI + path.sep) || !TYPES[path.extname(file)] || !fs.existsSync(file)) throw new HttpError(404, 'not found')
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': 'no-store' }).end(fs.readFileSync(file))
 }

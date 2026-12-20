@@ -872,7 +872,7 @@ def _drv_waveguide_string(
     _, wound = _drv_guitar_length_mm(root)
 
     # Symmetric zero-mean polarization micro-detune -> 0.0c tuning bias + organic shimmer
-    pol_det = (0.36 + 0.16 * wound) * rng.uniform(0.85, 1.15)
+    pol_det = (0.75 + 0.53 * wound) * rng.uniform(0.85, 1.15)
     r_det = 2.0 ** (pol_det / 1200.0)
 
     exc_v = _drv_pluck_excitation(f0, sr, rng, vel_norm=vel_norm, wound=wound, scrape_amt=scrape_amt)
@@ -928,6 +928,32 @@ def _drv_waveguide_string(
             fb_env = feedback_bloom * (t / t_pk) * np.exp(1.0 - t / t_pk)
             y = y + (s_early / fb_rms) * fb_env * fb_sig
 
+    # A stiff string's upper partials run ahead of the harmonic grid. Let their
+    # phase move through the clipper rather than driving it with a fixed cycle.
+    # The fundamental stays with the two waveguides.
+    harmonics = np.arange(2, 13)
+    dispersion = (0.00013 + 0.00012 * wound) * rng.uniform(0.8, 1.2)
+    freqs = f0 * harmonics * np.sqrt(1 + dispersion * (harmonics**2 - 1))
+    secondary = dsp.additive(
+        freqs, np.sin(math.pi * pick_pos * harmonics) / harmonics,
+        t60_v / (1 + 0.034 * harmonics**2), n, sr=sr,
+        phases=rng.uniform(0, 2 * math.pi, len(freqs)), attack_s=0.004,
+    )
+    body = slice(int(.04 * sr), int(.22 * sr))
+    y += secondary * (0.24 * dsp.rms(y[body]) / dsp.rms(secondary[body]))
+
+    # The section of string between fret and nut also moves at release. A
+    # little of that energy returns through the neck, producing a short
+    # inharmonic rasp in the amp. The upper strings carry more of it.
+    length_mm, _ = _drv_guitar_length_mm(root)
+    back_hz = f0 * length_mm / max(95, 648 - length_mm)
+    back = dsp.additive(
+        back_hz * np.array([1, 2.006, 3.022, 4.048]),
+        [1, .46, .26, .17], [1.45, .87, .61, .43], n, sr=sr,
+        phases=rng.uniform(0, 2 * math.pi, 4), attack_s=.014,
+    )
+    y += (.125 - .07 * wound) * dsp.rms(y[body]) * back
+
     # Natural physical stick-slip string launch & 4x12 speaker-cone acceleration:
     #   0..t_slip (~9-11 ms): tactile un-crushed plectrum touch & mahogany body thump
     #   t_slip..t_slip+atk_ms: string snaps off pick -> blooms smoothly into full tube crunch!
@@ -972,6 +998,12 @@ def _drv_waveguide_string(
     tk_scale = tick_lvl * (0.64 + 0.36 * vel_norm) * s_ref
     y[:n_pk] += th_scale * thump + tk_scale * tick
 
+    # Pick rake and a brief rattle against the next fret, before saturation.
+    rake = dsp.band_noise(n_pk, 510, 4300, sr=sr, rng=rng, slope_db_oct=-2.0)
+    contact = dsp.exp_env(n_pk, t_slip_s, 0.069, sr=sr)
+    buzz = dsp.band_noise(n, 160, 3200, sr=sr, rng=rng, slope_db_oct=-3.0)
+    y[:n_pk] += s_ref * (0.085 + 0.08 * vel_norm) * rake * contact
+    y += s_ref * buzz * dsp.exp_env(n, 0.013, 0.95, sr=sr) * (0.045 + 0.03 * wound)
     return dsp.dc_block(y, sr=sr, hz=20.0)
 
 
@@ -1316,6 +1348,19 @@ def _drv_convolve_cab(
     plus realistic post-cab sympathetic 4x12 enclosure/unplayed-string air on high notes."""
     ir = _drv_make_cabinet_ir(kind, sr)
     y = signal.fftconvolve(x, ir, mode="full")[:len(x)]
+    # Mic off the dust cap. A low-mid push that recedes as the cone settles,
+    # with firmer damping on the wound strings for short rhythm strokes.
+    high_gain = kind == "v30"
+    t = np.arange(len(y)) / sr
+    wound = np.clip((57 - root) / 12, 0, 1)
+    y = dsp.biquad(y, "peak", 335, sr=sr, q=0.71, gain_db=2.4 if high_gain else 2.2)
+    y = dsp.biquad(y, "peak", 940, sr=sr, q=0.82, gain_db=1.3 if high_gain else 1.1)
+    punch = dsp.lowpass(y, 430, sr=sr, order=1)
+    y += (0.41 + 0.48 * wound) * punch * np.exp(-t / 0.105)
+    y *= (1 + 0.26 * wound * np.exp(-t / 0.084)) * np.exp(-0.26 * t)
+    # Bring out pick harmonics as the initial low-string thump recedes.
+    presence = dsp.highpass(y, 1560, sr=sr, order=1)
+    y += presence * (.22 if high_gain else .15) * (1 - np.exp(-t / .085))
     # Post-cab (NEVER amplified by preamp): real mic'd 4x12 enclosure & open-string
     # low-end air (-34..-42 dB) on high notes whose fundamental lies above 250 Hz.
     if root >= 55 and cab_air_db > -55.0 and rng is not None:
@@ -1393,7 +1438,7 @@ def build_overdrive_guitar() -> Patch:
         for root, (k_lo, k_hi) in zip(roots, ranges):
             rng = np.random.default_rng(29500 + root * 7 + (0 if v_tag == "lo" else 1 if v_tag == "mid" else 2))
 
-            dur_base = float(np.clip(7.1 - 0.015 * (root - 38), 6.5, 7.1))
+            dur_base = float(np.clip(6.58 - 0.013 * (root - 38), 6.1, 6.58))
             dur_s = dur_base * dur_mul
             t60_v = float(np.clip(8.8 - 0.050 * (root - 38), 6.4, 9.0))
             tau_3k = float(np.clip(1.80 - 0.006 * (root - 38), 1.45, 1.85)) * t3k_mul
@@ -1457,7 +1502,7 @@ def build_overdrive_guitar() -> Patch:
                 fade_out_ms=720.0,
             )
 
-            neck_trim = float(np.interp(root, [38, 43, 49, 55, 61, 67, 73], [-2.5, -1.0, +0.2, +0.8, -0.3, +0.4, +1.3]))
+            neck_trim = float(np.interp(root, [38, 43, 49, 55, 61, 67, 73], [-2.6, -1.1, +0.1, +1.1, -0.2, +0.6, +1.6]))
             level_trim = neck_trim + v_trim
 
             zones.append(Zone(
@@ -1471,7 +1516,7 @@ def build_overdrive_guitar() -> Patch:
                 hold=0.0,
                 decay=0.0,
                 sustain_db=0.0,
-                release=0.36,
+                release=0.42,
                 cutoff_hz=9800.0,
                 vel_to_cutoff_cents=-400.0,
                 reverb=0.0,
@@ -1502,9 +1547,9 @@ def build_distortion_guitar() -> Patch:
 
     vel_layers = [
         # tag, vel_range, vel_norm, input_gain, dur_mul, tau3k_mul, scrape, tick, thump, fb_bloom, v_trim
-        ("lo",  (0, 64),    0.42, 0.82, 0.80, 0.98, 0.14, 0.050, 0.13, 0.05, +1.0),
+        ("lo",  (0, 64),    0.42, 0.89, 0.80, 0.98, 0.14, 0.050, 0.13, 0.05, +1.2),
         ("mid", (65, 102),  0.72, 1.20, 0.96, 1.06, 0.17, 0.064, 0.16, 0.15, +0.2),
-        ("hi",  (103, 127), 0.98, 1.58, 1.02, 1.12, 0.20, 0.074, 0.18, 0.22, -0.3),
+        ("hi",  (103, 127), 0.98, 1.58, 1.02, 1.12, 0.20, 0.074, 0.18, 0.22, -0.6),
     ]
 
     zones: list[Zone] = []
@@ -1515,7 +1560,7 @@ def build_distortion_guitar() -> Patch:
         for root, (k_lo, k_hi) in zip(roots, ranges):
             rng = np.random.default_rng(30500 + root * 7 + (0 if v_tag == "lo" else 1 if v_tag == "mid" else 2))
 
-            dur_base = float(np.clip(7.1 - 0.015 * (root - 38), 6.5, 7.1))
+            dur_base = float(np.clip(6.58 - 0.013 * (root - 38), 6.1, 6.58))
             dur_s = dur_base * dur_mul
             t60_v = float(np.clip(9.0 - 0.050 * (root - 38), 6.5, 9.2))
             tau_3k = float(np.clip(1.68 - 0.005 * (root - 38), 1.42, 1.72)) * t3k_mul
@@ -1579,7 +1624,7 @@ def build_distortion_guitar() -> Patch:
                 fade_out_ms=720.0,
             )
 
-            neck_trim = float(np.interp(root, [38, 43, 49, 55, 61, 67, 73], [-1.6, -0.4, -1.2, -0.5, +0.2, +0.5, +3.0]))
+            neck_trim = float(np.interp(root, [38, 43, 49, 55, 61, 67, 73], [-1.6, -0.35, -1.3, -0.5, -0.2, +0.4, +2.55]))
             level_trim = neck_trim + v_trim
 
             zones.append(Zone(
@@ -1593,7 +1638,7 @@ def build_distortion_guitar() -> Patch:
                 hold=0.0,
                 decay=0.0,
                 sustain_db=0.0,
-                release=0.33,
+                release=0.37,
                 cutoff_hz=8800.0,
                 vel_to_cutoff_cents=-350.0,
                 reverb=0.0,
@@ -1636,7 +1681,7 @@ INSTRUMENTS: dict[str, Spec] = {
         build=build_overdrive_guitar,
         name="Overdrive Guitar",
         role="dynamic edge-of-breakup to singing crunch overdrive guitar",
-        method="3-vel dual-pol waveguide + plectrum + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR",
+        method="3-vel dispersive strings + fret contact + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR",
         budget_kb=550,
         replaces=["1:29"],
     ),
@@ -1644,7 +1689,7 @@ INSTRUMENTS: dict[str, Spec] = {
         build=build_distortion_guitar,
         name="Distortion Guitar",
         role="high-gain tight low-end distortion guitar with saturated singing sustain",
-        method="3-vel dual-pol waveguide + plectrum + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR",
+        method="3-vel dispersive strings + fret contact + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR",
         budget_kb=550,
         replaces=["1:30"],
         added=True,

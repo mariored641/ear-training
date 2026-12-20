@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'fs'
 import path from 'path'
+import { customSoundfontPlugin } from './scripts/custom-soundfont.mjs'
 
 const JJAZZLAB_SF2 = 'C:/Program Files/JJazzLab/jjazzlab/modules/soundfont/JJazzLab-SoundFont.sf2'
 const JJAZZLAB_STYLES_DIR = 'C:/Users/DELL/JJazzLab/Rhythms'
@@ -107,6 +108,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    customSoundfontPlugin(),
     soundfontServPlugin(),
     styleServPlugin(),
     stripStyDistPlugin(),

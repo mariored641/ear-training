@@ -21,17 +21,18 @@ export function usesMsBasicGuitars(style) {
 
 /**
  * @param {object} style  a template style
- * @param {boolean} [useMsBasic=true]  false → the plain bank-0 map (old manifest, load failure, full SF2)
+ * @param {boolean} [useSourceGuitars=true]  false → the plain bank-0 map (old manifest, load failure, full SF2)
+ * @param {number} [guitarBank=1]  custom packs provide the original guitar programs in bank 0
  * @returns {{[channel: number]: {bank: number, program: number}}}  melodic channels only
  */
-export function templatePresetsByChannel(style, useMsBasic = true) {
+export function templatePresetsByChannel(style, useSourceGuitars = true, guitarBank = MSBASIC_BANK) {
   const out = {}
   for (const t of style?.tracks ?? []) {
     if (t.channel === 9 || t.role === 'drums') continue
     const p = t.sourceProgram
-    const guitar = useMsBasic && usesMsBasicGuitars(style)
+    const guitar = useSourceGuitars && usesMsBasicGuitars(style)
       && Number.isInteger(p) && MSBASIC_PROGRAMS.includes(p)
-    out[t.channel] = guitar ? { bank: MSBASIC_BANK, program: p } : { bank: 0, program: t.program }
+    out[t.channel] = guitar ? { bank: guitarBank, program: p } : { bank: 0, program: t.program }
   }
   return out
 }

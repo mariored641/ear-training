@@ -51,13 +51,13 @@ function trackList() {
   if (!p) return []
   if (p.kind === 'style') {
     const u = mode => `/audio/style?${q({ style: p.id, preset: i.key, mode, bars: 8, v: i.hash })}`
-    const t = [{ c: 'ref', label: 'ההרכב הנוכחי', url: u('ref') }]
-    if (i.hasRef && !p.id.startsWith('tpl_')) t.push({ c: 'ours', label: 'הנוכחי + הכלי שלנו', url: u('one') })
+    const t = [{ c: 'ref', label: 'הרכב הייחוס', url: u('ref') }]
+    if (i.hasRef && !p.id.startsWith('tpl_')) t.push({ c: 'ours', label: 'הייחוס + הכלי שלנו', url: u('one') })
     return [...t, { c: t.length > 1 ? 'old' : 'ours', label: 'כל ההרכב שלנו', url: u('ours') }]
   }
   const u = (lib, v) => `/audio/phrase?${q({ lib, preset: i.key, id: p.id, shift: S.shift, v })}`
   const t = []
-  if (i.hasRef) t.push({ c: 'ref', label: 'הנוכחי באפליקציה', url: u('ref', '') })
+  if (i.hasRef) t.push({ c: 'ref', label: 'ספריית הייחוס', url: u('ref', '') })
   t.push({ c: 'ours', label: 'שלנו', url: u('ours', i.hash) })
   if (S.versions[0]) t.push({ c: 'old', label: 'הגרסה הקודמת', url: u(S.versions[0].id, '') })
   return t
@@ -270,8 +270,8 @@ async function open(key) {
   history.replaceState(null, '', `#${key}`)
   $('family').textContent = FAMILIES.find(f => f[0] === i.family)?.[1] ?? ''
   $('title').textContent = HE[key] ?? i.name
-  $('meta').textContent = `${i.name} · ${i.kb}KB${i.refKb ? ` (הנוכחי ${i.refKb}KB)` : ' · כלי חדש, אין לו מקבילה באפליקציה'}`
-  $('blindScore').textContent = i.blind ? `ריאליזם לפי מודלים שמקשיבים: שלנו ${i.blind.ours}, הנוכחי ${i.blind.ref}` : ''
+  $('meta').textContent = `${i.name} · ${i.kb}KB${i.refKb ? ` (הייחוס ${i.refKb}KB)` : ' · כלי חדש, אין לו מקבילה בספריית הייחוס'}`
+  $('blindScore').textContent = i.blind ? `ריאליזם לפי מודלים שמקשיבים: שלנו ${i.blind.ours}, הייחוס ${i.blind.ref}` : ''
   $('phrases').replaceChildren(...i.phrases.map(p => {
     const b = el('button', { textContent: p.label, onclick: () => choose({ kind: 'phrase', ...p }) }); b.dataset.id = p.id; return b
   }))
@@ -280,9 +280,9 @@ async function open(key) {
   }))
   $('styleHint').textContent = !i.styles.length ? 'אף סגנון עוד לא משתמש בכלי הזה.'
     : i.bank === 128 && i.program ? 'האפליקציה עוד לא בוחרת בערכה הזו. כאן שומעים איך היא תישמע בכל סגנון.'
-      : 'אותו ביצוע בדיוק, עם הכלי שלנו בתוך ההרכב הנוכחי. הרינדור הראשון לוקח כמה שניות.'
+      : 'אותו ביצוע בדיוק, עם הכלי שלנו בתוך הרכב הייחוס. הרינדור הראשון לוקח כמה שניות.'
   $('blindBtn').disabled = !i.hasRef
-  $('blindBtn').title = i.hasRef ? 'השוואה בלי לדעת מה מנגן' : 'אין מקבילה באפליקציה להשוות אליה'
+  $('blindBtn').title = i.hasRef ? 'השוואה בלי לדעת מה מנגן' : 'אין מקבילה בספריית הייחוס להשוות אליה'
   $('note').value = S.ratings[key]?.note ?? ''
   drawKeys(); drawRating(); drawList()
   choose({ kind: 'phrase', ...i.phrases[0] }, false)
@@ -301,7 +301,7 @@ function blind(on) {
   stop()
   if (on) {
     S.active = 0
-    if (S.prog.kind === 'style' && trackList()[1]?.label !== 'הנוכחי + הכלי שלנו') return choose({ kind: 'phrase', ...S.cur.phrases[0] })
+    if (S.prog.kind === 'style' && trackList()[1]?.label !== 'הייחוס + הכלי שלנו') return choose({ kind: 'phrase', ...S.cur.phrases[0] })
   }
   setTracks(); ui()
   if (on) play()
@@ -311,7 +311,7 @@ function vote(v) {
   const r = rating(), votes = { ours: 0, ref: 0, tie: 0, ...r.blindVotes }
   votes[pick]++
   save({ ...r, blindVotes: votes })
-  const who = c => c === 'ours' ? 'שלנו' : 'הנוכחי', order = `א׳ היה ${who(S.tracks[0].c)} וב׳ היה ${who(S.tracks[1].c)}`
+  const who = c => c === 'ours' ? 'שלנו' : 'הייחוס', order = `א׳ היה ${who(S.tracks[0].c)} וב׳ היה ${who(S.tracks[1].c)}`
   blind(false)
   $('reveal').textContent = `${pick === 'tie' ? 'לא שמעת הבדל' : `העדפת את ${who(pick)}`}. ${order}.`
   $('reveal').hidden = false
@@ -376,7 +376,7 @@ function summary() {
     for (const i of its) {
       const r = S.ratings[i.key], b = r?.blindVotes
       if (!r) continue
-      out.push(`• ${HE[i.key]} (${i.key})${r.stars ? ` ${r.stars}/5` : ''}${r.tags?.length ? `: ${r.tags.join(', ')}` : ''}${r.note?.trim() ? `. ${r.note.trim()}` : ''}${b ? ` [מבחן עיוור: שלנו ${b.ours}, הנוכחי ${b.ref}, אין הבדל ${b.tie}]` : ''}`)
+      out.push(`• ${HE[i.key]} (${i.key})${r.stars ? ` ${r.stars}/5` : ''}${r.tags?.length ? `: ${r.tags.join(', ')}` : ''}${r.note?.trim() ? `. ${r.note.trim()}` : ''}${b ? ` [מבחן עיוור: שלנו ${b.ours}, הייחוס ${b.ref}, אין הבדל ${b.tie}]` : ''}`)
     }
     if (v === null) out.push(its.filter(i => !S.ratings[i.key]).map(i => HE[i.key]).join(', '))
     out.push('')

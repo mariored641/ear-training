@@ -1,6 +1,12 @@
 {
   "headers": [
     {
+      "source": "/soundfonts/custom-v1/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/soundfonts/packs-v1/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },

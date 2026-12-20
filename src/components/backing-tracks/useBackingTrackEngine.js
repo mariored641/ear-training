@@ -19,7 +19,7 @@ import { parseChordSymbol, PITCH_NAMES, NOTE_PITCHES } from '../../lib/style-eng
 import { getChordData }        from '../../lib/style-engine/YamChordMap'
 import { templatePresetsByChannel, usesMsBasicGuitars } from '../../lib/template-engine/templatePresets.js'
 import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
-import { getDefaultLibrary, isPackLibrary } from '../../lib/soundfont/SoundFontRegistry'
+import { getDefaultLibrary } from '../../lib/soundfont/SoundFontRegistry'
 import { getInstrumentMap, registerGenreInstruments } from '../../constants/genreInstrumentMap'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
@@ -242,7 +242,13 @@ const msBasicFailed = new Set()   // style ids that fell back to bank 0 this ses
 /** Should this template style use its MS Basic packs right now? */
 function msBasicActive(style) {
   if (!usesMsBasicGuitars(style) || msBasicFailed.has(style.id)) return false
-  return isPackLibrary(SFP.getCurrentLibrary() ?? getDefaultLibrary())
+  return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).id === 'jjazzlab'
+}
+
+function templateSounds(style) {
+  return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).id === 'custom-v1'
+    ? templatePresetsByChannel(style, true, 0)
+    : templatePresetsByChannel(style, msBasicActive(style))
 }
 
 /**
@@ -253,7 +259,7 @@ function msBasicActive(style) {
 export function presetsForGenre(genreId, style) {
   if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRE_MAP[genreId].gm }]
   if (style?.kind === 'template') {
-    const byChannel = templatePresetsByChannel(style, msBasicActive(style))
+    const byChannel = templateSounds(style)
     const unique = new Map(Object.values(byChannel).map(p => [`${p.bank}:${p.program}`, p]))
     return [SFP.DRUM_KIT, ...unique.values()]
   }
@@ -1242,7 +1248,7 @@ export function useBackingTrackEngine() {
     const cached = styleCache.current[genreId]
     if (cached?.kind === 'template') {
       // every track of a template has its own channel and preset
-      for (const [channel, { bank, program }] of Object.entries(templatePresetsByChannel(cached, msBasicActive(cached)))) {
+      for (const [channel, { bank, program }] of Object.entries(templateSounds(cached))) {
         // MS Basic packs still downloading: leave the channel alone — play() re-applies once they are loaded
         if (bank !== 0 && !SFP.arePresetsLoaded([{ bank, program }])) continue
         SFP.programChange(Number(channel), program, bank)

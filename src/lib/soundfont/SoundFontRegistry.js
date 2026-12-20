@@ -2,7 +2,8 @@
  * SoundFontRegistry.js
  * רשימת ספריות ה-SoundFont הזמינות.
  *
- * ── ברירת המחדל: JJazzLab "packs" ──────────────────────────────────────────
+ * ברירת המחדל היא custom-soundfont-v1/packs. תוסף Vite בונה כתובת ומפתח מטמון לפי התוכן.
+ * ── ספריית הייחוס: JJazzLab "packs" ──────────────────────────────────────────
  * במקום קובץ SF2 אחד של 356MB, כל כלי (preset) הוא קובץ SF3 קטן ודחוס
  * (Ogg Vorbis) ב-public/soundfonts/packs-v1/, ונטען רק כשצריך אותו.
  * ג'אז טיפוסי = ~10MB בהורדה ראשונה, ואחר כך הכל מה-IndexedDB.
@@ -15,10 +16,20 @@
  */
 
 export const PACKS_VERSION = 'packs-v1'
+const customRevision = import.meta.env.VITE_CUSTOM_SF_REVISION
 
 const JJAZZLAB_FULL_SF2 = '/soundfonts/JJazzLab-SoundFont.sf2'
 
 export const SOUNDFONT_LIBRARIES = [
+  {
+    id: 'custom-v1',
+    type: 'packs',
+    name: 'Custom SoundFont v1',
+    size: '9.58 MiB total, on demand',
+    baseUrl: `/soundfonts/custom-v1/${customRevision}`,
+    cacheKey: `sf3-custom-v1-${customRevision}`,
+    notes: 'ברירת המחדל של האפליקציה · 33 כלים מקוריים בטעינה לפי צורך.',
+  },
   {
     id: 'jjazzlab',
     type: 'packs',
@@ -26,7 +37,7 @@ export const SOUNDFONT_LIBRARIES = [
     size: '~3MB per instrument, on demand',
     baseUrl: (import.meta.env.VITE_SF_PACKS_URL || `/soundfonts/${PACKS_VERSION}`).replace(/\/$/, ''),
     cacheKey: `sf3-jjazzlab-${PACKS_VERSION}`,
-    notes: 'ברירת המחדל של האפליקציה — JJazzLab דחוס, נטען לפי כלי.',
+    notes: 'ספריית הייחוס הקודמת · JJazzLab דחוס, נטען לפי כלי.',
   },
   {
     id: 'jjazzlab-full',
@@ -63,7 +74,7 @@ export const SOUNDFONT_LIBRARIES = [
   },
 ]
 
-export const DEFAULT_LIBRARY_ID = 'jjazzlab'
+export const DEFAULT_LIBRARY_ID = 'custom-v1'
 
 /** IndexedDB keys of retired caches — deleted on startup to free users' disk space */
 export const LEGACY_CACHE_KEYS = ['sf2-jjazzlab-v1']

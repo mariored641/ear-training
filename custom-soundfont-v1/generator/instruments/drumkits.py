@@ -957,6 +957,59 @@ def synth_snare_v2(
     return _finish_drum(mono, sr=sr, fade_out_ms=48.0, drive=min(1.16, drive), asym=0.03, peak=0.90), dry
 
 
+def _studio_snare(room: RoomConfig, force: float, seed: int, *, rim: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """Standard kit only. A stick strike starts the head before the wires lift."""
+    sr = 44100
+    n = int(0.63 * sr)
+    t = np.arange(n) / sr
+    g = _rng(seed)
+    f0 = (213 if rim else 183) + 6 * force
+
+    # The fundamental and first asymmetric mode carry the initial punch.
+    # Split the upper modes slightly to simulate uneven lug tension.
+    pitch = 1 + (0.065 + 0.11 * force) * np.exp(-t / 0.012)
+    top = dsp.additive(
+        f0 * MEMBRANE_RATIOS * g.uniform(.992, 1.008, 10),
+        [1, .77, .42, .29, .32, .22, .15, .11, .09, .07],
+        [.205, .18, .135, .111, .082, .074, .071, .062, .053, .05],
+        n, sr=sr, phases=g.uniform(-.65, .65, 10), pitch_env=pitch, attack_s=.00045,
+    )
+    bottom = dsp.additive(
+        f0 * np.array([1.24, 1.63, 2.04, 2.49, 3.18, 4.54]),
+        [.48, .38, .27, .18, .11, .09], [.24, .32, .21, .18, .13, .09],
+        n, sr=sr, phases=g.uniform(0, 2 * math.pi, 6), attack_s=.003,
+    )
+    head = top + bottom
+    stick = dsp.band_noise(n, 520, 4600, sr=sr, rng=g, slope_db_oct=-4)
+    stick *= dsp.exp_env(n, .0006, .055, sr=sr)
+    head += (.29 + .23 * force + .21 * rim) * stick
+
+    # Stagger the contacts. The low rasp follows head displacement, while
+    # individual springs keep bouncing after the head has mostly stopped.
+    displacement = dsp.lowpass(np.abs(bottom), 340, sr=sr, order=2)
+    wire = np.zeros(n)
+    for low, high, delay, rise, decay, level in (
+        (440, 1550, .001, .005, .28, .65),
+        (1450, 4900, .002, .007, .39, .76),
+        (3900, 12300, .003, .009, .46, .34 + .19 * force),
+    ):
+        hits = dsp.band_noise(n, low, high, sr=sr, rng=g, slope_db_oct=-1.3)
+        u = np.maximum(t - delay, 0)
+        pressure = np.interp(t, np.linspace(0, t[-1], 106), g.uniform(.74, 1.24, 106))
+        env = (1 - np.exp(-u / rise)) * np.exp(-6.91 * u / decay)
+        wire += level * hits * env * (pressure + .48 * displacement)
+    # Balance by energy over a common window, independent of a single peak.
+    wire *= dsp.rms(head) / dsp.rms(wire)
+    dry = head + (.46 + .17 * force + .15 * rim) * wire
+    dry = dsp.highpass(dry, 115, sr=sr, order=2)
+    dry = dsp.biquad(dry, "peak", 665, sr=sr, q=1.25, gain_db=3.1)
+    mono, _, _ = _apply_studio_space(
+        dry, sr, room, "snare", room_mix=.34, oh_mix=.17, tail_extra_s=.16,
+        room_hp_hz=205, bleed_kind="snare", bleed_scale=.35, seed=seed,
+    )
+    return _finish_drum(mono, sr, drive=1.18, peak=.90), dry
+
+
 def synth_brush_snare_v2(
     *,
     sr: int = 44100,
@@ -969,16 +1022,18 @@ def synth_brush_snare_v2(
     subtle snare-wire sympathy + coated drumhead body + intimate jazz room."""
     g = _rng(seed)
 
-    if mode == "sweep":
-        # Lush circular stir across textured coated Remo head (0.72 s + room)
-        dur_s = 0.72
+    if mode in ("sweep", "glide"):
+        # Slow glide or shorter, more accented circular sweep
+        dur_s = 0.84 if mode == "glide" else 0.72
         n = int(round(dur_s * sr))
         t = np.arange(n, dtype=np.float64) / sr
 
         # Smooth wrist-stir velocity contour (soft entry -> full circular arc -> gentle glide out)
         rise = 0.5 * (1.0 - np.cos(math.pi * np.minimum(1.0, t / 0.105)))
-        arc_mod = 0.82 + 0.18 * np.sin(2.0 * math.pi * 3.1 * t - 0.6)
-        env = rise * arc_mod * np.exp(-np.maximum(0.0, t - 0.08) / 0.27)
+        phase = 2 * math.pi * t / dur_s
+        arc_mod = .75 + .25 * np.sin(phase * 1.8 - .6)
+        lift = np.clip((dur_s - t) / .21, 0, 1)
+        env = rise * arc_mod * lift * np.exp(-t / .66)
 
         # Micro-bristle friction grain stream (hundreds of tiny wire-on-coating clicks)
         n_grains = int(dur_s * 2000)
@@ -1003,10 +1058,16 @@ def synth_brush_snare_v2(
         # Subtle coated-head membrane hum + silky wire-brush swish
         tap = dsp.band_noise(n, 1200.0, 6800.0, sr=sr, rng=g) * dsp.exp_env(n, 0.005, 0.032, sr=sr)
         head = dsp.additive([f0, f0 * 1.59, f0 * 2.14], [0.75, 0.36, 0.16], [0.18, 0.12, 0.07], n, sr=sr, attack_s=0.008)
-        dry = 0.10 * head + 0.18 * tap + 0.84 * env * (0.58 * friction + 0.52 * grains)
+        # Continuous pressure on the skin excites its low modes as the fan
+        # travels. Avoid applying the wrist contour twice to the grains.
+        skin = dsp.modal_bank(g_exc, f0 * MEMBRANE_RATIOS[:6],
+                              [.10, .08, .065, .05, .046, .04],
+                              [.37, .62, .66, .50, .41, .34], sr=sr)
+        skin *= dsp.rms(env) / dsp.rms(skin)
+        dry = .18 * head + .14 * tap + .48 * skin + .66 * env * friction + .052 * grains
         dry = dsp.highpass(dry, 130.0, sr=sr, order=2)
         dry = dsp.biquad(dry, "peak", 1850.0, sr=sr, q=1.0, gain_db=-2.8)
-        dry = dsp.biquad(dry, "highshelf", 4200.0, sr=sr, gain_db=1.8)
+        dry = dsp.biquad(dry, "highshelf", 4200.0, sr=sr, gain_db=-1.5)
         mono, _, _ = _apply_studio_space(
             dry, sr, room_cfg, "snare", room_mix=0.30, oh_mix=0.28,
             tail_extra_s=0.28, room_hp_hz=260.0, bleed_kind="snare", bleed_scale=0.35, seed=seed,
@@ -1048,25 +1109,31 @@ def synth_brush_snare_v2(
         [0.55, 0.88, 1.00, 0.90, 0.70, 0.48],
         sr=sr,
     )
-    bristle_fan /= (dsp.rms(bristle_fan) + 1e-12)
+    # Couple the same bristle contacts into a coated head. Match the energy
+    # of the short fan to its tail instead of normalizing it over silence.
+    skin = dsp.modal_bank(fan_exc, f0 * MEMBRANE_RATIOS[:6],
+                          [.19, .22, .15, .12, .10, .09],
+                          [.55, .82, .48, .42, .32, .29], sr=sr)
+    head += .84 * skin * dsp.rms(head) / dsp.rms(skin)
 
     # Coupled soft bottom-snare wire rustle + airy bristle tail
     w_lo = dsp.band_noise(n, 1100.0, 4200.0, sr=sr, rng=g, slope_db_oct=-0.8)
     w_hi = dsp.band_noise(n, 3600.0, 13800.0, sr=sr, rng=g, slope_db_oct=-1.4)
     dec = 0.16 if is_tap else (0.34 if is_acc else 0.26)
     bristle_tail = (0.64 * w_lo + 0.88 * w_hi) * dsp.exp_env(n, 0.0020, dec, sr=sr)
-    bristle = dsp.peak_normalize(0.55 * bristle_fan + 0.88 * bristle_tail, 1.0)
+    bristle_fan *= dsp.rms(bristle_tail) / dsp.rms(bristle_fan)
+    bristle = .48 * bristle_fan + bristle_tail
 
     # RMS-balanced mix: crisp airy wire-bristle slap with subtle warm coated-head cushion (NOT boomy!)
     n_chk = min(n, int(round(0.18 * sr)))
     h_n = head / (dsp.rms(head[:n_chk]) + 1e-12)
     b_n = bristle / (dsp.rms(bristle[:n_chk]) + 1e-12)
-    h_wt = 0.24 if is_tap else (0.38 if is_acc else 0.30)
+    h_wt = 0.74 if is_tap else (1.04 if is_acc else 0.91)
     b_wt = 1.48 if is_tap else (1.72 if is_acc else 1.58)
     dry = dsp.peak_normalize(h_wt * h_n + b_wt * b_n, 0.90)
     dry = dsp.highpass(dry, 115.0, sr=sr, order=2)
     dry = dsp.biquad(dry, "peak", 1550.0, sr=sr, q=0.9, gain_db=-1.8)
-    dry = dsp.biquad(dry, "highshelf", 3400.0, sr=sr, gain_db=3.2)
+    dry = dsp.biquad(dry, "highshelf", 3400.0, sr=sr, gain_db=-0.8)
     mono, _, _ = _apply_studio_space(
         dry, sr, room_cfg, "snare", room_mix=0.32, oh_mix=0.28,
         tail_extra_s=0.30, room_hp_hz=230.0, bleed_kind="snare", bleed_scale=0.35, seed=seed,
@@ -1882,56 +1949,30 @@ def build_standard_kit() -> Patch:
     _add_drum_zone(zones, s_ss, 37, STD_LUFS[37], cutoff_hz=15500.0, vel_to_cutoff_cents=-1300.0, reverb=0.08, gain_trim_db=3.6)
     _add_drum_zone(zones, s_ss, 34, STD_LUFS[34], tune_cents=115.0, cutoff_hz=16000.0, vel_to_cutoff_cents=-1100.0, reverb=0.08, gain_trim_db=3.2)
 
-    # ── Snares: 4 genuine velocity layers on k38 + 2 on k40 + Shared Stereo Studio Room pair! ──
-    sn1_v1, _ = synth_snare_v2(
-        sr=44100, dur_s=0.50, tail_extra_s=0.18, f0=196.0, pitch_drop=0.06, head_t60=0.125,
-        body_gain=0.72, ring_level=0.15, ring_t60=0.28, wire_level=0.95, wire_t60=0.24, wire_tail_t60=0.45,
-        wire_bright_db=-2.8, wire_chatter=0.60, stick_level=0.28, rim_level=0.0, off_center=0.35,
-        room_cfg=rm, room_mix=0.22, oh_mix=0.20, drive=1.14, seed=111,
-    )
-    sn1_v2, _ = synth_snare_v2(
-        sr=44100, dur_s=0.55, tail_extra_s=0.20, f0=194.0, pitch_drop=0.11, head_t60=0.135,
-        body_gain=0.64, ring_level=0.17, ring_t60=0.32, wire_level=1.18, wire_t60=0.28, wire_tail_t60=0.50,
-        wire_bright_db=-1.2, wire_chatter=0.68, stick_level=0.38, rim_level=0.05, off_center=0.18,
-        room_cfg=rm, room_mix=0.24, oh_mix=0.22, drive=1.18, seed=112,
-    )
-    sn1_v3, sn_dry_proto = synth_snare_v2(
-        sr=44100, dur_s=0.58, tail_extra_s=0.22, f0=192.0, pitch_drop=0.16, head_t60=0.140,
-        body_gain=0.58, ring_level=0.18, ring_t60=0.35, wire_level=1.38, wire_t60=0.32, wire_tail_t60=0.54,
-        wire_bright_db=0.6, wire_chatter=0.72, stick_level=0.46, rim_level=0.10, rim_hz=790.0, off_center=0.05,
-        room_cfg=rm, room_mix=0.26, oh_mix=0.24, drive=1.22, seed=113,
-    )
-    sn1_v4, _ = synth_snare_v2(
-        sr=44100, dur_s=0.62, tail_extra_s=0.24, f0=190.0, pitch_drop=0.21, head_t60=0.150,
-        body_gain=0.52, ring_level=0.22, ring_t60=0.38, wire_level=1.54, wire_t60=0.36, wire_tail_t60=0.58,
-        wire_bright_db=1.8, wire_chatter=0.78, stick_level=0.56, rim_level=0.24, rim_hz=780.0, off_center=0.0,
-        room_cfg=rm, room_mix=0.28, oh_mix=0.26, drive=1.28, seed=114,
-    )
-    sn2_lo, _ = synth_snare_v2(
-        sr=44100, dur_s=0.54, tail_extra_s=0.20, f0=214.0, pitch_drop=0.14, head_t60=0.140,
-        body_gain=0.56, ring_level=0.20, ring_t60=0.32, wire_level=1.40, wire_t60=0.32, wire_tail_t60=0.52,
-        wire_bright_db=1.2, wire_chatter=0.72, stick_level=0.46, rim_level=0.22, rim_hz=900.0, off_center=0.12,
-        room_cfg=rm, room_mix=0.24, oh_mix=0.22, drive=1.20, seed=115,
-    )
-    sn2_hi, _ = synth_snare_v2(
-        sr=44100, dur_s=0.58, tail_extra_s=0.22, f0=210.0, pitch_drop=0.20, head_t60=0.150,
-        body_gain=0.50, ring_level=0.26, ring_t60=0.36, wire_level=1.56, wire_t60=0.36, wire_tail_t60=0.56,
-        wire_bright_db=2.2, wire_chatter=0.78, stick_level=0.56, rim_level=0.36, rim_hz=890.0, off_center=0.05,
-        room_cfg=rm, room_mix=0.28, oh_mix=0.26, drive=1.26, seed=116,
-    )
+    # Closer velocity spacing around ordinary backbeats (MIDI 79–105).
+    sn1_v1, _ = _studio_snare(rm, 0.18, 111)
+    sn1_v2, _ = _studio_snare(rm, 0.44, 112)
+    sn1_v3, sn_dry_proto = _studio_snare(rm, 0.72, 113)
+    sn1_v4, _ = _studio_snare(rm, 0.98, 114)
+    sn2_lo, _ = _studio_snare(rm, 0.52, 115, rim=True)
+    sn2_hi, _ = _studio_snare(rm, 0.91, 116, rim=True)
     s_sn_v1 = Sample("st_sn1_v1", sn1_v1, 44100, 38)
     s_sn_v2 = Sample("st_sn1_v2", sn1_v2, 44100, 38)
+    s_sn_light = Sample("st_sn_light", _studio_snare(rm, .60, 117)[0], 44100, 38)
+    s_sn_hard = Sample("st_sn_hard", _studio_snare(rm, .84, 118)[0], 44100, 38)
     s_sn_v3 = Sample("st_sn1_v3", sn1_v3, 44100, 38)
     s_sn_v4 = Sample("st_sn1_v4", sn1_v4, 44100, 38)
     s_sn2_lo = Sample("st_sn2_lo", sn2_lo, 44100, 40)
     s_sn2_hi = Sample("st_sn2_hi", sn2_hi, 44100, 40)
     sn_rmL, sn_rmR = _make_shared_stereo_room(sn_dry_proto, 44100, rm, "snare", "st_snrm", 38, tail_extra_s=0.20, room_hp_hz=280.0)
 
-    # Wire 4 snare 1 vel layers + shared stereo room (strictly monotonic brightness v50 < v90 < v120!)
+    # All strikes share a stereo room return.
     for smp, vr, loff, fc, vcut, rm_off in (
         (s_sn_v1, (0, 48),   -0.6, 9200.0,  -1100.0, -11.5),
         (s_sn_v2, (49, 78),  -0.4, 12400.0,  -900.0, -10.5),
-        (s_sn_v3, (79, 105), -0.4, 16800.0,  -600.0,  -9.8),
+        (s_sn_light, (79, 87), -0.5, 14800.0, -730.0, -10.1),
+        (s_sn_v3,    (88, 97), -0.5, 16800.0, -600.0,  -9.8),
+        (s_sn_hard, (98, 105), -0.4, 17800.0, -550.0,  -9.5),
         (s_sn_v4, (106, 127), 0.0, 18500.0,  -450.0,  -9.0),
     ):
         _add_drum_zone(zones, smp, 38, STD_LUFS[38] + loff, vel=vr, cutoff_hz=fc, vel_to_cutoff_cents=vcut, reverb=0.08)
@@ -2186,12 +2227,14 @@ def build_brush_kit() -> Patch:
     s_bs_v1 = Sample("br_tap", synth_brush_snare_v2(sr=44100, mode="tap", f0=204.0, room_cfg=rm, seed=411), 44100, 38)
     s_bs_v2 = Sample("br_slap", synth_brush_snare_v2(sr=44100, mode="slap", f0=200.0, room_cfg=rm, seed=412), 44100, 38)
     s_bs_v3 = Sample("br_acc", synth_brush_snare_v2(sr=44100, mode="accent", f0=196.0, room_cfg=rm, seed=413), 44100, 38)
+    s_bs_gl = Sample("br_glide", synth_brush_snare_v2(mode="glide", f0=204.0, room_cfg=rm, seed=415), 44100, 40)
     s_bs_sw = Sample("br_sweep", synth_brush_snare_v2(sr=44100, mode="sweep", f0=200.0, room_cfg=rm, seed=414), 44100, 40)
 
     _add_drum_zone(zones, s_bs_v1, 38, lufs[38] - 1.2, vel=(0, 58), cutoff_hz=11200.0, vel_to_cutoff_cents=-1100.0, reverb=0.12)
     _add_drum_zone(zones, s_bs_v2, 38, lufs[38], vel=(59, 98), cutoff_hz=14200.0, vel_to_cutoff_cents=-900.0, reverb=0.14)
     _add_drum_zone(zones, s_bs_v3, 38, lufs[38] + 0.5, vel=(99, 127), cutoff_hz=16000.0, vel_to_cutoff_cents=-750.0, reverb=0.15)
-    _add_drum_zone(zones, s_bs_sw, 40, lufs[40], cutoff_hz=14000.0, vel_to_cutoff_cents=-1000.0, reverb=0.14)
+    _add_drum_zone(zones, s_bs_gl, 40, lufs[40], vel=(0, 79), cutoff_hz=11200.0, vel_to_cutoff_cents=-1050.0, reverb=0.14)
+    _add_drum_zone(zones, s_bs_sw, 40, lufs[40], vel=(80, 127), cutoff_hz=14000.0, vel_to_cutoff_cents=-1000.0, reverb=0.14)
     _add_drum_zone(zones, s_bs_v1, 31, lufs[31], cutoff_hz=10200.0, vel_to_cutoff_cents=-1300.0, reverb=0.12)
 
     # Warm brushed toms (softer coated impact)
@@ -2518,7 +2561,7 @@ INSTRUMENTS = {
         build=build_standard_kit,
         name="Standard Kit",
         role="drums",
-        method="3D studio room + OH/bleed, 2-stage sub kicks, bottom-head comb-wire snares, nonlinear B20 bronze cymbals",
+        method="3D studio room + OH/bleed, 2-stage sub kicks, staggered snare wires, nonlinear B20 bronze cymbals",
         budget_kb=800,
         replaces=["128:0"],
     ),
@@ -2550,7 +2593,7 @@ INSTRUMENTS = {
         build=build_brush_kit,
         name="Brush Kit",
         role="drums",
-        method="coated-head bristle-friction circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals",
+        method="coupled skin/bristle circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals",
         budget_kb=520,
         added=True,
     ),

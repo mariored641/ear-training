@@ -210,6 +210,18 @@ test('dreamy guitars map to the MS Basic bank 1 by sourceProgram (Overdrive ≠ 
   assert.equal(style.tracks.find(t => t.channel === 2).program, 29)
 })
 
+test('custom bank 0 preserves distinct dreamy guitars and covers the legacy bank-0 map', () => {
+  const m = templatePresetsByChannel(style, true, 0)
+  assert.deepEqual([0, 2, 3, 4, 7].map(c => [m[c].bank, m[c].program]),
+    [[0, 29], [0, 30], [0, 27], [0, 28], [0, 26]])
+  const read = dir => JSON.parse(fs.readFileSync(path.join(ROOT, dir, 'manifest.json'), 'utf8')).packs
+  const custom = read('custom-soundfont-v1/packs')
+  const legacy = Object.keys(read('public/soundfonts/packs-v1')).filter(k => !k.startsWith('1:'))
+  for (const key of [...legacy, ...Object.values(m).map(p => `${p.bank}:${p.program}`)]) {
+    assert.ok(custom[key], `missing custom preset ${key}`)
+  }
+})
+
 test('fallback map is plain bank 0 (old manifest, full SF2, load failure)', () => {
   const m = templatePresetsByChannel(style, false)
   for (const t of style.tracks) if (t.channel !== 9) assert.deepEqual(m[t.channel], { bank: 0, program: t.program })

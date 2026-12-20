@@ -201,10 +201,10 @@
     "0:29": {
       "file": "000-029.sf3",
       "name": "Overdrive Guitar",
-      "bytes": 554020,
+      "bytes": 518122,
       "quality": 1.98,
       "family": "guitars_electric",
-      "method": "3-vel dual-pol waveguide + plectrum + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR",
+      "method": "3-vel dispersive strings + fret contact + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR",
       "samples": 21,
       "budget_kb": 550,
       "replaces": [
@@ -216,10 +216,10 @@
     "0:30": {
       "file": "000-030.sf3",
       "name": "Distortion Guitar",
-      "bytes": 538528,
+      "bytes": 514136,
       "quality": 2.05,
       "family": "guitars_electric",
-      "method": "3-vel dual-pol waveguide + plectrum + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR",
+      "method": "3-vel dispersive strings + fret contact + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR",
       "samples": 21,
       "budget_kb": 550,
       "replaces": [
@@ -403,11 +403,11 @@
     "128:0": {
       "file": "128-000.sf3",
       "name": "Standard Kit",
-      "bytes": 673562,
+      "bytes": 691918,
       "quality": 3.2,
       "family": "drumkits",
-      "method": "3D studio room + OH/bleed, 2-stage sub kicks, bottom-head comb-wire snares, nonlinear B20 bronze cymbals",
-      "samples": 60,
+      "method": "3D studio room + OH/bleed, 2-stage sub kicks, staggered snare wires, nonlinear B20 bronze cymbals",
+      "samples": 62,
       "budget_kb": 800,
       "replaces": [
         "128:0"
@@ -457,11 +457,11 @@
     "128:40": {
       "file": "128-040.sf3",
       "name": "Brush Kit",
-      "bytes": 419954,
+      "bytes": 433596,
       "quality": 2.9,
       "family": "drumkits",
-      "method": "coated-head bristle-friction circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals",
-      "samples": 48,
+      "method": "coupled skin/bristle circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals",
+      "samples": 49,
       "budget_kb": 520,
       "replaces": [],
       "added": true,

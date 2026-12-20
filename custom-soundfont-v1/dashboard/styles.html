@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חדר האזנה · סגנונות</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='10' fill='%231a2220'/><circle cx='10' cy='10' r='5' fill='%23efbd73'/></svg>">
+<script>if (/^#\d+:\d+$/.test(location.hash)) location.replace('/index.html'+location.hash)</script>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="styles.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <h1><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v4m6-9v14m6-20v26m6-21v16m6-13v10m6-7v4"/></svg>חדר האזנה</h1>
+    <nav aria-label="מסכי הדשבורד">
+      <a href="/" aria-current="page">סגנונות</a><a href="/index.html">כלים</a><a href="/project.html">לוח הפרויקט</a>
+    </nav>
+    <span class="library" id="library">הספרייה שלנו</span>
+  </div>
+</header>
+<main class="wrap">
+  <div id="genres" role="group" aria-label="בחירת ז׳אנר"></div>
+  <div class="pickers">
+    <select id="genrePick" aria-label="בחירת ז׳אנר"></select>
+    <select id="stylePick" aria-label="בחירת סגנון"></select>
+  </div>
+  <div id="fatal" hidden role="alert">טעינת הסגנונות נכשלה. <button onclick="location.reload()">ניסיון נוסף</button></div>
+  <div class="layout" id="layout" hidden>
+    <aside class="panel">
+      <div class="listHead">
+        <label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="חיפוש סגנון" aria-label="חיפוש סגנון"></label>
+        <button class="iconbutton" id="flagged" aria-label="רק סגנונות עם סימונים" title="רק סגנונות עם סימונים" aria-pressed="false"><i data-icon="flag"></i></button>
+      </div>
+      <div class="summary"><b id="count"></b><span id="heard"></span></div>
+      <div id="tracks" aria-label="רשימת השמעה"></div>
+    </aside>
+    <section class="workspace">
+      <div class="panel player">
+        <div class="sleeve">
+          <div class="vinyl" aria-hidden="true"><div class="disc"><div class="label">
+            <svg viewBox="0 0 100 100"><defs><clipPath id="cut"><circle cx="50" cy="50" r="49"/></clipPath></defs>
+            <g clip-path="url(#cut)"><circle cx="50" cy="50" r="50" fill="var(--accent)"/>
+              <circle cx="62" cy="35" r="18" fill="#f8da9a"/>
+              <path d="M0 44 30 25 60 51 83 35 110 52V100H0" fill="#173332" opacity=".52"/>
+              <path d="M0 58 20 41 42 53 68 39 105 61V100H0" fill="#183333"/>
+              <path d="M-2 60 Q10 56 34 60 T69 60 T102 60 M0 66Q20 60 40 66 T80 66 T110 66 M0 72Q14 69 27 72 T65 72 T110 72 M0 78Q25 75 47 78 T100 78" stroke="var(--accent)" fill="none" stroke-width="1.3"/>
+            </g></svg>
+          </div></div></div>
+          <div class="song">
+            <span id="genre"></span>
+            <h2 dir="ltr" id="name"></h2>
+            <div class="meta" dir="ltr"><span><i data-icon="tempo"></i><b id="tempo"></b> BPM</span><span id="meter"></span><span id="bars" dir="rtl"></span></div>
+          </div>
+        </div>
+        <div class="deck">
+          <div class="wave" dir="ltr">
+            <canvas id="wave" aria-hidden="true"></canvas>
+            <input type="range" id="seek" aria-label="מיקום בקטע" min="0" max="1" value="0" step=".01">
+            <div id="pins"></div>
+          </div>
+          <div class="times" dir="ltr"><time id="now">0:00</time><span id="state" dir="rtl" role="status"></span><time id="duration">–:––</time></div>
+          <div class="controls" dir="ltr">
+            <div class="volume">
+              <button class="iconbutton" id="mute" title="השתקה" aria-label="השתקה"><i data-icon="volume"></i></button>
+              <input id="volume" aria-label="עוצמת שמע" type="range" min="0" max="1" step=".01" value=".8">
+            </div>
+            <div class="transport">
+              <button class="iconbutton" id="prev" aria-label="סגנון קודם" title="סגנון קודם"><i data-icon="prev"></i></button>
+              <button id="play" aria-label="ניגון" title="ניגון (רווח)"><i data-icon="play"></i></button>
+              <button class="iconbutton" id="next" aria-label="סגנון הבא" title="סגנון הבא"><i data-icon="next"></i></button>
+            </div>
+            <div class="modes" dir="rtl">
+              <button id="auto" aria-pressed="true" title="מעבר אוטומטי לסגנון הבא"><span class="switch"></span>ניגון רציף</button>
+              <button class="iconbutton" id="loop" aria-pressed="false" aria-label="חזרה על הקטע" title="חזרה על הקטע"><i data-icon="repeat"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <section class="panel notes">
+        <div><h3>סימונים בקטע</h3>
+          <button id="mark"><i data-icon="flag"></i>סימון רגע <time dir="ltr" id="markTime">0:00</time></button>
+        </div>
+        <div id="notes"></div>
+      </section>
+    </section>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="noteTitle">
+  <form id="noteForm">
+    <h3 id="noteTitle">סימון רגע</h3>
+    <p id="where" dir="ltr"></p>
+    <textarea id="comment" rows="3" maxlength="500" placeholder="מה נשמע מוזר? אפשר גם להשאיר ריק" aria-label="הערה לסימון"></textarea>
+    <p id="saveError" role="alert"></p>
+    <div><button type="button" id="cancel">ביטול</button><button id="save">שמירת סימון</button></div>
+  </form>
+</dialog>
+</body>
+</html>

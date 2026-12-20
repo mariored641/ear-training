@@ -38,7 +38,7 @@ function realism(st) {
   const r = st?.realism
   if (!r) return el('div', { className: 'real muted', textContent: 'לא נמדד' })
   return el('div', { className: 'real', title: `${r.judge ?? ''} · ${r.date ?? ''}` },
-    el('span', {}, `שלנו ${r.ours} · נוכחי ${r.ref}`, r.prev != null ? el('span', { className: 'muted' }, ` (היה ${r.prev})`) : null),
+    el('span', {}, `שלנו ${r.ours} · ייחוס ${r.ref}`, r.prev != null ? el('span', { className: 'muted' }, ` (היה ${r.prev})`) : null),
     el('div', { className: 'meter' }, el('i', { style: `width:${r.ours * 10}%` }), el('u', { style: `left:${r.ref * 10}%` })))
 }
 function ownerCell(key) {
@@ -59,9 +59,9 @@ function detail(i, st) {
   const phrase = i.phrases[0]?.id
   const audio = lib => `/audio/phrase?${q({ lib, preset: i.key, id: phrase, v: lib === 'ours' ? i.hash : '' })}`
   const listenRow = el('div', { className: 'listen' },
-    i.hasRef ? el('button', { className: 'btn', textContent: '▶ הנוכחי', onclick: e => listen(e.currentTarget, audio('ref')) }) : el('span', { className: 'muted small', textContent: 'אין מקבילה בספרייה הנוכחית' }),
+    i.hasRef ? el('button', { className: 'btn', textContent: '▶ הייחוס', onclick: e => listen(e.currentTarget, audio('ref')) }) : el('span', { className: 'muted small', textContent: 'אין מקבילה בספריית הייחוס' }),
     el('button', { className: 'btn', textContent: '▶ שלנו', onclick: e => listen(e.currentTarget, audio('ours')) }),
-    el('a', { className: 'btn', href: `/#${i.key}`, textContent: 'פתח בחדר ההאזנה' }))
+    el('a', { className: 'btn', href: `/index.html#${i.key}`, textContent: 'פתח בחדר ההאזנה' }))
   const clips = (st?.clips ?? []).map(c => el('div', { className: 'clip' }, el('span', { textContent: c.path.split('/').pop() }),
     c.exists ? el('audio', { controls: true, preload: 'none', src: `/clips/${c.path.replace(/^listening\//, '').split('/').map(encodeURIComponent).join('/')}` }) : el('span', { textContent: 'הקובץ לא נמצא (התיקייה listening מקומית)' })))
   const block = (title, ...kids) => el('div', { className: 'block' }, el('h4', { textContent: title }), ...kids)
@@ -119,7 +119,7 @@ function render() {
 function sessionPrompt(t) {
   const lines = [
     'פרויקט ספריית הסאונד העצמאית (custom-soundfont-v1 בתוך ear-training).',
-    'קרא קודם את custom-soundfont-v1/docs/PROJECT.md, ואז את הרשומות הרלוונטיות ב-docs/status.json, docs/tasks.json ו-feedback/ratings.json.',
+    'קרא קודם את custom-soundfont-v1/docs/PROJECT.md, ואז את הרשומות הרלוונטיות ב-docs/status.json, docs/tasks.json, feedback/ratings.json ו-feedback/style-notes.json. הערות מריו ב-ownerNote גוברות על מדדים.',
     '',
     `המשימה (#${t.id}): ${t.title}`,
     t.area ? `כלים / תחום: ${t.area}` : null,

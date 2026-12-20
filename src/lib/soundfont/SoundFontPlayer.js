@@ -582,7 +582,7 @@ async function activateLibrary(library, onProgress, presets) {
  * @param {function} onProgress (message: string, percent: number) => void
  * @param {object}   [opts]
  * @param {Array<{bank?: number, program: number}>} [opts.presets]  ברירת מחדל: DEFAULT_PRESETS
- * @param {object}   [opts.library]  ספרייה לטעינה ראשונה (ברירת מחדל: JJazzLab packs)
+ * @param {object}   [opts.library]  ספרייה לטעינה ראשונה (ברירת המחדל נקבעת ב־SoundFontRegistry)
  */
 export async function init(onProgress, opts = {}) {
   await ensureSynth(onProgress)
