@@ -25,7 +25,9 @@ export function Mixer({ style, activePart, volumes, onVolumeChange }) {
     // Template styles: one fader per mixer group that has tracks
     if (hasTrackMix(style)) {
       const groups = new Set((style.tracks ?? []).map(t => t.group))
-      return ALL_CHANNELS.filter(c => groups.has(c.key))
+      return ALL_CHANNELS.filter(c => groups.has(c.key)).map(c => ({
+        ...c, instrument: style.tracks.find(tr => tr.group === c.key)?.instrument,
+      }))
     }
 
     // Generative styles declare their instruments directly
@@ -56,7 +58,7 @@ export function Mixer({ style, activePart, volumes, onVolumeChange }) {
     <div className="mixer">
       {visibleChannels.map(ch => (
         <label key={ch.key} className="mixer-channel">
-          <span className="mixer-channel-label">{t(`backing.instruments.${ch.key}`, { defaultValue: ch.label })}</span>
+          <span className="mixer-channel-label">{t(`backing.instruments.${ch.instrument ?? ch.key}`, { defaultValue: ch.label })}</span>
           <input
             type="range"
             min="0"

@@ -6,6 +6,10 @@ const part = (group, channel, program, volume, pan, velocity, bars, reverb = 26)
 })
 const bass = (p, v, bars) => part('bass', 1, p, v, 64, 94, bars, 8)
 const guitar = (ch, p, v, pan, vel, bars) => part('guitar', ch, p, v, pan, vel, bars)
+const reply = (program, volume, pan, velocity, bars, reverb = 22) => ({
+  ...part('melody', 4, program, volume, pan, velocity, bars, reverb),
+  instrument: program === 105 ? 'banjo' : 'electric',
+})
 const keys = (p, v, bars) => part('piano', 0, p, v, 77, 76, bars, 42)
 const kit = (kick, snare, top, fill) => ({
   channel: 9, group: 'drums', volume: 94,
@@ -120,6 +124,76 @@ export const BAND_STYLES = [
       bass(34, 88, '1--1 ..5- 7--- ..5-|1-1. ..3- .45- ..3-|1--1 ..5- 7-8- ..5-|1--1 ..3- 5-7- 5-a-'),
       guitar(2, 29, 85, 35, 95, 'P--1 ..5- b--- ..5-|P-1. ..3- .4p- ..3-|P--1 ..5- b-P- ..5-|P--1 ..3- p-b- ....'),
       keys(18, 88, 'C--- .u..|C--- ..u-|C--u C-..|C-.. C-..'),
+    ],
+  },
+  // Country parts have a fifth slot: pickup into the second half. The rhythm
+  // section keeps playing under the (independently mixed) short answers.
+  {
+    id: 'country_freight', label: 'Freight Train', tempo: 94, chart: 'E E A E B7 A E B7',
+    // Double time. The snare accents the AND of each beat between the bass
+    // notes; the muted electric doubles the bass then snaps up on the offbeat.
+    breakType: 'hit',
+    tracks: [
+      { ...kit('K. k. K. k.', 'ggSg ggSg ggSg ggSg|ggSg ggSg ggSg g.Sg|ggSg ggSg ggSg gsSg',
+        'h. .h h. .h|h. .h h. ..', 'SgSg'), pickup: 'ggSs', crash: false, volume: 82 },
+      bass(32, 90, '1. F. 1. F.|1. F. 1. Fa|1. F. 1. 35|1. F. 1. 3a|1. F. 35 Fa'),
+      guitar(2, 25, 98, 36, 91, '..C. ..Cu ..C. ..C.|..C. ..C. ..C. ..Cu|..Cu ..C. ..Cu ..C.|..C. ..Cu ..C. ....'),
+      guitar(5, 28, 98, 82, 89, 'm.5. F.8. m.5. F.8.|m.5. F.8. m.5. F...|m.5. F.8. m.5. F.58|m.5. F.8. m... ....'),
+      reply(27, 101, 96, 84, '.... ....|.... ....|.... ..he|.... h-e.|.... .he.'),
+    ],
+  },
+  {
+    id: 'country_western', label: 'Western Swing', tempo: 144, chart: 'A A7 D D A F#7 Bm7 E7', swing: 0.64,
+    // Four to the floor on the archtop. The bass walks through the changes,
+    // the piano pushes against that pulse and the electric answers in sixths.
+    breakType: 'hit',
+    tracks: [
+      { ...kit('k. .. k. ..', '.. i. .. i.|.. i. .g i.|.. S. .. i.', 'R. Rr R. Rr|R. Rr R. R.|R. Rr R. Rr',
+        'S.g'), pickup: 'i.g', crash: false, volume: 96 },
+      bass(32, 78, '1-3- 5-a-|1-F- 3-a-|1-3- 5-7-|1-5- 3-a-|1-3- 5-3a'),
+      guitar(2, 26, 73, 35, 85, 'j. j. j. j.|j. j. j. j.|j. j. j. ju|j. j. j. ..'),
+      keys(0, 89, '.u -. .. C.|.. .u -. ..|.u .C .. .u|C- .. .C ..|.. .u -. u.'),
+      reply(27, 104, 92, 85, '.... ....|.... .h e-|.... ....|.h e- ....|.... h-e-'),
+    ],
+  },
+  {
+    id: 'country_bluegrass', label: 'Bluegrass Breakdown', tempo: 164, chart: 'G C G D G C D D7',
+    // String band, no drum kit after the count. The high chop is played on
+    // steel strings; the banjo alternates forward and reverse three-finger rolls.
+    breakType: 'strip',
+    tracks: [
+      bass(32, 84, '1--. F--.|1--. F-5a|1--. F-3-|1-.3 5-3a|1--. F-5a'),
+      guitar(2, 25, 103, 35, 92, '1. Cu F. C.|1. C. F. Cu|1. Cu F. Cu|1. C. 53 1.|1. Cu F. 35'),
+      { ...guitar(5, 25, 100, 92, 98, '.. J. .. J.|.. J. .. J.|.. J. .. J.|.. J. .. ..'), reverb: 10 },
+      reply(105, 111, 78, 89, 'LMU DMU LM|DUM LMU D.|LMD UMD LU|DUM L-- ..|LMU DML UM'),
+    ],
+  },
+  {
+    id: 'country_nashville', label: 'Nashville Ballad', tempo: 72, chart: 'D A/C# Bm G D/F# G Em7 A7',
+    // Four slow dotted pulses. Thumb and fingers overlap, then leave the
+    // fourth pulse free. A suspended note resolves against a stationary voice.
+    breakType: 'strip',
+    tracks: [
+      { ...kit('k.. ... k.. ...|k.. ..k ... ...|K.. ... k.k ...', '... i.. ... i..|... i.. ... i..|... S.. ... i..',
+        'H.h h.h H.h h..|H.h h.. H.h h.h|R.r r.r R.r r.r', 'S.M'), pickup: 'i.g', crash: false, volume: 95 },
+      bass(33, 84, '1-- --- F-- --.|1-- --- --5 3--|1-- --5 8-- --3|1-- --- F-- .a-|1-- --- 5-- 3-a'),
+      { ...guitar(2, 25, 105, 36, 84, '1.5 8.T V.8 ...|1.5 T.8 5.. ..8|1.5 C.u F.8 C..|1.5 T.8 C-- ...|1.5 8.T V.T 8..'), letRing: true },
+      keys(0, 82, 'W-- --- ... ...|... ... C-- ---|W-- --- C-- ---|W-- --- ... ...|... ... C-- ---'),
+      reply(27, 115, 91, 82, '... ... ... ...|... ... e-- ...|... ... ... ...|... ... y-z ---|... y-z --- ...', 52),
+    ],
+  },
+  {
+    id: 'country_highway', label: '90s Country Rock', tempo: 98, chart: 'G D C G Em C G D',
+    // Anticipated backbeat strums over a syncopated picked bass. The piano
+    // waits for the lift. The clean electric snaps against damped low strings.
+    breakType: 'strip',
+    tracks: [
+      { ...kit('K... ..k. K... ..k.|K... ..K. ..k. ...k|K.k. ..K. K... ..k.', '.... S... ...g S...|.... S..g .... S...',
+        'H.h. H.hh H.h. H.h.|H.hh H.h. H.h. H.o.|R.r. R.r. R.r. R.r.', 'SgML'), pickup: 'S..g', volume: 91 },
+      bass(34, 85, '1--5 1--5|1--1 --58|1-15 8--5|1--5 1-3a|1--5 8-5a'),
+      guitar(2, 25, 98, 32, 92, 'W--u x.C- --.u C-.u|1..u C-.u .uC- x.u.|W--u C.C- --Cu C-.u|W-.u x.C- C--- ....|1..u C-.u .uC- ....'),
+      reply(27, 114, 92, 90, 'm..m ..Z- .m.. ....|m... ..m. rZ-. ..x.|Z... ..m. .Z-. ....|m..m ..Z- .... he..|m... ..m. .Z-. ....'),
+      keys(0, 82, '.... ....|.... ....|C--- ..u-|C--- ....|.... .u..'),
     ],
   },
 ].map(style => ({

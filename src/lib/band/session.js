@@ -3,10 +3,11 @@ import { clamp, rngFor } from '../gen-engine/rng.js'
 import { mod12, nearestPitch, parseChord } from '../gen-engine/theory.js'
 
 const DRUMS = {
-  K: ['kick', 104], k: ['kick', 88], S: ['snare', 101], g: ['snare', 44], i: ['rim', 85],
+  K: ['kick', 104], k: ['kick', 88], S: ['snare', 101], g: ['snare', 44], s: ['snare', 72], i: ['rim', 85],
   H: ['hat', 77], h: ['hat', 58], o: ['hatOpen', 75], R: ['ride', 84], r: ['ride', 64],
 }
-const FILL = { S: 'snare', g: 'snare', H: 'tomH', M: 'tomM', L: 'tomF' }
+const GATES = { J: 0.32, j: 0.65, x: 0.44, m: 0.44, u: 0.61 }
+const FILL = { i: 'rim', s: 'snare', S: 'snare', g: 'snare', H: 'tomH', M: 'tomM', L: 'tomF' }
 
 // Keep the guide tones in a compact register. Try each inversion and prefer
 // the smallest movement of the outer voices over the last grip.
@@ -42,6 +43,24 @@ function pitches(mark, tr, c, next, shape, blues) {
     case '1': return [bottom]
     case '3': return [root + third]
     case '4': return [root + (c.quality === 'sus' ? third : 5)]
+    // Three adjacent strings and the high thumb. Inversions keep all four
+    // strings close to the same register even on remote key changes.
+    case 'L': return [shape[0]]
+    case 'M': return [shape[1]]
+    case 'U': return [shape.at(-1)]
+    case 'D': return [shape[0] + 12]
+    case 'F': { // alternating thumb: nearest fifth, or root under a fifth-in-bass chord
+      const fifthPc = mod12(c.root + fifth)
+      const pc = bass && c.bass === fifthPc ? c.root : fifthPc
+      return [nearestPitch(pc, bottom, bass ? 28 : 40, bass ? 44 : 56)]
+    }
+    case 'j': return shape // short four-to-the-bar rhythm guitar
+    case 'J': return shape.slice(-2).map(n => n + 12) // high backbeat chop
+    case 'h': return [root + fifth, root + 12 + third] // upper sixth, down to e
+    case 'y': return [root + 12, root + 12 + (third === 4 ? 5 : third)] // hold the root
+    case 'z': return [root + 12, root + 12 + (third || fifth)]
+    case 'r': return [root + 12 + (third === 4 ? 2 : third), root + 12 + fifth]
+    case 'Z': return [root + 12 + (third || fifth), root + 12 + fifth]
     case '5': return [root + fifth]
     case '6': return [root + sixth]
     case '7': return [root + seventh]
@@ -87,16 +106,17 @@ function drums(tr, ctx) {
     notes.push({ pitch: KIT[name], position: pos + Math.max(0, delay + rng.gauss() * 2) * ms,
       duration: 0.1, velocity: Math.round(v + rng.gauss() * 3 + (lift ? 3 : 0)) })
   }
-  const fill = ctx.pickup ? 'S.gH' : tr.fill
+  const fill = ctx.pickup ? tr.pickup ?? 'S.gH' : tr.fill
   const fillStart = fill.length === 6 ? 2 : 3
-  if (start) hit('crash', 0, lift ? 97 : 83)
+  const crash = start && tr.crash !== false
+  if (crash) hit('crash', 0, lift ? 97 : 83)
   tr.lanes.forEach((bars, lane) => {
     const line = pattern(bars, role)
     for (let i = 0; i < line.length; i++) {
       if (line[i] === '.') continue
       const pos = stepTime(i, line.length, swing)
       if ((turn || ctx.pickup) && pos >= fillStart && lane !== 0) continue
-      if (start && lane === 2 && !i) continue
+      if (crash && lane === 2 && !i) continue
       const [name, v] = DRUMS[line[i]]
       hit(name, pos, v)
     }
@@ -104,7 +124,7 @@ function drums(tr, ctx) {
   if (turn || ctx.pickup) {
     for (let i = 0; i < fill.length; i++) {
       if (fill[i] === '.') continue
-      hit(FILL[fill[i]], fillStart + i * (4 - fillStart) / fill.length, fill[i] === 'g' ? 58 : 90 + i * 3)
+      hit(FILL[fill[i]], fillStart + i * (4 - fillStart) / fill.length, ({ g: 58, s: 73, i: 80 })[fill[i]] ?? 90 + i * 3)
     }
   }
   return notes.sort((a, b) => a.position - b.position)
@@ -115,10 +135,10 @@ function playPart(tr, ctx, memory) {
   const line = ctx.walkDown && tr.group === 'bass' ? '1-7-6f5-' : pattern(tr.bars, role)
   const notes = []
   const isBass = tr.group === 'bass'
-  const isGuitar = tr.group === 'guitar'
+  const isGuitar = tr.group === 'guitar' || tr.instrument === 'electric'
   const time = i => stepTime(i, line.length, swing)
   for (const { chord, next, from, to } of spans) {
-    const shape = isBass ? null : grip(chord, memory.get(tr.channel), isGuitar ? 60 : 62)
+    const shape = isBass ? null : grip(chord, memory.get(tr.channel), tr.instrument === 'banjo' ? 65 : isGuitar ? 60 : 62)
     memory.set(tr.channel, shape)
     function strike(mark, pos, end) {
       const up = mark === 'u' || (isGuitar && pos % 1 >= 0.5 && mark !== 'P')
@@ -126,15 +146,20 @@ function playPart(tr, ctx, memory) {
       if (up) tones.reverse()
       const muted = mark === 'x' || mark === 'm'
       const lag = (isBass ? 3 : tr.channel === 5 ? 13 : 7) + rng.gauss() * 3
-      const velocity = tr.velocity + (pos % 1 === 0 ? 4 : -4) + (lift ? 3 : 0)
+      const accent = mark === 'j' ? (pos % 2 ? 4 : -4) : mark === 'D' ? 5 : 0
+      const velocity = tr.velocity + accent + (pos % 1 === 0 ? 4 : -4) + (lift ? 3 : 0)
         - (mark === 'x' ? 27 : muted ? 12 : up ? 6 : 0) + rng.gauss() * 3
-      const gate = muted ? 0.44 : mark === 'u' ? 0.61 : end - pos >= 1 ? 0.97 : 0.84
-      const spread = isGuitar ? (up ? 5 : 8) : 2
+      const gate = GATES[mark] ?? (end - pos >= 1 ? 0.97 : 0.84)
+      const spread = (ctx.country && /[JheyrZz]/.test(mark)) ? 2 : isGuitar ? (up ? 5 : 8) : 2
       tones.forEach((pitch, i) => {
         const position = pos + Math.max(0, lag + i * spread) * ms
-        const ring = isGuitar && tr.program === 27 && /[158TV]/.test(mark)
+        const ring = (tr.letRing || (isGuitar && tr.program === 27)) && /[158TVF]/.test(mark)
         const release = ring ? Math.min(to, pos + 1.42) : pos + (end - pos) * gate
         if (release - position < 0.02) return
+        if (tr.letRing) {
+          const previous = notes.findLast(n => n.pitch === pitch)
+          if (previous && previous.position + previous.duration > position) previous.duration = position - previous.position
+        }
         notes.push({ pitch, position, duration: release - position,
           velocity: clamp(Math.round(velocity - i * 3 + rng.gauss() * 2), 1, 124) })
       })
@@ -195,7 +220,8 @@ export class BandSession {
     const cycle = Math.floor(t / form)
     const lift = index >= form - 4 || (cycle % 3 === 1 && index < 4)
     // Leave a hole for the soloist in the second cycle before the band returns.
-    const stopTime = cycle % 3 === 1 && index === form - 4 && length % 4 === 0
+    const country = style.family === 'country'
+    const stopTime = cycle % 3 === 1 && index === form - 4 && (country || length % 4 === 0)
     const role = turn ? 3 : lift && t % 2 === 0 ? 2 : t % 2
     const spans = []
     for (let i = 0; i < 4; i++) {
@@ -213,22 +239,27 @@ export class BandSession {
       && chord.quality === 'dom' && mod12(next.bass - chord.root) === 7
     const start = !index || index === form - 4 || (cycle % 3 === 1 && index === form - 3)
     const continuation = bar > 0 && beats[bar * 4 - 1] === beats[bar * 4]
-    const pickup = !blues && index === form - 5
+    const pickup = (style.family === 'rock' || country) && index === form - 5
+    const strip = !ending && stopTime && style.breakType === 'strip'
     for (const tr of style.tracks) {
       const ctx = {
-        spans, role, continuation, ms, lift, turn, start, blues, walkDown, pickup,
+        spans, country, role: country && pickup ? 4 : role, continuation, ms, lift, turn, start, blues, walkDown, pickup,
         swing: style.swing, rng: rngFor(this.seed, style.id, t, tr.channel),
       }
       if (!ending && (tr.enter ?? 0) > t) continue
-      if (ending || (stopTime && spans.length === 1)) {
+      if (strip && tr.channel !== 1 && tr.channel !== 2) continue
+      if (ending || (!strip && stopTime && spans.length === 1)) {
         ctx.walkDown = false
         if (tr.group === 'drums') {
-          notes.ch9 = [KIT.kick, KIT.crash].map(pitch => ({ pitch, velocity: 100, position: 0, duration: 0.1 }))
+          const kit = tr.crash === false ? [KIT.kick, KIT.rim] : [KIT.kick, KIT.crash]
+          notes.ch9 = kit.map(pitch => ({ pitch, velocity: tr.crash === false ? 82 : 100, position: 0, duration: 0.1 }))
           continue
         }
+        if (country && tr.channel === 5) continue
         const hit = tr.group === 'bass' ? '1' : tr.program >= 29 && tr.group === 'guitar' ? 'P' : 'C'
         ctx.spans = [{ chord: ending ? beats[0] : spans[0].chord, from: 0, to: 4 }]
-        notes['ch' + tr.channel] = playPart({ ...tr, bars: [hit + (ending ? '---' : '...')] }, ctx, this.memory)
+        const sustain = !ending ? '...' : style.breakType === 'hit' ? '-..' : '---'
+        notes['ch' + tr.channel] = playPart({ ...tr, bars: [hit + sustain] }, ctx, this.memory)
       } else {
         notes['ch' + tr.channel] = tr.group === 'drums' ? drums(tr, ctx) : playPart(tr, ctx, this.memory)
       }

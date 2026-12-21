@@ -52,6 +52,8 @@ export const GENRE_CATALOG = [
     label: 'Country',
     icon: '🤠',
     subtypes: [
+      ...bandEntries('country'),
+      // Audition only: keep the old IDs resolvable for lessons and saved charts.
       { id: 'country_train',    label: 'Country Train Bt', bpm: 80,  sty: '/styles/Country/CountryTrain Bt.sty',        human: 'rock' },
       { id: 'country_finger',   label: 'Finger Pickin',   bpm: 68,  sty: '/styles/Country/FingerPickin.sty',            human: 'rock' },
       { id: 'country_modern',   label: 'Mod Pickin!',     bpm: 96,  sty: '/styles-appdata/Yamaha/ModPickin!.T151.STY',  human: 'rock' },

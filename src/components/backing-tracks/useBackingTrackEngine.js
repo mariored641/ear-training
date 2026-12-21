@@ -820,12 +820,12 @@ const SYMBOL_SUFFIXES = [
   ['13', 'major', ['7', '13']], ['9', 'major', ['7', '9']], ['7#9', 'major', ['7', '#9']], ['7b9', 'major', ['7', 'b9']], ['7', 'major', ['7']], ['', 'major', []],
 ]
 
-/** 'Am9' → { root: 'A', quality: 'minor', extensions: ['7', '9'] } (slash basses are dropped). */
+/** 'Am9' → { root: 'A', quality: 'minor', extensions: ['7', '9'] } (including optional slash bass). */
 export function symbolToChordObject(symbol) {
-  const m = String(symbol).match(/^([A-G][b#]?)([^/]*)/)
+  const m = String(symbol).match(/^([A-G][b#]?)([^/]*)(?:\/([A-G][b#]?))?/)
   if (!m) return { root: 'C', quality: 'major', extensions: [] }
   const hit = SYMBOL_SUFFIXES.find(([suf]) => suf === m[2]) ?? SYMBOL_SUFFIXES[SYMBOL_SUFFIXES.length - 1]
-  return { root: m[1], quality: hit[1], extensions: [...hit[2]] }
+  return { root: m[1], quality: hit[1], extensions: [...hit[2]], ...(m[3] ? { bassNote: m[3] } : {}) }
 }
 
 /** GENRE_DEFAULTS entry for a template: its own chart, moved so its first chord is C. */
@@ -1743,6 +1743,14 @@ export function useBackingTrackEngine() {
       ensureStyle(genreRef.current, { keepTempo: true }).catch(err => console.warn('[loadLessonPreset] style preload failed', err))
     }
   }, [stop, ensureStyle])
+
+  // Keep a running band on the player's edited chart. The session takes
+  // the edit on the next unscheduled bar, without restarting its phrase.
+  useEffect(() => {
+    const engine = engineRef.current
+    if (!isPlayingRef.current || engine?.getStyle()?.kind !== 'band') return
+    engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? 4 })))
+  }, [chords])
 
   // ── Set individual chord ─────────────────────────────────────────────────────
   const setChord = useCallback((barIndex, chord) => {

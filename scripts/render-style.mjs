@@ -146,7 +146,7 @@ export async function renderToFiles(o) {
       mix.controls = {}
       mix.volumes = {}
       for (const tr of style.tracks) {
-        mix.volumes[tr.channel] = tr.volume / 127 * (tr.group === 'pad' ? 0.7 : 0.85)
+        mix.volumes[tr.channel] = tr.volume / 127 * (tr.group === 'pad' || tr.group === 'melody' ? 0.7 : 0.85)
         if (tr.channel !== 9) mix.controls[tr.channel] = { 10: tr.pan, 91: tr.reverb, 93: 0 }
       }
     }

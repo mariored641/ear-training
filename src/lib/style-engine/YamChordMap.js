@@ -236,7 +236,8 @@ export function parseChordSymbol(chordStr) {
   if (!rootMatch) return { rootPitch: 0, typeName: 'Maj' }
 
   const rootStr = rootMatch[1]
-  const typeStr = rootMatch[2]
+  // The band session reads the full symbol. Legacy quality lookup needs just the suffix.
+  const typeStr = rootMatch[2].replace(/\/[A-G][b#]?$/, '')
 
   const rootPitch = NOTE_PITCHES[rootStr]
   if (rootPitch === undefined) return { rootPitch: 0, typeName: 'Maj' }

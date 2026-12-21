@@ -67,5 +67,5 @@ export function oldChordToSymbol(chord) {
     default:
       suffix = ''
   }
-  return `${root}${suffix}`
+  return `${root}${suffix}${chord.bassNote ? '/' + chord.bassNote : ''}`
 }
