@@ -2,6 +2,10 @@
 
 A comprehensive web-based ear training application for guitar students, built with React and Vite.
 
+## Backing tracks · Re-imagining
+
+[How to redesign a genre for guitar improvisation](docs/re-imagining/README.md) covers musical choices, playback, listening tests and lesson migration. See the [Rock & Blues case study](docs/re-imagining/rock-blues.md) and the [Country brief and ready-to-use prompt](docs/re-imagining/country.md). The guides are in Hebrew.
+
 ## Features
 
 ### Exercise 1 - Interval Recognition
