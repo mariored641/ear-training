@@ -559,7 +559,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           />
         )}
 
-        {activeStyle?.id === genre && (isTemplate || activeStyle.kind === 'band') && (
+        {activeStyle?.id === genre && (isTemplate || (activeStyle.kind === 'band' && !loadedLessonId)) && (
           <div className="bp-template-strip">
             <span className="bp-template-info">
               {activeStyle.kind === 'band'

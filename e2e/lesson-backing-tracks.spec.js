@@ -33,6 +33,7 @@ test('lesson module: pick lesson, load preset (no playback), state + export sett
   await page.getByTestId('lesson-load-cg7-easy-pop').click();
 
   const checkLoaded = async () => {
+    await expect(page.locator('.bp-style-name')).toContainText('Southern Rock');
     await expect(page.locator('.chord-bar-btn, .chord-bar-split')).toHaveCount(4);
     await expect(page.locator('.chord-bar-btn').first()).toContainText('C');
     await expect(page.getByRole('button', { name: `${preset.tempo} bpm` })).toBeVisible();
@@ -232,4 +233,17 @@ test('neck modes: a lesson opens positions, transposing keeps them, new chords g
   // …and positions are still one tap away.
   await page.getByTestId('lf-mode-positions').click();
   await expect(page.getByTestId('lf-positions')).toBeVisible();
+});
+
+test('a saved beginner lesson reopens with its assigned band, including a non-default neck version', async ({ page }) => {
+  const p = lessonPreset(2, 'cg7-easy-blues', 'hybrid');
+  await page.addInitScript(preset => {
+    const save = (id, data) => localStorage.setItem('et.state.v1.' + id, JSON.stringify({ v: 1, data }));
+    save('backing-lessons.loaded', { value: preset.id });
+    save('backing-tracks', { genre: 'blues_kool', tempo: 94, selectedKey: preset.key, chords: preset.chords });
+  }, p);
+  await page.goto('/backing-tracks');
+  await expect(page.locator('.bp-style-name')).toContainText('British Blues Rock');
+  await expect(page.getByRole('button', { name: '92 bpm' })).toBeVisible();
+  await expect(page.locator('.chord-bar-btn')).toHaveCount(4);
 });

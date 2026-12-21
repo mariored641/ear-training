@@ -13,6 +13,8 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
 import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
+import { GENRE_CATALOG } from '../../data/backingStyleCatalog.js'
+import { lessonPreset } from '../../data/lessonBackingTracks.js'
 import { BAND_STYLES } from '../../lib/band/styles.js'
 import { hasTrackMix, templateChannels } from '../../lib/template-engine/schema.js'
 import { PRESETS as HUMAN_PRESETS } from '../../lib/style-engine/Humanizer'
@@ -26,6 +28,8 @@ import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
 import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
 
+export { GENRE_CATALOG }
+
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
 // loadStyleById resolves composed bands and native JSON. Ambient runs separately.
 
@@ -35,141 +39,37 @@ import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
  */
 export const REMOVED_STYLE_ALIASES = {
   jazz_club: 'jazz_cool',
-  jazz_ballad: 'rock_16beat2',
+  jazz_ballad: 'rock_power_ballad',
   jazz_bigband: 'jazz_swing',
   blues_gospel: 'jazz_gospel',
-  blues_simple: 'blues_kool',
-  blues_koolfunk: 'blues_funk',
-  blues_soul: 'blues_kool',
-  blues_shuffle: 'blues_slow',
-  blues_16beat: 'blues_slow',
-  rock_funkpop: 'rock_brit',
-  pop_retro: 'pop_uk',
-  pop_80s: 'pop_uk',
-  pop_hiphop: 'pop_uk'
+  blues_simple: 'blues_chicago',
+  blues_koolfunk: 'blues_texas',
+  blues_soul: 'blues_minor',
+  blues_shuffle: 'blues_chicago',
+  blues_16beat: 'blues_minor',
+  blues_kool: 'blues_chicago',
+  blues_slow: 'blues_twelve',
+  blues_funk: 'blues_texas',
+  blues_rock60s: 'blues_british',
+  rock_funkpop: 'rock_southern',
+  rock_standard: 'rock_strip',
+  rock_power: 'rock_strip',
+  rock_brit: 'rock_classic',
+  rock_pop: 'rock_southern',
+  rock_16beat2: 'rock_power_ballad',
+  pop_retro: 'rock_classic',
+  pop_80s: 'rock_classic',
+  pop_hiphop: 'rock_southern',
+  pop_chart: 'rock_southern',
+  pop_uk: 'rock_classic',
 }
-
-// These IDs still belong to saved progressions and course videos, outside the picker.
-const LEGACY_STYLES = [
-  { id: 'blues_kool',    label: 'Soul Shuffle',   bpm: 94,  sty: '/styles/R&B/KoolShuffle.STY',                  human: 'blues' },
-  { id: 'blues_slow',    label: 'Slow Blues',     bpm: 60,  sty: '/styles/R&B/SlowBlues.S594.sst',               human: 'blues' },
-  { id: 'blues_funk',    label: 'Jazz Funk',      bpm: 120, sty: '/styles/R&B/JazzFunk.STY',                     human: 'blues' },
-  { id: 'blues_rock60s',   label: "60's Rock & Roll", bpm: 132, sty: "/styles/R&B/60'sRock&Roll.S605.prs",       human: 'blues' },
-  { id: 'rock_standard', label: 'Standard Rock',  bpm: 135, sty: '/styles-appdata/Yamaha/StandardRock.STY',   human: 'rock' },
-  { id: 'rock_pop',      label: 'Pop Rock',      bpm: 94,  sty: '/styles/Pop&Rock/PopRock.STY',              human: 'rock' },
-  { id: 'rock_power',    label: 'Power Rock',    bpm: 112, sty: '/styles/Pop&Rock/PowerRock.STY',            human: 'rock' },
-  { id: 'rock_brit',     label: 'Brit Pop Rock',   bpm: 104, sty: '/styles/Pop&Rock/BritRockPop7.T310.prs',    human: 'rock' },
-  { id: 'rock_16beat2',  label: '16 Beat Ballad', bpm: 72, sty: '/styles/Pop&Rock/16BeatBallad2.S014.prs',   human: 'rock' },
-  { id: 'pop_chart',     label: 'Chart Pop',     bpm: 92,  sty: '/styles/Dance/ChartPop.S321.prs',           human: 'rock' },
-  { id: 'pop_uk',        label: 'UK Pop',        bpm: 116, sty: '/styles/Dance/UKPop.S583.prs',              human: 'rock' },
-]
-
-const bandEntries = family => BAND_STYLES.filter(s => s.family === family)
-  .map(({ id, label, tempo }) => ({ id, label, bpm: tempo, human: family }))
-
-export const GENRE_CATALOG = [
-  {
-    category: 'jazz',
-    label: 'Jazz',
-    icon: '🎷',
-    subtypes: [
-      { id: 'jazz_swing',   label: 'Jazz Swing',       bpm: 184, sty: '/styles-appdata/Yamaha/Jazzvocal.s264.sty',        human: 'jazz' },
-      { id: 'jazz_cool',    label: 'LA Cool Swing',    bpm: 126, sty: '/styles/Swing&Jazz/LACoolSwing.STY',               human: 'jazz' },
-      { id: 'jazz_waltz',   label: 'Jazz Waltz',  bpm: 86, sty: '/styles-appdata/Yamaha/JazzWaltzFast.S499.sty',    human: 'jazz' },
-      { id: 'jazz_bebop',   label: 'Bebop',            bpm: 240, sty: '/styles/Swing&Jazz/Bebop.S468.sst',                human: 'jazz' },
-      { id: 'jazz_gypsy',   label: 'Gypsy Swing',      bpm: 232, sty: '/styles/Swing&Jazz/GypsySwing.S173.prs',           human: 'jazz' },
-      { id: 'jazz_gospel',  label: 'Gospel Swing',     bpm: 110, sty: '/styles/Swing&Jazz/GospelSwing.S046.sst',          human: 'jazz' },
-    ],
-  },
-  {
-    category: 'latin',
-    label: 'World',
-    icon: '🌍',
-    subtypes: [
-      { id: 'latin_bossa',     label: 'Cool Bossa',      bpm: 168, sty: '/styles/Latin/CoolBossa.S460.sty',        human: 'bossa' },
-      { id: 'latin_samba',     label: 'Brazilian Samba', bpm: 96,  sty: '/styles/Latin/BrazilianSamba.sty',        human: 'latin' },
-      { id: 'latin_54',        label: 'Five-Four',       bpm: 168, sty: '/styles/Swing&Jazz/Five-Four.S725.prs',   human: 'jazz'  },
-      { id: 'latin_fastbossa', label: 'Fast Bossa',      bpm: 175, sty: '/styles/Latin/FastBossa.S629.prs',        human: 'bossa' },
-      { id: 'latin_mambo',     label: 'Mambo',           bpm: 104, sty: '/styles/Latin/Mambo.S635.prs',            human: 'latin' },
-      { id: 'latin_samba2',    label: 'Samba 3',         bpm: 110, sty: '/styles/Latin/Samba_3.S506.STY',          human: 'latin' },
-      { id: 'latin_salsa',     label: 'Salsa 1',         bpm: 92,  sty: '/styles/Latin/Salsa 1.S651.STY',          human: 'latin' },
-      { id: 'latin_chacha',    label: 'Organ Cha-Cha',   bpm: 132, sty: '/styles/Latin/OrganChaCha.sty',           human: 'latin' },
-      { id: 'reggae',          label: 'Reggae',          bpm: 84,  human: 'reggae' },
-    ],
-  },
-  {
-    category: 'blues',
-    label: 'Blues',
-    icon: '🎸',
-    subtypes: bandEntries('blues'),
-  },
-  {
-    category: 'rock',
-    label: 'Rock',
-    icon: '🤘',
-    subtypes: bandEntries('rock'),
-  },
-  {
-    category: 'country',
-    label: 'Country',
-    icon: '🤠',
-    subtypes: [
-      { id: 'country_train',    label: 'Country Train Bt', bpm: 80,  sty: '/styles/Country/CountryTrain Bt.sty',        human: 'rock' },
-      { id: 'country_finger',   label: 'Finger Pickin',   bpm: 68,  sty: '/styles/Country/FingerPickin.sty',            human: 'rock' },
-      { id: 'country_modern',   label: 'Mod Pickin!',     bpm: 96,  sty: '/styles-appdata/Yamaha/ModPickin!.T151.STY',  human: 'rock' },
-      { id: 'country_brothers', label: 'Cntry Brothers',  bpm: 92,  sty: '/styles/Country/CntryBrothers.S624.prs',      human: 'rock' },
-      { id: 'country_shuffle',  label: 'Country Shuffle', bpm: 126, sty: '/styles/Country/CountryShuffle.S477.bcs',     human: 'rock' },
-      { id: 'country_modpop',   label: 'Mod Cntry Pop',   bpm: 68,  sty: '/styles/Country/ModCntryPop.S096.prs',        human: 'rock' },
-      { id: 'country_waltz',    label: 'Swing Waltz',     bpm: 74,  sty: '/styles/Country/SwingWaltz.S714.prs',           human: 'rock' },
-      { id: 'country_ballad',   label: 'Pop Ballad',      bpm: 77,  sty: '/styles/Country/PopBallad.S540.prs',            human: 'rock' },
-      { id: 'country_90sgpop',  label: "90's Guitar Pop", bpm: 100, sty: "/styles/Country/90'sGuitarPop.S080.prs",        human: 'rock' },
-      { id: 'country_folkball', label: 'Folk Ballad',     bpm: 71,  sty: '/styles/Country/Folkball.S702.sty',             human: 'rock' },
-    ],
-  },
-  {
-    // Generative styles: no fixed patterns — bass lines, comping, grooves and fills
-    // are composed bar by bar (src/lib/gen-engine/). More entries are merged at
-    // runtime from /styles-native/gen/index.json.
-    category: 'generative',
-    label: 'Generative',
-    icon: '✨',
-    subtypes: [
-      { id: 'gen_jazz_swing', label: 'Jazz Swing — Trio',         bpm: 140, generative: true, family: 'jazz'  },
-      { id: 'gen_bossa',      label: 'Bossa Nova — Violão',       bpm: 132, generative: true, family: 'latin' },
-      { id: 'gen_funk',       label: 'Funk 16th — Tight',         bpm: 100, generative: true, family: 'blues' },
-      { id: 'gen_pop_ballad', label: 'Pop Ballad — Piano & Band', bpm: 76,  generative: true, family: 'rock'  },
-    ],
-  },
-  {
-    // Template styles: a whole recorded performance (all its parts, fills and
-    // sections) replayed over the user's chords (src/lib/template-engine/).
-    // More entries are merged at runtime from /styles-native/tpl/index.json.
-    category: 'template',
-    label: 'From Songs',
-    icon: '🎼',
-    subtypes: [
-      { id: 'tpl_dreamy_d_mixo', label: 'Dreamy Mixolydian Rock', bpm: 89, template: true, family: 'rock' },
-    ],
-  },
-  {
-    category: 'ambient',
-    label: 'Ambient',
-    icon: '🌙',
-    subtypes: [
-      { id: 'ambient_strings',  label: 'Strings',       bpm: 75 },
-      { id: 'ambient_pad',      label: 'Warm Pad',       bpm: 70 },
-      { id: 'ambient_choir',    label: 'Choir',          bpm: 65 },
-      { id: 'ambient_synthstr', label: 'Synth Strings',  bpm: 72 },
-    ],
-  },
-]
 
 // ─── Flat maps built from catalog ─────────────────────────────────────────────
 
 const GENRE_STYLES = {}
 const GENRE_HUMAN  = {}
 export const GENRE_BPM = {}
-for (const cat of [...GENRE_CATALOG, { subtypes: LEGACY_STYLES }]) {
+for (const cat of GENRE_CATALOG) {
   for (const sub of cat.subtypes) {
     GENRE_STYLES[sub.id] = sub.sty
     GENRE_HUMAN[sub.id]  = sub.human
@@ -251,7 +151,7 @@ function msBasicActive(style) {
   return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).id === 'jjazzlab'
 }
 
-function templateSounds(style) {
+export function templateSounds(style) {
   return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).id === 'custom-v1'
     ? templatePresetsByChannel(style, true, 0)
     : templatePresetsByChannel(style, msBasicActive(style))
@@ -1083,7 +983,19 @@ function initialBackingState() {
   }
   const saved = readLastState('backing-tracks', 1, fallback)
   const aliased = REMOVED_STYLE_ALIASES[saved.genre]
-  if (aliased) { saved.genre = aliased; saved.tempo = null }
+  if (aliased) {
+    // A single retired style can have different replacements across lessons.
+    // Use the lesson's assignment when reopening a course track, keeping custom tempos.
+    const { value } = readLastState('backing-lessons.loaded', 1, { value: null })
+    const match = /^L(\d+)-([^~]+)/.exec(value)
+    const preset = match && lessonPreset(Number(match[1]), match[2])
+    if (preset && BAND_STYLES.some(s => s.id === preset.genre)) {
+      if (saved.tempo === GENRE_DEFAULTS[saved.genre]?.tempo) saved.tempo = preset.tempo
+      saved.genre = preset.genre
+    } else {
+      saved.genre = aliased
+    }
+  }
   const genre = (Object.hasOwn(GENRE_STYLES, saved.genre) || isGenerativeId(saved.genre)) ? saved.genre : DEFAULT_GENRE
   const selectedKey = /^[A-G](?:#|b)?$/.test(saved.selectedKey?.root) && ['major', 'minor'].includes(saved.selectedKey?.type) ? saved.selectedKey : fallback.selectedKey
   const chords = validProgression(saved.chords)
@@ -1768,8 +1680,10 @@ export function useBackingTrackEngine() {
 
     // Set genre directly (no auto-switching)
     if (prog.genre) {
-      setGenreState(prog.genre)
-      genreRef.current = prog.genre
+      const genre = REMOVED_STYLE_ALIASES[prog.genre] ?? prog.genre
+      setGenreState(genre)
+      genreRef.current = genre
+      if (!isAmbientGenre(genre)) ensureStyle(genre, { keepTempo: true }).catch(err => console.warn('[loadSavedProgression]', err))
     }
 
     arrangementRef.current = validArrangement(prog.arrangement)
@@ -1798,7 +1712,7 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play])
+  }, [stop, play, ensureStyle])
 
   // ── Load a lesson preset ("אלתור בהישג יד") ──────────────────────────────────
   // Fills genre, chords, tempo and key. Never starts playback (stops it if running).

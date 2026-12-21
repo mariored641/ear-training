@@ -15,13 +15,14 @@
  *       calm styles, ≤ 100 BPM.
  *
  * TEMPO RULE (Mario, 2026-11): every track plays its app style at that style's DEFAULT tempo
- * (STYLE_DEFAULT_BPM = the `bpm` of the style in GENRE_CATALOG, useBackingTrackEngine.js) —
+ * (STYLE_DEFAULT_BPM = the `bpm` of the style in GENRE_CATALOG, backingStyleCatalog.js) —
  * not the tempo of any YouTube video. Lessons 1–4 only use styles whose default is
  * ≤ MAX_EARLY_BPM. Both rules are enforced by unit-tests/lessonBackingTracks.test.js.
  *
  * Neck views are named sets (NECKS) placed in the track's key; non-CAGED shapes come from
  * src/constants/neckShapes.js.
  */
+import { CATALOG_BY_ID } from './backingStyleCatalog.js'
 import { majorRootOf } from '../constants/neckShapes.js'
 import {
   repetitionSec, estimateDurationSec, MAX_REPETITIONS, MAX_ROTATE_EVERY,
@@ -31,7 +32,7 @@ export const COURSE = {
   id: 'iltur-behesseg-yad',
   titleHe: 'אלתור בהישג יד',
   titleEn: 'Improvisation Within Reach',
-  sourceDoc: 'Google Doc 1Kp8u9INjgkx3AKmVo7IJu3_hkUbPxvE2',
+  sourceDoc: 'Course lesson summaries',
 }
 
 // ── Chord helpers ───────────────────────────────────────────────────────────
@@ -201,81 +202,51 @@ const C_MAJOR = { root: 'C', type: 'major' }
 const yt = (videoId, title, formBars, repeats) => ({ kind: 'youtube', videoId, title, measured: { formBars, repeats } })
 const SUGGESTED = { kind: 'suggested' }
 
-/**
- * Default tempo of every app style used here — a copy of GENRE_CATALOG's `bpm` (that module is
- * browser-only). The unit test fails if it drifts from the catalog.
- */
-export const STYLE_DEFAULT_BPM = {
-  blues_funk: 120,
-  blues_kool: 94,
-  blues_slow: 60,
-  country_ballad: 77,
-  country_brothers: 92,
-  country_finger: 68,
-  country_folkball: 71,
-  country_modern: 96,
-  country_train: 80,
-  jazz_cool: 126,
-  jazz_gospel: 110,
-  jazz_swing: 184,
-  latin_bossa: 168,
-  latin_chacha: 132,
-  latin_fastbossa: 175,
-  latin_samba2: 110,
-  pop_chart: 92,
-  reggae: 84,
-  rock_16beat2: 72,
-  rock_brit: 104,
-  rock_pop: 94,
-  rock_power: 112,
-  rock_standard: 135,
-}
-
 const T = []
-const add = (id, type, form, key, genre, styleLabel, source) => {
-  const tempo = STYLE_DEFAULT_BPM[genre]
-  if (!tempo) throw new Error(`no default tempo for style ${genre}`)
-  T.push({ id, type, form, key, genre, tempo, styleLabel, source })
+const add = (id, type, form, key, genre, source) => {
+  const style = CATALOG_BY_ID[genre]
+  if (!style?.bpm) throw new Error(`Lesson track ${id} has no playable style: ${genre}`)
+  T.push({ id, type, form, key, genre, tempo: style.bpm, styleLabel: style.label, source })
 }
 
 const EASY = { kind: 'easy' }
 
 // Beginner Am–G7 / C–G7 (lessons 1, 2, 3 — Mario, 2026-11): 2 bars Am + 2 bars G7 (or C + G7),
-// calm styles whose default tempo is 68–98 BPM.
-add('amg7-easy-pop', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_pop', 'Pop rock', EASY)
-add('amg7-easy-rockballad', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_16beat2', 'Rock ballad', EASY)
-add('amg7-easy-blues', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_kool', 'Blues shuffle', EASY)
-add('amg7-easy-country', 'am-g7', 'amg7_2x2', A_MINOR, 'country_ballad', 'Country ballad', EASY)
-add('amg7-easy-reggae', 'am-g7', 'amg7_2x2', A_MINOR, 'reggae', 'Reggae', EASY)
-add('amg7-easy-jazz', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_slow', 'Slow blues', EASY)
-add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'pop_chart', 'Pop groove', EASY)
+// calm styles whose default tempo is 58–96 BPM.
+add('amg7-easy-pop', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_southern', EASY)
+add('amg7-easy-rockballad', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_power_ballad', EASY)
+add('amg7-easy-blues', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_british', EASY)
+add('amg7-easy-country', 'am-g7', 'amg7_2x2', A_MINOR, 'country_ballad', EASY)
+add('amg7-easy-reggae', 'am-g7', 'amg7_2x2', A_MINOR, 'reggae', EASY)
+add('amg7-easy-jazz', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_twelve', EASY)
+add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_minor', EASY)
 
-add('cg7-easy-pop', 'c-g7', 'cg7_2x2', C_MAJOR, 'pop_chart', 'Pop', EASY)
-add('cg7-easy-rockballad', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_16beat2', 'Rock ballad', EASY)
-add('cg7-easy-blues', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_kool', 'Soul shuffle', EASY)
-add('cg7-easy-country', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_train', 'Country', EASY)
-add('cg7-easy-folk', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_finger', 'Finger picking', EASY)
-add('cg7-easy-reggae', 'c-g7', 'cg7_2x2', C_MAJOR, 'reggae', 'Reggae', EASY)
-add('cg7-easy-jazz', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_slow', 'Slow blues', EASY)
+add('cg7-easy-pop', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_southern', EASY)
+add('cg7-easy-rockballad', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_power_ballad', EASY)
+add('cg7-easy-blues', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_british', EASY)
+add('cg7-easy-country', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_train', EASY)
+add('cg7-easy-folk', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_finger', EASY)
+add('cg7-easy-reggae', 'c-g7', 'cg7_2x2', C_MAJOR, 'reggae', EASY)
+add('cg7-easy-jazz', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_twelve', EASY)
 
 // Am–G7 from Mario's videos (lessons 8, 10, 12). Chords/forms from the videos; tempo = style default.
-add('amg7-latin', 'am-g7', 'amg7_4', A_MINOR, 'latin_samba2', 'Latin', yt('K1AMW6RMqOs', 'Am G7 - Latin', 4, 40))
-add('amg7-bossa', 'am-g7', 'amg7_4', A_MINOR, 'latin_fastbossa', 'Bossa', yt('aV2WwP9lPBE', 'Am G7 - Bossa', 4, 30))
-add('amg7-pop', 'am-g7', 'amg7_8', A_MINOR, 'rock_pop', 'Pop Groove (A part)', yt('NtltzDOS-vA', 'Am G7 - Pop Groove - just A part', 8, 30))
-add('amg7-rock-a', 'am-g7', 'amg7_8', A_MINOR, 'rock_standard', 'Rock (A part)', yt('ltNkY689lWo', 'Am G7 - Rock - just A part', 8, 40))
-add('amg7-jazz', 'am-g7', 'amg7_16', A_MINOR, 'jazz_cool', 'Jazz', yt('mdMnJsp9D6Q', 'Am G7 - jazz', 16, 8))
-add('amg7-rock', 'am-g7', 'amg7_16', A_MINOR, 'rock_brit', 'Rock', yt('bFeBdPQOhmc', 'Am G7 - 1 - rock', 16, 8))
-add('amg7-blues', 'am-g7', 'amg7_16', A_MINOR, 'blues_kool', 'Blues', yt('w2_5wVL4I8c', 'Am G7 - 1 - blues', 16, 8))
-add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_ballad', 'Country ballad', yt('1mZxzUTpEOM', 'Am G7 - 1 - country ballad', 16, 8))
-add('amg7-punk', 'am-g7', 'amg7_24', A_MINOR, 'rock_power', 'Punk rock ballad', yt('CVbakqNZVhY', 'Am G7 - 2 - punk rock ballad', 24, 6))
+add('amg7-latin', 'am-g7', 'amg7_4', A_MINOR, 'latin_samba2', yt('K1AMW6RMqOs', 'Am G7 - Latin', 4, 40))
+add('amg7-bossa', 'am-g7', 'amg7_4', A_MINOR, 'latin_fastbossa', yt('aV2WwP9lPBE', 'Am G7 - Bossa', 4, 30))
+add('amg7-pop', 'am-g7', 'amg7_8', A_MINOR, 'rock_southern', yt('NtltzDOS-vA', 'Am G7 - Pop Groove - just A part', 8, 30))
+add('amg7-rock-a', 'am-g7', 'amg7_8', A_MINOR, 'rock_gallop', yt('ltNkY689lWo', 'Am G7 - Rock - just A part', 8, 40))
+add('amg7-jazz', 'am-g7', 'amg7_16', A_MINOR, 'jazz_cool', yt('mdMnJsp9D6Q', 'Am G7 - jazz', 16, 8))
+add('amg7-rock', 'am-g7', 'amg7_16', A_MINOR, 'rock_classic', yt('bFeBdPQOhmc', 'Am G7 - 1 - rock', 16, 8))
+add('amg7-blues', 'am-g7', 'amg7_16', A_MINOR, 'blues_minor', yt('w2_5wVL4I8c', 'Am G7 - 1 - blues', 16, 8))
+add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_ballad', yt('1mZxzUTpEOM', 'Am G7 - 1 - country ballad', 16, 8))
+add('amg7-punk', 'am-g7', 'amg7_24', A_MINOR, 'rock_strip', yt('CVbakqNZVhY', 'Am G7 - 2 - punk rock ballad', 24, 6))
 
 // C–G7 from Mario's videos (lessons 8, 12)
-add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_swing', 'Jazz', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
-add('cg7-rockballad', 'c-g7', 'cg7_16', C_MAJOR, 'rock_16beat2', 'Rock ballad', yt('dxOLtSksx78', 'C-G7 - Rock Ballad', 16, 8))
-add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_kool', 'Blues', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
-add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_modern', 'Country', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
-add('cg7-bossa', 'c-g7', 'cg7_4', C_MAJOR, 'latin_bossa', 'Bossa (new)', SUGGESTED)
-add('cg7-funk', 'c-g7', 'cg7_16', C_MAJOR, 'blues_funk', 'Funk (new)', SUGGESTED)
+add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_swing', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
+add('cg7-rockballad', 'c-g7', 'cg7_16', C_MAJOR, 'rock_power_ballad', yt('dxOLtSksx78', 'C-G7 - Rock Ballad', 16, 8))
+add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_british', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
+add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_modern', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
+add('cg7-bossa', 'c-g7', 'cg7_4', C_MAJOR, 'latin_bossa', SUGGESTED)
+add('cg7-funk', 'c-g7', 'cg7_16', C_MAJOR, 'blues_texas', SUGGESTED)
 
 // 12-bar blues, all keys (lesson 4; reused in 9). Keys and forms from Mario's playlists;
 // lesson 4 is still a beginner lesson, so only calm styles (default tempo ≤ 98 BPM).
@@ -289,13 +260,12 @@ const MAJOR_BLUES = [
 ]
 // Answer 5: vary the styles; a style may come back, but never on neighbouring keys.
 const MAJOR_BLUES_STYLES = [
-  ['blues_slow', 'Slow Blues'], ['blues_kool', 'Soul Shuffle'], ['rock_16beat2', '16 Beat Ballad'],
-  ['pop_chart', 'Chart Pop'], ['country_modern', 'Mod Pickin'], ['country_train', 'Country Train Beat'],
-  ['rock_pop', 'Pop Rock'], ['reggae', 'Reggae'],
+  'blues_twelve', 'blues_british', 'rock_power_ballad', 'rock_southern',
+  'country_modern', 'country_train', 'rock_southern', 'reggae',
 ]
 MAJOR_BLUES.forEach(([k, vid, title], i) => {
-  const [genre, label] = MAJOR_BLUES_STYLES[i % MAJOR_BLUES_STYLES.length]
-  add(`blues-${k}`, 'blues-major', `blues12:${k}`, { root: k, type: 'major' }, genre, label, yt(vid, title, 12, 8))
+  const genre = MAJOR_BLUES_STYLES[i % MAJOR_BLUES_STYLES.length]
+  add(`blues-${k}`, 'blues-major', `blues12:${k}`, { root: k, type: 'major' }, genre, yt(vid, title, 12, 8))
 })
 const MINOR_BLUES = [
   ['C', 'b9oSYYu-VkI', '12 Bar Blues - Cm'], ['C#', '7gMPWMd7xVI', '12 Bar Blues - C#m'],
@@ -306,47 +276,47 @@ const MINOR_BLUES = [
   ['Bb', null, null], ['B', null, null],
 ]
 const MINOR_BLUES_STYLES = [
-  ['blues_kool', 'Soul Shuffle'], ['pop_chart', 'Chart Pop'], ['rock_16beat2', '16 Beat Ballad'],
-  ['blues_slow', 'Slow Blues'], ['country_folkball', 'Folk Ballad'], ['country_ballad', 'Pop Ballad'],
-  ['rock_pop', 'Pop Rock'], ['reggae', 'Reggae'],
+  'blues_minor', 'blues_british', 'rock_power_ballad', 'blues_twelve',
+  'country_folkball', 'country_ballad', 'rock_southern', 'reggae',
 ]
 MINOR_BLUES.forEach(([k, vid, title], i) => {
-  const [genre, label] = MINOR_BLUES_STYLES[i % MINOR_BLUES_STYLES.length]
-  add(`blues-${k}m`, 'blues-minor', `blues12m:${k}`, { root: k, type: 'minor' }, genre, label,
+  const genre = MINOR_BLUES_STYLES[i % MINOR_BLUES_STYLES.length]
+  add(`blues-${k}m`, 'blues-minor', `blues12m:${k}`, { root: k, type: 'minor' }, genre,
     vid ? yt(vid, title, 12, 8) : SUGGESTED)
 })
 
 // C–F–G (lesson 5; reused in 8, 10)
-add('cfg-rock', 'c-f-g', 'cgfc', C_MAJOR, 'rock_standard', 'Rock', yt('csvL9jF5bmI', 'C F G - Rock', 4, 30))
-add('cfg-spanish', 'c-f-g', 'cgfc', C_MAJOR, 'latin_chacha', 'Spanish dance', yt('zAnirdGcRK8', 'C F G - Spanish dance', 4, 20))
-add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_cool', 'Jazz, quick changes', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
-add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_kool', 'Simple blues', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
-add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_train', 'Simple country', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
-add('cfg-pop', 'c-f-g', 'cfgc', C_MAJOR, 'pop_chart', 'Chart pop (new)', SUGGESTED)
+add('cfg-rock', 'c-f-g', 'cgfc', C_MAJOR, 'rock_strip', yt('csvL9jF5bmI', 'C F G - Rock', 4, 30))
+add('cfg-spanish', 'c-f-g', 'cgfc', C_MAJOR, 'latin_chacha', yt('zAnirdGcRK8', 'C F G - Spanish dance', 4, 20))
+add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_cool', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
+add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_british', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
+add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_train', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
+add('cfg-pop', 'c-f-g', 'cfgc', C_MAJOR, 'rock_southern', SUGGESTED)
 
 // Am–Dm–Em (lesson 6; reused in 8)
-add('amdmem-rockballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'rock_16beat2', 'Rock ballad', yt('1SYXYoD3jVA', 'Am Dm Em - Rock Ballad', 4, 40))
-add('amdmem-countryballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'country_folkball', 'Country ballad', yt('JFIVJp0h1q0', 'Am Dm Em - Country Ballad', 4, 40))
-add('amdmem-blues', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'blues_slow', 'Blues', yt('dl9ittae9Aw', 'Am Dm Em - Blues', 4, 20))
-add('amdmem-country', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'country_brothers', 'Country', yt('-Xsuwj5X_zU', 'Am Dm Em - Country', 4, 20))
-add('amdmem-rock', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'rock_pop', 'Rock 1', yt('SzPklzLpKGk', 'Am Dm Em - Rock 1', 4, 20))
-add('amdmem-bossa', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'latin_bossa', 'Bossa (new)', SUGGESTED)
+add('amdmem-rockballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'rock_power_ballad', yt('1SYXYoD3jVA', 'Am Dm Em - Rock Ballad', 4, 40))
+add('amdmem-countryballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'country_folkball', yt('JFIVJp0h1q0', 'Am Dm Em - Country Ballad', 4, 40))
+add('amdmem-blues', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'blues_twelve', yt('dl9ittae9Aw', 'Am Dm Em - Blues', 4, 20))
+add('amdmem-country', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'country_brothers', yt('-Xsuwj5X_zU', 'Am Dm Em - Country', 4, 20))
+add('amdmem-rock', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'rock_southern', yt('SzPklzLpKGk', 'Am Dm Em - Rock 1', 4, 20))
+add('amdmem-bossa', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'latin_bossa', SUGGESTED)
 
 // C / Am diatonic chords (lesson 7; reused in 8)
-add('cam-easy', 'c-am-chords', 'easy_c_16', C_MAJOR, 'country_ballad', 'Easy chords ballad', yt('Y3DvRERF4Jc', 'Easy chords - C Major ballad', 16, 8))
-add('cam-ballad', 'c-am-chords', 'ballad_c_20', C_MAJOR, 'rock_16beat2', 'C major ballad', yt('zaAwbG0rONQ', 'C major - ballad', 20, 3))
-add('cam-slowrock', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'rock_pop', 'Pop rock', yt('TGjr87jho14', 'slow chords - C major+A minor - slow rock', 24, 8))
-add('cam-slowblues', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_slow', 'Slow blues', yt('-t0qDsSYBqg', 'slow chords - C major+A minor - slow blues', 24, 8))
-add('cam-pop', 'c-am-chords', 'pop_c_am_f_g', C_MAJOR, 'pop_chart', 'Chart pop (new)', SUGGESTED)
+add('cam-easy', 'c-am-chords', 'easy_c_16', C_MAJOR, 'country_ballad', yt('Y3DvRERF4Jc', 'Easy chords - C Major ballad', 16, 8))
+add('cam-ballad', 'c-am-chords', 'ballad_c_20', C_MAJOR, 'rock_power_ballad', yt('zaAwbG0rONQ', 'C major - ballad', 20, 3))
+add('cam-slowrock', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'rock_southern', yt('TGjr87jho14', 'slow chords - C major+A minor - slow rock', 24, 8))
+add('cam-slowblues', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_twelve', yt('-t0qDsSYBqg', 'slow chords - C major+A minor - slow blues', 24, 8))
+add('cam-pop', 'c-am-chords', 'pop_c_am_f_g', C_MAJOR, 'blues_british', SUGGESTED)
 
 // Lesson 11 — 7th chords (no source tracks; all new)
-add('sevenths-jazz', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_cool', 'LA Cool Swing (new)', SUGGESTED)
-add('sevenths-bossa', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'latin_bossa', 'Cool Bossa (new)', SUGGESTED)
-add('sevenths-ballad', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_16beat2', '16 Beat Ballad (new)', SUGGESTED)
-add('sevenths-gospel', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_gospel', 'Gospel Swing (new)', SUGGESTED)
-add('sevenths-funk', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_brit', 'Brit Pop Rock (new)', SUGGESTED)
+add('sevenths-jazz', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_cool', SUGGESTED)
+add('sevenths-bossa', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'latin_bossa', SUGGESTED)
+add('sevenths-ballad', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_power_ballad', SUGGESTED)
+add('sevenths-gospel', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_gospel', SUGGESTED)
+add('sevenths-funk', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'blues_chicago', SUGGESTED)
 
 export const TRACKS = T
+export const STYLE_DEFAULT_BPM = Object.fromEntries(T.map(t => [t.genre, t.tempo]))
 export const TRACKS_BY_ID = Object.fromEntries(T.map(t => [t.id, t]))
 
 export const TRACK_TYPES = {

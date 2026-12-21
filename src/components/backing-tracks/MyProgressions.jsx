@@ -1,7 +1,7 @@
 import { usePersistentState } from '../../utils/lastState';
 import React, { useState, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GENRE_CATALOG } from './useBackingTrackEngine'
+import { GENRE_CATALOG, REMOVED_STYLE_ALIASES } from './useBackingTrackEngine'
 import { formatNoteName } from '../../i18n/musicTerms'
 import './MyProgressions.css'
 
@@ -153,7 +153,7 @@ export function MyProgressions({ currentState, onLoadProgression, embedded = fal
                 <div className="my-prog-item-info">
                   <span className="my-prog-item-title">{prog.name}</span>
                   <span className="my-prog-item-meta">
-                    {keyLabel(prog)} · {prog.tempo}♩ · {genreLabel(prog.genre)} · {t('common.bars', { count: prog.barCount })}
+                    {keyLabel(prog)} · {prog.tempo}♩ · {genreLabel(REMOVED_STYLE_ALIASES[prog.genre] ?? prog.genre)} · {t('common.bars', { count: prog.barCount })}
                   </span>
                 </div>
                 <button

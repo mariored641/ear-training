@@ -19,11 +19,6 @@ import { formatDuration, MAX_REPETITIONS, MAX_ROTATE_EVERY, MAX_EXPORT_SEC, VIDE
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'docs/lesson-backing-tracks-spec.md')
 
-// App style labels, read from the genre catalog source (that module is browser-only).
-const engineSrc = fs.readFileSync(path.join(ROOT, 'src/components/backing-tracks/useBackingTrackEngine.js'), 'utf8')
-const STYLE_LABEL = {}
-for (const m of engineSrc.matchAll(/\{ id: '([a-z0-9_]+)',\s*label: (['"])(.*?)\2/g)) STYLE_LABEL[m[1]] = m[3]
-
 const keyLabel = (k) => `${k.root}${k.type === 'minor' ? 'm' : ''}`
 const sec = (s) => `${formatDuration(s)}`
 const r1 = (x) => (Math.round(x * 100) / 100).toString()
@@ -74,7 +69,7 @@ p(`# Lesson backing tracks — "${COURSE.titleHe}" (${COURSE.titleEn})`)
 p()
 p('> **Generated file** — `node scripts/gen-lesson-spec.mjs` from `src/data/lessonBackingTracks.js` (single source of truth for this spec *and* the in-app lesson module). Do not hand-edit; `npm test` fails if this file is stale.')
 p()
-p(`Source: ${COURSE.sourceDoc} (lesson summaries, exported 2026-11). YouTube metadata/frames saved outside the repo (\`/workspace/night-build-11-17/yt/\`).`)
+p(`The source was the ${COURSE.sourceDoc.toLowerCase()} exported in November 2026. YouTube metadata and frames are kept outside this repository.`)
 p()
 p('## 0. Legend — what is read vs. inferred')
 p()
@@ -171,7 +166,7 @@ for (const lesson of LESSONS) {
     const src = t.source.kind === 'youtube'
       ? `[YT] [${t.source.videoId}](https://youtu.be/${t.source.videoId}) "${t.source.title}" (${t.source.measured.repeats}× in video)`
       : t.source.kind === 'easy' ? '[easy]' : '[new]'
-    const app = STYLE_LABEL[t.genre] ?? t.genre
+    const app = t.styleLabel
     p(`| ${i + 1} | ${TRACK_TYPES[t.type].labelEn} → ${app} | ${formText(bars)} | ${bars.length}-bar form | ${keyLabel(t.key)} | ${t.tempo} | \`${t.genre}\` (${app}) | ${src} | ${plan.repetitions} × (${bars.length * 4}×60/${t.tempo} = ${r1(plan.repSec)} s) = ${r1(plan.musicSec)} s → **${sec(plan.musicSec)}** (dialog ${sec(plan.dialogEstimateSec)}) | ${plan.viewChanges ? `${plan.rotateEvery} rep (${plan.viewChanges} changes)` : '— (no rotation)'} | ${viewsText(plan.views, plan.necksPerScreen)} (+ ${variants.length - 1} other version${variants.length === 2 ? '' : 's'}) |`)
     totalItems++
   })

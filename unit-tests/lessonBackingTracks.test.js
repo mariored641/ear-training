@@ -10,9 +10,10 @@ import { validProgression } from '../src/utils/backingState.js';
 import { sanitizeSettings, MAX_REPETITIONS, MAX_ROTATE_EVERY, MAX_EXPORT_SEC } from '../src/lib/video-export/exportPlan.js';
 import { isShapeId } from '../src/constants/neckShapes.js';
 
-const engineSrc = fs.readFileSync(new URL('../src/components/backing-tracks/useBackingTrackEngine.js', import.meta.url), 'utf8');
-const GENRES = new Set([...engineSrc.matchAll(/\{ id: '([a-z0-9_]+)',\s*label:/g)].map(m => m[1]));
-const CATALOG_BPM = Object.fromEntries([...engineSrc.matchAll(/\{ id: '([a-z0-9_]+)',\s*label: (?:"[^"]*"|'[^']*'),\s*bpm: (\d+)/g)].map(m => [m[1], +m[2]]));
+import { CATALOG_BY_ID, GENRE_CATALOG } from '../src/data/backingStyleCatalog.js';
+import { bandStyle } from '../src/lib/band/styles.js';
+const GENRES = new Set(Object.keys(CATALOG_BY_ID));
+const CATALOG_BPM = Object.fromEntries(Object.entries(CATALOG_BY_ID).map(([id, style]) => [id, style.bpm]));
 
 test('chord parser builds app chord objects (incl. half bars)', () => {
   assert.deepEqual(chord('Am'), { root: 'A', quality: 'minor', extensions: [] });
@@ -210,4 +211,31 @@ test('a view without a scale falls back to the track key scale (no chord-tones-o
   });
   assert.equal(scene.necks[0].neck.scaleId, 'ionian');
   assert.ok(scene.necks[0].neck.dots.some(d => d.role === 'scale' && d.note === 'D'));
+});
+
+test('every lesson variant resolves to a playable picker entry, including all ten bands', () => {
+  const native = JSON.parse(fs.readFileSync('public/styles-native/index.json', 'utf8')).styles;
+  const bands = GENRE_CATALOG.filter(c => ['rock', 'blues'].includes(c.category));
+  const expected = new Set(bands.flatMap(c => c.subtypes.map(s => s.id)));
+  assert.equal(expected.size, 10);
+  const seen = new Set();
+  const ids = new Set();
+  for (const { n, items } of LESSONS) for (const { trackId } of items) {
+    const versions = lessonPresetVariants(n, trackId);
+    assert.ok(versions.length, trackId);
+    for (const p of versions) {
+      assert.ok(!ids.has(p.id), p.id);
+      ids.add(p.id);
+      assert.equal(p.tempo, CATALOG_BY_ID[p.genre]?.bpm, p.id);
+      if (expected.has(p.genre)) {
+        assert.equal(bandStyle(p.genre)?.tempo, p.tempo, p.id);
+        seen.add(p.genre);
+      } else {
+        const entry = native.find(s => s.id === p.genre);
+        assert.equal(entry?.timeSignature, '4/4', p.id);
+        assert.ok(fs.existsSync('public/styles-native/' + entry.path), p.id);
+      }
+    }
+  }
+  assert.deepEqual(seen, expected);
 });

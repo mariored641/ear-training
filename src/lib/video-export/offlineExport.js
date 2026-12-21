@@ -11,12 +11,13 @@
  *      (the picture only changes on beats), each frame held until the next beat.
  * The caller (scripts/batch-export-lesson-videos.mjs) muxes frames + audio with ffmpeg.
  */
+import { OfflineEngine } from '../style-engine/OfflineEngine.js'
 import { BackingTrackEngine } from '../style-engine/BackingTrackEngine.js'
 import { loadStyleById } from '../style-engine/StyleLoader.js'
 import { PRESETS as HUMAN_PRESETS } from '../style-engine/Humanizer.js'
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import {
-  GENRE_CATALOG, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
+  GENRE_CATALOG, templateSounds, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
   CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
 } from '../../components/backing-tracks/useBackingTrackEngine.js'
 import { buildScene } from './scene.js'
@@ -26,6 +27,41 @@ import { sanitizeSettings, RESOLUTIONS } from './exportPlan.js'
 export const TAIL_SEC = 1.5          // let the last notes ring out (live exporter waits ~0.9 s)
 const MASTER_GAIN = 1.5              // same as useBackingTrackEngine.play()
 
+// Band arrangements use the bar scheduler. Keep its count-in, repetition
+// boundaries, final hit and channel assignments identical to live playback.
+function driveBand(engine, tempo, repetitions, maxSec) {
+  const offline = new OfflineEngine()
+  offline.setStyle(engine.getStyle())
+  offline.setTempo(tempo)
+  offline.setChordProgression(engine._progression)
+  offline.setPlannedPasses(repetitions)
+  const beats = []
+  let currentBar = 0
+  offline.onBeat = ({ beat, loopBeat, pass = 0 }) => {
+    if (loopBeat >= 0) currentBar = Math.floor(loopBeat / 4)
+    beats.push({ t: offline.clock.now, phase: offline._playbackPhase, loopCount: pass, currentBar, currentBeat: beat })
+  }
+  offline._resetForPlay()
+  offline._playGenerative()
+  while (offline.clock.tick()) {
+    if (offline.clock.now > maxSec) throw new Error(`offline render exceeded ${maxSec}s`)
+  }
+  const events = []
+  const ringing = new Map()
+  for (const n of offline.events.sort((a, b) => a.on - b.on)) {
+    events.push({ t: n.on, type: 'on', channel: n.ch, pitch: n.pitch, velocity: n.vel })
+    if (n.ch === 9) continue
+    // A stale note-off must never cut off a later attack on the same string.
+    const key = n.ch * 128 + n.pitch
+    const prev = ringing.get(key)
+    if (prev && prev.t > n.on) prev.t = n.on
+    const off = { t: n.off, type: 'off', channel: n.ch, pitch: n.pitch }
+    events.push(off)
+    ringing.set(key, off)
+  }
+  return { events, beats, endSec: offline.clock.now, beatSec: 60 / tempo }
+}
+
 /**
  * Drive an engine through `repetitions` loops of the progression plus its intro and ending,
  * beat by beat, without a clock. Mirrors useBackingTrackEngine's loop counting.
@@ -34,6 +70,7 @@ const MASTER_GAIN = 1.5              // same as useBackingTrackEngine.play()
  * @returns {{ events: Array<{t, type:'on'|'off', channel, pitch, velocity?}>, beats: Array<{t, phase, loopCount, currentBar, currentBeat}>, endSec: number, beatSec: number }}
  */
 export function driveOffline(engine, { tempo, beatsPerBar = 4, repetitions, maxSec = 20 * 60 }) {
+  if (engine.getStyle().kind === 'band') return driveBand(engine, tempo, repetitions, maxSec)
   const beatSec = 60 / tempo
   const events = []
   const beats = []
@@ -56,8 +93,9 @@ export function driveOffline(engine, { tempo, beatsPerBar = 4, repetitions, maxS
   engine._resetForPlay()
   for (let k = 0; ; k++) {
     const t = k * beatSec
-    if (t > maxSec) throw new Error(`offline render exceeded ${maxSec}s`)
-    if (engine._playbackPhase === 'main' && k - engine._introOffsetBeats === repetitions * engine._totalProgBeats) {
+    if (t > maxSec) throw new Error(`offline render exceeded ${maxSec}s for ${engine.getStyle().id}`)
+    // A fill replaces the last bar of some passes. It still ends at this boundary.
+    if (['main', 'fill'].includes(engine._playbackPhase) && k - engine._introOffsetBeats === repetitions * engine._totalProgBeats) {
       engine._pendingStop = true
     }
     const beat = k % beatsPerBar
@@ -86,10 +124,16 @@ export async function prepareEngine({ genre, tempo, chords }) {
   engine.setHumanizerConfig(HUMAN_PRESETS[human] ?? HUMAN_PRESETS.jazz)
   const beatsPerBar = parseInt(style.timeSignature) || 4
   await engine.init(() => {}, presetsForGenre(genre, style))
-  const used = usedChannelsOfStyle(style)
-  for (const [channel, program] of Object.entries(channelProgramsForGenre(genre))) {
-    if (used && !used.has(Number(channel))) continue
-    await SFP.programChange(Number(channel), program)
+  if (style.kind === 'band') {
+    for (const [channel, { program, bank }] of Object.entries(templateSounds(style))) {
+      await SFP.programChange(Number(channel), program, bank)
+    }
+  } else {
+    const used = usedChannelsOfStyle(style)
+    for (const [channel, program] of Object.entries(channelProgramsForGenre(genre))) {
+      if (used && !used.has(Number(channel))) continue
+      await SFP.programChange(Number(channel), program)
+    }
   }
   engine.setTempo(tempo)
   engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar })))
@@ -101,12 +145,21 @@ export async function prepareEngine({ genre, tempo, chords }) {
  * Render the timeline's MIDI events to stereo float PCM with the offline synth.
  * Events are applied at their exact sample position.
  */
-export async function renderAudio(events, durationSec, sampleRate = 48000) {
+export async function renderAudio(events, durationSec, sampleRate = 48000, style = null) {
   const synth = await SFP.createOfflineSynth(sampleRate)
   synth.setGain(MASTER_GAIN)
   for (const [key, gain] of Object.entries(DEFAULT_VOLUMES)) {
     const channel = CHANNEL_KEY_TO_INDEX[key]
     if (channel !== undefined) synth.midiControl(channel, 7, Math.max(0, Math.min(127, Math.round(gain * 127))))
+  }
+  if (style?.kind === 'band') {
+    for (const tr of style.tracks) {
+      synth.midiControl(tr.channel, 7, Math.round(DEFAULT_VOLUMES[tr.group] * tr.volume))
+      if (tr.channel === 9) continue
+      synth.midiControl(tr.channel, 10, tr.pan)
+      synth.midiControl(tr.channel, 91, tr.reverb)
+      synth.midiControl(tr.channel, 93, tr.chorus ?? 0)
+    }
   }
   const total = Math.ceil(durationSec * sampleRate)
   const left = new Float32Array(total)
@@ -150,7 +203,7 @@ export function toPcm16(left, right) {
  */
 export async function exportPresetOffline(preset, o) {
   const settings = sanitizeSettings({ ...preset.export, resolution: '720p' })
-  const { engine, beatsPerBar } = await prepareEngine(preset)
+  const { engine, style, beatsPerBar } = await prepareEngine(preset)
   const { events, beats, endSec } = driveOffline(engine, {
     tempo: preset.tempo, beatsPerBar, repetitions: settings.repetitions,
   })
@@ -180,7 +233,7 @@ export async function exportPresetOffline(preset, o) {
   }
 
   // ── audio ──
-  const { left, right, sampleRate } = await renderAudio(events, durationSec, o.sampleRate ?? 48000)
+  const { left, right, sampleRate } = await renderAudio(events, durationSec, o.sampleRate ?? 48000, style)
   const pcm = new Uint8Array(toPcm16(left, right).buffer)
   const CHUNK = 1 << 21
   for (let i = 0, n = 0; i < pcm.length; i += CHUNK, n++) {

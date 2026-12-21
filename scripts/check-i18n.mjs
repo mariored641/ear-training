@@ -6,6 +6,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { CATALOG_BY_ID } from '../src/data/backingStyleCatalog.js';
 import en from '../src/i18n/locales/en.js';
 import he from '../src/i18n/locales/he.js';
 import { SCALE_CATEGORIES, CHORD_CATEGORIES } from '../src/constants/allScalesData.js';
@@ -61,10 +62,7 @@ export function checkI18n() {
     if (!present(hebrew, key)) problems.push(`used key missing in Hebrew: ${key}`);
   }
 
-  const styleIds = [];
-  const engine = fs.readFileSync(path.join(ROOT, 'src/components/backing-tracks/useBackingTrackEngine.js'), 'utf8');
-  const catalog = engine.slice(engine.indexOf('export const GENRE_CATALOG'), engine.indexOf('const GENRE_STYLES'));
-  for (const match of catalog.matchAll(/id:\s*'([^']+)'/g)) styleIds.push(match[1]);
+  const styleIds = Object.keys(CATALOG_BY_ID);
 
   const required = [
     ...styleIds.map((id) => `backing.styles.${id}`),
