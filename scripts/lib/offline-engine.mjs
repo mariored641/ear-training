@@ -92,7 +92,7 @@ export async function renderPerformance(o) {
   const seed = o.seed ?? 1
   const passes = o.passes ?? 1
   const engine = new OfflineEngine()
-  const generative = style.kind === 'generative' || style.kind === 'template'
+  let generative
 
   // Yamaha-style path uses Math.random (Humanizer, VariationSelector) — seed it for repeatable renders
   const realRandom = Math.random
@@ -104,6 +104,7 @@ export async function renderPerformance(o) {
   let phase = 'stopped', partName = null
   try {
     engine.setStyle(style)
+    generative = engine.isGenerative()
     engine.setTempo(tempo)
     engine.setChordProgression(o.progression)
     engine.setSkipIntro(o.countIn === false)

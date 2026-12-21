@@ -6,8 +6,9 @@
  * SoundFontPlayer + BackingTrackClock) and offline in Node
  * (scripts/lib/offline-engine.mjs renders it to MIDI / WAV).
  *
- * Two kinds of style are supported:
+ * Supported styles:
  *   - Yamaha-derived native JSON (parts + CTAB) → ChordEngine, as before
+ *   - kind: 'band'       → BandSession, chart-aware instrument parts
  *   - kind: 'generative' → GenSession (src/lib/gen-engine/), bar by bar
  *   - kind: 'template'   → TemplateSession (src/lib/template-engine/), bar by bar:
  *     a whole recorded performance replayed over the user's chords
@@ -54,12 +55,13 @@ import {
   pickVariation, isFillOrBreak, getFillName,
   getTransitionFillName, getIntroName, getEndingName,
 } from './VariationSelector.js'
+import { BandSession } from '../band/session.js'
 import { GenSession } from '../gen-engine/session.js'
 import { TemplateSession } from '../template-engine/session.js'
-import { GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../template-engine/schema.js'
+import { hasTrackMix, GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../template-engine/schema.js'
 
 /** Styles composed bar by bar by a session object (not Yamaha parts). */
-const isBarStyle = style => style?.kind === 'generative' || style?.kind === 'template'
+const isBarStyle = style => style?.kind === 'generative' || hasTrackMix(style)
 import { resolveTransportBeat } from '../arpeggioLookahead.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
@@ -179,10 +181,10 @@ export class BackingTrackEngineCore {
    */
   setStyle(style) {
     this._tempo = style.tempo || 120
-    if (this._style?.kind === 'template' && this._style !== style) this._resetTemplateMix(this._style)
+    if (hasTrackMix(this._style) && this._style !== style) this._resetTrackMix(this._style)
     if (isBarStyle(style)) {
       this._style = style
-      if (style.kind === 'template') this._applyTemplateMix()
+      if (hasTrackMix(style)) this._applyTrackMix()
       const [n] = (style.timeSignature || '4/4').split('/').map(Number)
       this._beatsPerBar = n
       this._partName = 'Gen'
@@ -233,7 +235,7 @@ export class BackingTrackEngineCore {
 
   // ── Generative styles ──────────────────────────────────────────────────────
 
-  /** True when the current style is played bar by bar by a session (generative or template). */
+  /** True when the current style is played bar by bar by a session. */
   isGenerative() {
     return isBarStyle(this._style)
   }
@@ -282,18 +284,17 @@ export class BackingTrackEngineCore {
    */
   setChannelVolume(channel, gain) {
     this._mixerGains[channel] = gain
-    if (this._style?.kind === 'template') { this._applyTemplateMix(); return }
+    if (hasTrackMix(this._style)) { this._applyTrackMix(); return }
     this._io.setChannelVolume(channel, gain)
   }
 
-  // ── Template styles: mix ───────────────────────────────────────────────────
-  // A template has its own tracks on its own channels (up to 15). The app's
+  // ── Multi-track styles: mix ───────────────────────────────────────────────────
+  // Bands and templates use one channel per track (up to 15). The app's
   // mixer has six groups; each track follows the fader of its group, scaled
-  // by the track's own level from the source MIDI. Pan / reverb / chorus come
-  // from the source too.
-  _applyTemplateMix() {
+  // by the track's level, with independent pan, reverb and chorus.
+  _applyTrackMix() {
     const st = this._style
-    if (st?.kind !== 'template') return
+    if (!hasTrackMix(st)) return
     for (const tr of st.tracks) {
       const fader = this._mixerGains[GROUP_MIXER_CHANNEL[tr.group] ?? 0] ?? 1
       this._io.setChannelVolume(tr.channel, fader * (tr.volume ?? 100) / 127)
@@ -305,7 +306,7 @@ export class BackingTrackEngineCore {
     }
   }
 
-  _resetTemplateMix(old) {
+  _resetTrackMix(old) {
     for (const tr of old.tracks ?? []) {
       this._io.midiControl?.(tr.channel, 10, 64)
       this._io.midiControl?.(tr.channel, 91, 40)
@@ -970,8 +971,8 @@ export class BackingTrackEngineCore {
 
   _playGenerative() {
     const tempo = this._tempo
-    if (this._style.kind === 'template') this._applyTemplateMix()
-    const Session = this._style.kind === 'template' ? TemplateSession : GenSession
+    if (hasTrackMix(this._style)) this._applyTrackMix()
+    const Session = { band: BandSession, template: TemplateSession, generative: GenSession }[this._style.kind]
     const session = new Session({
       style:       this._style,
       progression: this._progression,

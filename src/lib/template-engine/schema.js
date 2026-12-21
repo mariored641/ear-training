@@ -8,6 +8,9 @@
  */
 import { AVAILABLE_PROGRAMS } from '../gen-engine/schema.js'
 
+// Both composed bands and recorded templates assign independent tracks to mixer groups.
+export const hasTrackMix = style => style?.kind === 'template' || style?.kind === 'band'
+
 export const TEMPLATE_SCHEMA = 1
 export const DRUM_CHANNEL = 9
 

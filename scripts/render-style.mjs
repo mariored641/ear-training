@@ -26,6 +26,8 @@ import { renderPerformance } from './lib/offline-engine.mjs'
 import { performanceToMidi } from './lib/midi-write.mjs'
 import { loadProgression } from './lib/progressions.mjs'
 import { getInstrumentMap, registerGenreInstruments } from '../src/constants/genreInstrumentMap.js'
+import { bandStyle } from '../src/lib/band/styles.js'
+import { templatePrograms } from '../src/lib/template-engine/schema.js'
 import { noteName } from '../src/lib/gen-engine/theory.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -33,6 +35,8 @@ const ROOT = path.resolve(__dirname, '..')
 const NATIVE = path.join(ROOT, 'public', 'styles-native')
 
 export function loadStyle(ref) {
+  const band = bandStyle(ref)
+  if (band) return band
   if (fs.existsSync(ref)) return JSON.parse(fs.readFileSync(ref, 'utf8'))
   const gen = path.join(NATIVE, 'gen', `${ref}.json`)
   if (fs.existsSync(gen)) return JSON.parse(fs.readFileSync(gen, 'utf8'))
@@ -46,6 +50,7 @@ export function loadStyle(ref) {
 
 /** GM programs per channel, the way the app assigns them. */
 export function programsFor(style, id) {
+  if (style.kind === 'band') return templatePrograms(style)
   if (style.kind === 'generative') {
     const i = style.instruments ?? {}
     return { 0: i.piano ?? 0, 1: i.bass ?? 33, 2: i.guitar ?? 26, 3: i.pad ?? 48, 4: 0 }
@@ -55,7 +60,7 @@ export function programsFor(style, id) {
   return { 0: map?.piano?.program ?? 0, 1: map?.bass?.program ?? 33, 2: map?.guitar?.program ?? 26, 3: map?.pad?.program ?? 48, 4: map?.melody?.program ?? 0 }
 }
 
-const NAMES = { 0: 'Keys', 1: 'Bass', 2: 'Guitar', 3: 'Pad', 4: 'Melody', 9: 'Drums' }
+const NAMES = { 0: 'Keys', 1: 'Bass', 2: 'Guitar', 3: 'Pad', 4: 'Melody', 5: 'Gtr 2', 9: 'Drums' }
 const DRUM_NAMES = {
   36: 'K', 38: 'S', 37: 'rim', 42: 'h', 44: 'hp', 46: 'ho', 51: 'rd', 53: 'bell', 49: 'CR', 57: 'CR2',
   50: 't1', 48: 't1', 47: 't2', 45: 't3', 43: 't4', 41: 't4', 54: 'tmb', 70: 'shk',
@@ -81,10 +86,10 @@ export function dumpPerformance(perf, { maxBars = 400 } = {}) {
   const fmt = x => (Math.round(x * 100) / 100).toString()
   for (const b of perf.bars.slice(0, maxBars)) {
     const s = secAt.get(b.bar)
-    if (s) lines.push(`\n══ ${s.label} [${s.type}${s.transform !== 'none' ? ' · ' + s.transform : ''}] pass ${s.pass + 1} · energy ${s.energy.toFixed(2)} · ${b.time.toFixed(1)}s`)
+    if (s) lines.push(`\n══ ${s.label} [${s.type}${s.transform && s.transform !== 'none' ? ' · ' + s.transform : ''}] pass ${s.pass + 1}${s.energy == null ? '' : ' · energy ' + s.energy.toFixed(2)} · ${b.time.toFixed(1)}s`)
     const evs = (byBar.get(b.bar) ?? []).sort((x, y) => x.p - y.p)
     lines.push(`bar ${b.bar}${b.loopBeat >= 0 ? ` (chart bar ${Math.floor(b.loopBeat / bpb) + 1})` : ''} ${b.phase}`)
-    for (const ch of [9, 1, 0, 2, 3]) {
+    for (const ch of [9, 1, 0, 2, 5, 3]) {
       const list = evs.filter(e => e.ch === ch)
       if (!list.length) continue
       let str
@@ -111,7 +116,9 @@ export async function renderToFiles(o) {
   const style = typeof o.style === 'string' ? loadStyle(o.style) : o.style
   const id = style.id ?? (typeof o.style === 'string' ? path.basename(o.style, '.json') : 'style')
   const bpb = parseInt(style.timeSignature) || 4
-  const prog = typeof o.progression === 'string' ? loadProgression(o.progression, bpb) : o.progression
+  const example = style.kind === 'band' ? { name: 'example', chords: style.chart } : 'ii_v_i_keys'
+  const source = o.progression ?? example
+  const prog = typeof source === 'string' ? loadProgression(source, bpb) : source
   let plan = o.plan ?? prog.plan ?? null
   if (o.energy != null && style.kind === 'generative') {
     const bars = Math.round(prog.chords.reduce((n, c) => n + c.beats, 0) / bpb)
@@ -133,7 +140,17 @@ export async function renderToFiles(o) {
   if (o.wav || o.mp3) {
     const { performanceToWav, wavToMp3 } = await import('./lib/wav-render.mjs')
     files.wav = `${base}.wav`
-    fs.writeFileSync(files.wav, await performanceToWav(perf, { programs }))
+    const mix = { programs }
+    if (style.kind === 'band') {
+      mix.custom = true
+      mix.controls = {}
+      mix.volumes = {}
+      for (const tr of style.tracks) {
+        mix.volumes[tr.channel] = tr.volume / 127 * (tr.group === 'pad' ? 0.7 : 0.85)
+        if (tr.channel !== 9) mix.controls[tr.channel] = { 10: tr.pan, 91: tr.reverb, 93: 0 }
+      }
+    }
+    fs.writeFileSync(files.wav, await performanceToWav(perf, mix))
     if (o.mp3) {
       const mp3 = wavToMp3(files.wav, { keepWav: !!o.wav })
       if (mp3) { files.mp3 = mp3; if (!o.wav) delete files.wav }
@@ -157,7 +174,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const t0 = Date.now()
   const { perf, files } = await renderToFiles({
     style: styleRef,
-    progression: val('progression') ?? 'ii_v_i_keys',
+    progression: val('progression'),
     passes: val('passes') ? Number(val('passes')) : undefined,
     seed: val('seed') ? Number(val('seed')) : undefined,
     tempo: val('tempo') ? Number(val('tempo')) : undefined,

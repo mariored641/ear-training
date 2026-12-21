@@ -446,7 +446,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
       const sub = cat.subtypes.find(s => s.id === genre)
       if (sub) return t(`backing.styles.${sub.id}`, { defaultValue: sub.label })
     }
-    return t('backing.selectStyle')
+    return t(`backing.styles.${genre}`, { defaultValue: t('backing.selectStyle') })
   }, [genre, t])
 
   const ActiveGenreIcon = useMemo(() => {
@@ -559,10 +559,12 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           />
         )}
 
-        {isTemplate && activeStyle?.kind === 'template' && (
+        {activeStyle?.id === genre && (isTemplate || activeStyle.kind === 'band') && (
           <div className="bp-template-strip">
             <span className="bp-template-info">
-              {t('backing.template.info', { bars: activeStyle.bars, tracks: activeStyle.tracks.length })}
+              {activeStyle.kind === 'band'
+                ? <bdi dir="ltr">{activeStyle.chart.map(c => c.symbol).join(' · ')}</bdi>
+                : t('backing.template.info', { bars: activeStyle.bars, tracks: activeStyle.tracks.length })}
             </span>
             <button
               type="button"
@@ -570,7 +572,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
               disabled={isPlaying}
               onClick={() => { const p = templateOriginalPreset(genre, activeStyle); if (p) loadLessonPreset(p) }}
             >
-              🎼 {t('backing.template.original')}
+              🎼 {t(activeStyle.kind === 'band' ? 'backing.loadBandExample' : 'backing.template.original')}
             </button>
           </div>
         )}

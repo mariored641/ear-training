@@ -11,6 +11,8 @@
  * `parseSty` in `StyleParser.js` — this loader is for shipped presets only.
  */
 
+import { bandStyle } from '../band/styles.js'
+
 const INDEX_URL = '/styles-native/index.json'
 
 let indexPromise = null
@@ -87,6 +89,8 @@ export function loadTemplateIndex() {
 export const isTemplateId = id => typeof id === 'string' && id.startsWith('tpl_')
 
 export async function loadStyleById(id) {
+  const band = bandStyle(id)
+  if (band) return band
   if (isTemplateId(id)) {
     const idx = await loadTemplateIndex()
     const entry = idx.styles.find(s => s.id === id)

@@ -29,6 +29,11 @@ export function templatePresetsByChannel(style, useSourceGuitars = true, guitarB
   const out = {}
   for (const t of style?.tracks ?? []) {
     if (t.channel === 9 || t.role === 'drums') continue
+    // The JJazzLab pack set lacks distortion and rock organ in bank zero.
+    if (style.kind === 'band' && guitarBank !== 0) {
+      out[t.channel] = { bank: 0, program: ({ 30: 29, 18: 4 })[t.program] ?? t.program }
+      continue
+    }
     const p = t.sourceProgram
     const guitar = useSourceGuitars && usesMsBasicGuitars(style)
       && Number.isInteger(p) && MSBASIC_PROGRAMS.includes(p)

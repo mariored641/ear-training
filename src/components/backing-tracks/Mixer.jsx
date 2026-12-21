@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hasTrackMix } from '../../lib/template-engine/schema.js'
 import { ACCTYPE_TO_CHANNEL_KEY } from './useBackingTrackEngine.js'
 
 const ALL_CHANNELS = [
@@ -22,7 +23,7 @@ export function Mixer({ style, activePart, volumes, onVolumeChange }) {
     if (!style) return ALL_CHANNELS.filter(c => c.key !== 'pad' && c.key !== 'melody')
 
     // Template styles: one fader per mixer group that has tracks
-    if (style.kind === 'template') {
+    if (hasTrackMix(style)) {
       const groups = new Set((style.tracks ?? []).map(t => t.group))
       return ALL_CHANNELS.filter(c => groups.has(c.key))
     }

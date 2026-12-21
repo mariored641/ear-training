@@ -58,6 +58,7 @@ function wavBuffer(left, right) {
 /**
  * @param {object} perf      result of renderPerformance()
  * @param {object} o
+ * @param {boolean} [o.custom] use the app's custom SF3 library
  * @param {object} o.programs  { [channel]: GM program }  (drums always the bank-128 kit)
  * @param {object} [o.presets]  { [channel]: { bank, program } } — wins over o.programs for that channel
  *                              (e.g. the bank-1 MS Basic guitars of tpl_dreamy_d_mixo)
@@ -68,7 +69,8 @@ function wavBuffer(left, right) {
  */
 export async function performanceToWav(perf, o = {}) {
   const JSSynth = await loadSynthLib()
-  const manifest = JSON.parse(fs.readFileSync(path.join(PACKS, 'manifest.json'), 'utf8'))
+  const packs = o.custom ? path.join(ROOT, 'custom-soundfont-v1', 'packs') : PACKS
+  const manifest = JSON.parse(fs.readFileSync(path.join(packs, 'manifest.json'), 'utf8'))
   const synth = new JSSynth.Synthesizer()
   synth.init(SAMPLE_RATE)
   synth.setReverb(0.4, 0.4, 0.5, 0.3)
@@ -83,7 +85,7 @@ export async function performanceToWav(perf, o = {}) {
     if (loaded.has(key)) return loaded.get(key)
     const pack = manifest.packs[key]
     if (!pack) throw new Error(`preset ${key} is not in the SoundFont packs`)
-    const bin = fs.readFileSync(path.join(PACKS, pack.file))
+    const bin = fs.readFileSync(path.join(packs, pack.file))
     const id = await synth.loadSFont(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength))
     loaded.set(key, id)
     return id

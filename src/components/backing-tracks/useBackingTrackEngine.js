@@ -13,7 +13,8 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
 import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
-import { templateChannels } from '../../lib/template-engine/schema.js'
+import { BAND_STYLES } from '../../lib/band/styles.js'
+import { hasTrackMix, templateChannels } from '../../lib/template-engine/schema.js'
 import { PRESETS as HUMAN_PRESETS } from '../../lib/style-engine/Humanizer'
 import { parseChordSymbol, PITCH_NAMES, NOTE_PITCHES } from '../../lib/style-engine/YamChordMap'
 import { getChordData }        from '../../lib/style-engine/YamChordMap'
@@ -26,7 +27,7 @@ import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
 import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
 
 // ─── Genre Catalog ─────────────────────────────────────────────────────────────
-// Each subtype loads native JSON via loadStyleById (ambient is the procedural exception).
+// loadStyleById resolves composed bands and native JSON. Ambient runs separately.
 
 /**
  * Styles removed in the 2026-12 curation (dropped, or merged into another style) →
@@ -47,6 +48,24 @@ export const REMOVED_STYLE_ALIASES = {
   pop_80s: 'pop_uk',
   pop_hiphop: 'pop_uk'
 }
+
+// These IDs still belong to saved progressions and course videos, outside the picker.
+const LEGACY_STYLES = [
+  { id: 'blues_kool',    label: 'Soul Shuffle',   bpm: 94,  sty: '/styles/R&B/KoolShuffle.STY',                  human: 'blues' },
+  { id: 'blues_slow',    label: 'Slow Blues',     bpm: 60,  sty: '/styles/R&B/SlowBlues.S594.sst',               human: 'blues' },
+  { id: 'blues_funk',    label: 'Jazz Funk',      bpm: 120, sty: '/styles/R&B/JazzFunk.STY',                     human: 'blues' },
+  { id: 'blues_rock60s',   label: "60's Rock & Roll", bpm: 132, sty: "/styles/R&B/60'sRock&Roll.S605.prs",       human: 'blues' },
+  { id: 'rock_standard', label: 'Standard Rock',  bpm: 135, sty: '/styles-appdata/Yamaha/StandardRock.STY',   human: 'rock' },
+  { id: 'rock_pop',      label: 'Pop Rock',      bpm: 94,  sty: '/styles/Pop&Rock/PopRock.STY',              human: 'rock' },
+  { id: 'rock_power',    label: 'Power Rock',    bpm: 112, sty: '/styles/Pop&Rock/PowerRock.STY',            human: 'rock' },
+  { id: 'rock_brit',     label: 'Brit Pop Rock',   bpm: 104, sty: '/styles/Pop&Rock/BritRockPop7.T310.prs',    human: 'rock' },
+  { id: 'rock_16beat2',  label: '16 Beat Ballad', bpm: 72, sty: '/styles/Pop&Rock/16BeatBallad2.S014.prs',   human: 'rock' },
+  { id: 'pop_chart',     label: 'Chart Pop',     bpm: 92,  sty: '/styles/Dance/ChartPop.S321.prs',           human: 'rock' },
+  { id: 'pop_uk',        label: 'UK Pop',        bpm: 116, sty: '/styles/Dance/UKPop.S583.prs',              human: 'rock' },
+]
+
+const bandEntries = family => BAND_STYLES.filter(s => s.family === family)
+  .map(({ id, label, tempo }) => ({ id, label, bpm: tempo, human: family }))
 
 export const GENRE_CATALOG = [
   {
@@ -82,26 +101,13 @@ export const GENRE_CATALOG = [
     category: 'blues',
     label: 'Blues',
     icon: '🎸',
-    subtypes: [
-      { id: 'blues_kool',    label: 'Soul Shuffle',   bpm: 94,  sty: '/styles/R&B/KoolShuffle.STY',                  human: 'blues' },
-      { id: 'blues_slow',    label: 'Slow Blues',     bpm: 60,  sty: '/styles/R&B/SlowBlues.S594.sst',               human: 'blues' },
-      { id: 'blues_funk',    label: 'Jazz Funk',      bpm: 120, sty: '/styles/R&B/JazzFunk.STY',                     human: 'blues' },
-      { id: 'blues_rock60s',   label: "60's Rock & Roll", bpm: 132, sty: "/styles/R&B/60'sRock&Roll.S605.prs",       human: 'blues' },
-    ],
+    subtypes: bandEntries('blues'),
   },
   {
     category: 'rock',
-    label: 'Rock & Pop',
+    label: 'Rock',
     icon: '🤘',
-    subtypes: [
-      { id: 'rock_standard', label: 'Standard Rock',  bpm: 135, sty: '/styles-appdata/Yamaha/StandardRock.STY',   human: 'rock' },
-      { id: 'rock_pop',      label: 'Pop Rock',      bpm: 94,  sty: '/styles/Pop&Rock/PopRock.STY',              human: 'rock' },
-      { id: 'rock_power',    label: 'Power Rock',    bpm: 112, sty: '/styles/Pop&Rock/PowerRock.STY',            human: 'rock' },
-      { id: 'rock_brit',     label: 'Brit Pop Rock',   bpm: 104, sty: '/styles/Pop&Rock/BritRockPop7.T310.prs',    human: 'rock' },
-      { id: 'rock_16beat2',  label: '16 Beat Ballad', bpm: 72, sty: '/styles/Pop&Rock/16BeatBallad2.S014.prs',   human: 'rock' },
-      { id: 'pop_chart',     label: 'Chart Pop',     bpm: 92,  sty: '/styles/Dance/ChartPop.S321.prs',           human: 'rock' },
-      { id: 'pop_uk',        label: 'UK Pop',        bpm: 116, sty: '/styles/Dance/UKPop.S583.prs',              human: 'rock' },
-    ],
+    subtypes: bandEntries('rock'),
   },
   {
     category: 'country',
@@ -163,7 +169,7 @@ export const GENRE_CATALOG = [
 const GENRE_STYLES = {}
 const GENRE_HUMAN  = {}
 export const GENRE_BPM = {}
-for (const cat of GENRE_CATALOG) {
+for (const cat of [...GENRE_CATALOG, { subtypes: LEGACY_STYLES }]) {
   for (const sub of cat.subtypes) {
     GENRE_STYLES[sub.id] = sub.sty
     GENRE_HUMAN[sub.id]  = sub.human
@@ -220,7 +226,7 @@ export function channelProgramsForGenre(genreId) {
 
 /** Set of MIDI channels that have notes anywhere in the style (null = unknown → all) */
 export function usedChannelsOfStyle(style) {
-  if (style?.kind === 'template') return new Set(templateChannels(style))
+  if (hasTrackMix(style)) return new Set(templateChannels(style))
   if (style?.kind === 'generative') return new Set(genStyleChannels(style))
   if (!style?.parts) return null
   const used = new Set()
@@ -258,7 +264,7 @@ function templateSounds(style) {
  */
 export function presetsForGenre(genreId, style) {
   if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRE_MAP[genreId].gm }]
-  if (style?.kind === 'template') {
+  if (hasTrackMix(style)) {
     const byChannel = templateSounds(style)
     const unique = new Map(Object.values(byChannel).map(p => [`${p.bank}:${p.program}`, p]))
     return [SFP.DRUM_KIT, ...unique.values()]
@@ -949,13 +955,15 @@ function ensureTemplateDefaults(id, { chart, tempo, family } = {}) {
  * loading it and pressing Play gives the source performance note for note.
  */
 export function templateOriginalPreset(genreId, style) {
-  if (style?.kind !== 'template' || !Array.isArray(style.chart)) return null
+  if (!hasTrackMix(style) || !Array.isArray(style.chart)) return null
   const chords = style.chart.map(c => {
     const o = symbolToChordObject(c.symbol)
     return c.beats && c.beats !== 4 ? { ...o, beats: c.beats } : o
   })
   return { genre: genreId, chords, tempo: style.tempo, key: { root: chords[0].root, type: chords[0].quality === 'minor' ? 'minor' : 'major' } }
 }
+
+for (const style of BAND_STYLES) ensureTemplateDefaults(style.id, style)
 
 function mergeTemplateCatalog(entries) {
   const cat = GENRE_CATALOG.find(c => c.category === 'template')
@@ -1076,7 +1084,7 @@ function initialBackingState() {
   const saved = readLastState('backing-tracks', 1, fallback)
   const aliased = REMOVED_STYLE_ALIASES[saved.genre]
   if (aliased) { saved.genre = aliased; saved.tempo = null }
-  const genre = (GENRE_CATALOG.some(category => category.subtypes.some(style => style.id === saved.genre)) || isGenerativeId(saved.genre)) ? saved.genre : DEFAULT_GENRE
+  const genre = (Object.hasOwn(GENRE_STYLES, saved.genre) || isGenerativeId(saved.genre)) ? saved.genre : DEFAULT_GENRE
   const selectedKey = /^[A-G](?:#|b)?$/.test(saved.selectedKey?.root) && ['major', 'minor'].includes(saved.selectedKey?.type) ? saved.selectedKey : fallback.selectedKey
   const chords = validProgression(saved.chords)
     ? saved.chords
@@ -1246,7 +1254,7 @@ export function useBackingTrackEngine() {
     // drums (channel 9) intentionally excluded — the drum channel is already
     // flagged as percussion and plays the GM bank-128 kit.
     const cached = styleCache.current[genreId]
-    if (cached?.kind === 'template') {
+    if (hasTrackMix(cached)) {
       // every track of a template has its own channel and preset
       for (const [channel, { bank, program }] of Object.entries(templateSounds(cached))) {
         // MS Basic packs still downloading: leave the channel alone — play() re-applies once they are loaded
@@ -1849,7 +1857,7 @@ export function useBackingTrackEngine() {
       // A template style plays its own parts on channel 0 (a guitar in tpl_dreamy_d_mixo): preview
       // on a channel the style does not use, so a click never swaps the guitar for a piano.
       const style = styleCache.current[genreRef.current]
-      const taken = style?.kind === 'template' ? new Set(templateChannels(style)) : new Set()
+      const taken = hasTrackMix(style) ? new Set(templateChannels(style)) : new Set()
       const ch = [0, 8, 10, 11, 12].find(c => !taken.has(c)) ?? 8
       await SFP.programChange(ch, pianoPreset.program)
       const symbol           = oldChordToSymbol(chord)
