@@ -4,7 +4,7 @@ import { BAND_STYLES, bandStyle } from '../src/lib/band/styles.js'
 import { BandSession } from '../src/lib/band/session.js'
 import { OfflineEngine, renderPerformance } from '../scripts/lib/offline-engine.mjs'
 import { parseChart } from '../scripts/lib/progressions.mjs'
-import { LESSONS, lessonPresetVariants, exportPlanFor } from '../src/data/lessonBackingTracks.js'
+import { LESSONS, lessonPresetVariants } from '../src/data/lessonBackingTracks.js'
 import { oldChordToSymbol } from '../src/utils/chordSymbol.js'
 import { templatePresetsByChannel } from '../src/lib/template-engine/templatePresets.js'
 
@@ -59,24 +59,25 @@ test('country: one-bar vamp, live edit, breakdown, return, ending and independen
   }
 })
 
-// Rehearse the proposed migration by track ID. No imports from this test in the app.
-const proposals = {
+// These IDs are stable across the course, saved neck variants and video exports.
+const assignments = {
   nashville: ['amg7-easy-country', 'amg7-country', 'blues-Fm', 'cam-easy', 'cg7-easy-folk', 'amdmem-countryballad'],
   freight: ['cg7-easy-country', 'blues-F', 'cfg-country'],
   highway: ['cg7-country', 'blues-E', 'blues-Em', 'amdmem-country'],
 }
-test('audition: all legacy country lesson versions have playable, uncommitted replacements', async () => {
+test('all 60 country lesson versions use their approved bands and scheduled export lengths', async () => {
   const seen = new Set()
   const tracks = new Set()
-  for (const { n, items } of LESSONS) for (const { trackId, neck } of items) {
+  const itemsSeen = new Set()
+  for (const { n, items } of LESSONS) for (const { trackId } of items) {
     for (const p of lessonPresetVariants(n, trackId)) {
       if (!p.genre.startsWith('country_')) continue
-      assert.equal(bandStyle(p.genre), undefined, 'lessons stay on the legacy catalog during audition')
-      const target = Object.keys(proposals).find(k => proposals[k].includes(trackId))
-      const style = bandStyle('country_' + target)
+      const target = Object.keys(assignments).find(k => assignments[k].includes(trackId))
+      assert.equal(p.genre, 'country_' + target, p.id)
+      const style = bandStyle(p.genre)
       assert.ok(style, trackId)
       if (n <= 4) assert.ok(style.tempo <= 100)
-      const plan = exportPlanFor({ ...p.track, genre: style.id, tempo: style.tempo }, neck, p.variantId)
+      const plan = p.export
       const progression = p.chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? 4 }))
       if (n <= 3) assert.ok(progression.every((c, i) => c.beats === 4 && c.symbol === progression[i ^ 1].symbol))
       const run = await renderPerformance({ style, progression, passes: plan.repetitions, seed: 113 })
@@ -84,9 +85,11 @@ test('audition: all legacy country lesson versions have playable, uncommitted re
       assert.equal(run.bars.length, plan.repetitions * progression.length + 2, p.id)
       assert.equal(run.bars.at(-1).phase, 'ending')
       seen.add(p.id)
+      itemsSeen.add(n + '/' + trackId)
       tracks.add(trackId)
     }
   }
+  assert.equal(itemsSeen.size, 26)
   assert.equal(seen.size, 60)
-  assert.deepEqual(tracks, new Set(Object.values(proposals).flat()))
+  assert.deepEqual(tracks, new Set(Object.values(assignments).flat()))
 })

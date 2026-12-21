@@ -213,11 +213,12 @@ test('a view without a scale falls back to the track key scale (no chord-tones-o
   assert.ok(scene.necks[0].neck.dots.some(d => d.role === 'scale' && d.note === 'D'));
 });
 
-test('every lesson variant resolves to a playable picker entry, including all ten bands', () => {
+test('every lesson variant resolves to a playable picker entry, including the thirteen lesson bands', () => {
   const native = JSON.parse(fs.readFileSync('public/styles-native/index.json', 'utf8')).styles;
   const bands = GENRE_CATALOG.filter(c => ['rock', 'blues'].includes(c.category));
   const expected = new Set(bands.flatMap(c => c.subtypes.map(s => s.id)));
   assert.equal(expected.size, 10);
+  for (const id of ['country_freight', 'country_nashville', 'country_highway']) expected.add(id);
   const seen = new Set();
   const ids = new Set();
   for (const { n, items } of LESSONS) for (const { trackId } of items) {

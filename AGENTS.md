@@ -5,7 +5,7 @@
 
 ## Re-imagining של ז׳אנר בבאקינג טראקס
 
-בקשה כמו ״נעשה re-imagining לקאנטרי״ מפנה ל[מדריך העבודה](docs/re-imagining/README.md). קרא אותו לפני הוראות המיזוג שבהמשך. בוחרים מחדש אילו סגנונות גיטריסט ירצה לנגן, כותבים ליוויים מקוריים לאקורדים שלו ומכינים דוגמאות להאזנה. [תיעוד הרוק והבלוז](docs/re-imagining/rock-blues.md) · [הכנה ופרומפט לקאנטרי](docs/re-imagining/country.md).
+בקשה כמו ״נעשה re-imagining לקאנטרי״ מפנה ל[מדריך העבודה](docs/re-imagining/README.md). קרא אותו לפני הוראות המיזוג שבהמשך. בוחרים מחדש אילו סגנונות גיטריסט ירצה לנגן, כותבים ליוויים מקוריים לאקורדים שלו ומכינים דוגמאות להאזנה. [תיעוד הרוק והבלוז](docs/re-imagining/rock-blues.md) · [הקאנטרי והשיעורים](docs/re-imagining/country-sessions.md).
 
 במשימת re-imagining עם בקשה להאזנה לפני פרסום, עובדים בענף נפרד ומשאירים את `main` ללא שינוי עד אישור מפורש. במקרה הזה מדלגים על הוראות המיזוג והדחיפה ל־`main` שבמסמך.
 
@@ -132,7 +132,7 @@ Production: https://ear-training-rose.vercel.app
 **6. באקינג טראקס / Backing Tracks**
 - Route: `/backing-tracks`
 - Component: `backing-tracks/BackingTracksPage.jsx`
-- קטלוג הסגנונות נמצא ב־`src/data/backingStyleCatalog.js`. רוק ובלוז כוללים חמישה הרכבים כל אחד, עם תפקידים ומיקס ב־`src/lib/band/styles.js` ועיבוד בזמן אמת ב־`src/lib/band/session.js`.
+- קטלוג הסגנונות נמצא ב־`src/data/backingStyleCatalog.js`. רוק, בלוז וקאנטרי כוללים חמישה הרכבים כל אחד, עם תפקידים ומיקס ב־`src/lib/band/styles.js` ועיבוד בזמן אמת ב־`src/lib/band/session.js`.
 - Audio engine: BackingTrackEngine (FluidSynth WASM + Custom SF3 + native JSON style format)
 - **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs` כוללת 33 חבילות SF3 מקוריות. `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite. ברירת המחדל של SoundFontPlayer היא `custom-v1` בבאקינג טראקס ובתרגילים הריאקטיביים. JJazzLab נשמר להשוואה.
 - לפני שינויי סאונד לקרוא `custom-soundfont-v1/docs/PROJECT.md` ו־`docs/RELEASE-2026-12-20.md` באותה תיקייה. הערות מריו ב־`docs/status.json` בשדה `ownerNote`, ב־`feedback/style-notes.json` וב־`feedback/ratings.json` קודמות למדדים. להפעיל `node custom-soundfont-v1/tools/dashboard.mjs` ולפתוח http://localhost:5198 להאזנה להרכבים.

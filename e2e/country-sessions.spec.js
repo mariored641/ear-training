@@ -70,3 +70,59 @@ test('all country bands export audio over the same slash and split chart, with e
   })
   expect(result).toEqual(bands.map(s => s.id))
 })
+
+test('country lesson restores by track even when the retired style has a different personal alias', async ({ page }) => {
+  await page.goto('/backing-tracks')
+  for (const [tempo, expected] of [[71, 98], [83, 83]]) {
+    await page.evaluate(async tempo => {
+      const { lessonPreset } = await import('/src/data/lessonBackingTracks.js')
+      const preset = lessonPreset(4, 'blues-Em', 'rotate')
+      const save = (id, data) => localStorage.setItem('et.state.v1.' + id, JSON.stringify({ v: 1, data }))
+      localStorage.setItem('ear-training:language', 'en')
+      save('backing-lessons.loaded', { value: preset.id })
+      save('backing-tracks', { genre: 'country_folkball', tempo, selectedKey: preset.key, chords: preset.chords, barCount: 12 })
+    }, tempo)
+    await page.reload()
+    await expect(page.locator('.bp-style-name')).toContainText('90s Country Rock')
+    await expect(page.getByRole('button', { name: expected + ' bpm' })).toBeVisible()
+    await expect(page.locator('.chord-bar-btn')).toHaveCount(12)
+  }
+})
+
+test('personal country saves: all old styles resolve, waltz stays in 3/4 across reloads', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
+  await page.goto('/backing-tracks')
+  const checked = await page.evaluate(async () => {
+    const { REMOVED_STYLE_ALIASES, GENRE_CATALOG } = await import('/src/components/backing-tracks/useBackingTrackEngine.js')
+    const { loadStyleById } = await import('/src/lib/style-engine/StyleLoader.js')
+    const country = GENRE_CATALOG.find(c => c.category === 'country').subtypes
+    const old = Object.keys(REMOVED_STYLE_ALIASES).filter(id => id.startsWith('country_'))
+    for (const id of old) {
+      const target = REMOVED_STYLE_ALIASES[id]
+      const style = await loadStyleById(target)
+      if (id === 'country_waltz') {
+        if (style.timeSignature !== '3/4') throw Error('waltz meter')
+      } else if (!country.some(s => s.id === target) || style.kind !== 'band') throw Error(id)
+    }
+    const chords = ['D', 'G', 'A', 'D'].map(root => ({ root, quality: 'major', extensions: [], beats: 3 }))
+    localStorage.setItem('bt_my_progressions', JSON.stringify([{
+      id: 'legacy', name: 'Old waltz', chords, genre: 'country_waltz', tempo: 79,
+      key: { root: 'D', type: 'major' }, barCount: 4,
+    }]))
+    return [country.length, old.length]
+  })
+  expect(checked).toEqual([5, 10])
+  await page.getByTitle('Templates').click()
+  await page.getByText(/My Progressions/).click()
+  await expect(page.locator('.my-prog-item-meta')).toContainText('Jazz Waltz')
+  await page.getByText('Old waltz').click()
+  const check = async () => {
+    await expect(page.locator('.bp-style-name')).toContainText('Jazz Waltz')
+    await expect(page.getByRole('button', { name: '79 bpm' })).toBeVisible()
+    await expect(page.locator('.chord-bar-btn')).toHaveCount(4)
+  }
+  await check()
+  await page.waitForTimeout(500)
+  await page.reload()
+  await check()
+})

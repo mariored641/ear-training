@@ -51,20 +51,7 @@ export const GENRE_CATALOG = [
     category: 'country',
     label: 'Country',
     icon: '🤠',
-    subtypes: [
-      ...bandEntries('country'),
-      // Audition only: keep the old IDs resolvable for lessons and saved charts.
-      { id: 'country_train',    label: 'Country Train Bt', bpm: 80,  sty: '/styles/Country/CountryTrain Bt.sty',        human: 'rock' },
-      { id: 'country_finger',   label: 'Finger Pickin',   bpm: 68,  sty: '/styles/Country/FingerPickin.sty',            human: 'rock' },
-      { id: 'country_modern',   label: 'Mod Pickin!',     bpm: 96,  sty: '/styles-appdata/Yamaha/ModPickin!.T151.STY',  human: 'rock' },
-      { id: 'country_brothers', label: 'Cntry Brothers',  bpm: 92,  sty: '/styles/Country/CntryBrothers.S624.prs',      human: 'rock' },
-      { id: 'country_shuffle',  label: 'Country Shuffle', bpm: 126, sty: '/styles/Country/CountryShuffle.S477.bcs',     human: 'rock' },
-      { id: 'country_modpop',   label: 'Mod Cntry Pop',   bpm: 68,  sty: '/styles/Country/ModCntryPop.S096.prs',        human: 'rock' },
-      { id: 'country_waltz',    label: 'Swing Waltz',     bpm: 74,  sty: '/styles/Country/SwingWaltz.S714.prs',           human: 'rock' },
-      { id: 'country_ballad',   label: 'Pop Ballad',      bpm: 77,  sty: '/styles/Country/PopBallad.S540.prs',            human: 'rock' },
-      { id: 'country_90sgpop',  label: "90's Guitar Pop", bpm: 100, sty: "/styles/Country/90'sGuitarPop.S080.prs",        human: 'rock' },
-      { id: 'country_folkball', label: 'Folk Ballad',     bpm: 71,  sty: '/styles/Country/Folkball.S702.sty',             human: 'rock' },
-    ],
+    subtypes: bandEntries('country'),
   },
   {
     // Generative styles: no fixed patterns — bass lines, comping, grooves and fills

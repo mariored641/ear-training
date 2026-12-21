@@ -169,6 +169,26 @@
    "status": "open",
    "notes": "לקרוא feedback/style-notes.json ואת ownerNote לפני כל שינוי. אם אין סימונים, לבדוק קודם את פערי העוצמה ב־tpl_dreamy_d_mixo וב־blues_kool. אין צורך בסבב דירוג כלי־כלי.",
    "created": "2026-12-20"
+  },
+  {
+   "id": 18,
+   "title": "ליצור צליל פדל סטיל ייעודי לקאנטרי",
+   "area": "library",
+   "priority": 1,
+   "who": "agents",
+   "status": "open",
+   "notes": "להתחיל ב־country_nashville מול הגיטרה הנקייה הקיימת. לבדוק צליל מתמשך, כניסה הדרגתית וכיפוף של קול אחד מול קול יציב. ראו PROJECT.md.",
+   "created": "2026-12-21"
+  },
+  {
+   "id": 19,
+   "title": "לשפר את הבנג׳ו כך שיהיה מזוהה מיד כבנג׳ו",
+   "area": "0:105",
+   "priority": 1,
+   "who": "agents",
+   "status": "open",
+   "notes": "משוב מהאזנת הקאנטרי. להשוות את אותו גלגול ב־country_bluegrass ב־164 BPM, לבד ובמיקס. לבדוק התקפה, תהודת הממברנה ודעיכה. ראו PROJECT.md.",
+   "created": "2026-12-21"
   }
  ]
 }

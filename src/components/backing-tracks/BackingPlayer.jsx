@@ -117,7 +117,7 @@ function GenrePopup({ genre, onGenreChange, onClose }) {
               {t(`backing.genreCategories.${cat.category}`, { defaultValue: cat.label })}
             </div>
             <div className="bp-genre-items">
-              {cat.subtypes.filter(sub => cat.category !== 'country' || !sub.sty).map(sub => (
+              {cat.subtypes.map(sub => (
                 <button
                   key={sub.id}
                   className={`bp-genre-item${genre === sub.id ? ' active' : ''}`}

@@ -216,7 +216,7 @@ const EASY = { kind: 'easy' }
 add('amg7-easy-pop', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_southern', EASY)
 add('amg7-easy-rockballad', 'am-g7', 'amg7_2x2', A_MINOR, 'rock_power_ballad', EASY)
 add('amg7-easy-blues', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_british', EASY)
-add('amg7-easy-country', 'am-g7', 'amg7_2x2', A_MINOR, 'country_ballad', EASY)
+add('amg7-easy-country', 'am-g7', 'amg7_2x2', A_MINOR, 'country_nashville', EASY)
 add('amg7-easy-reggae', 'am-g7', 'amg7_2x2', A_MINOR, 'reggae', EASY)
 add('amg7-easy-jazz', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_twelve', EASY)
 add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_minor', EASY)
@@ -224,8 +224,8 @@ add('amg7-easy-soul', 'am-g7', 'amg7_2x2', A_MINOR, 'blues_minor', EASY)
 add('cg7-easy-pop', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_southern', EASY)
 add('cg7-easy-rockballad', 'c-g7', 'cg7_2x2', C_MAJOR, 'rock_power_ballad', EASY)
 add('cg7-easy-blues', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_british', EASY)
-add('cg7-easy-country', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_train', EASY)
-add('cg7-easy-folk', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_finger', EASY)
+add('cg7-easy-country', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_freight', EASY)
+add('cg7-easy-folk', 'c-g7', 'cg7_2x2', C_MAJOR, 'country_nashville', EASY)
 add('cg7-easy-reggae', 'c-g7', 'cg7_2x2', C_MAJOR, 'reggae', EASY)
 add('cg7-easy-jazz', 'c-g7', 'cg7_2x2', C_MAJOR, 'blues_twelve', EASY)
 
@@ -237,14 +237,14 @@ add('amg7-rock-a', 'am-g7', 'amg7_8', A_MINOR, 'rock_gallop', yt('ltNkY689lWo', 
 add('amg7-jazz', 'am-g7', 'amg7_16', A_MINOR, 'jazz_cool', yt('mdMnJsp9D6Q', 'Am G7 - jazz', 16, 8))
 add('amg7-rock', 'am-g7', 'amg7_16', A_MINOR, 'rock_classic', yt('bFeBdPQOhmc', 'Am G7 - 1 - rock', 16, 8))
 add('amg7-blues', 'am-g7', 'amg7_16', A_MINOR, 'blues_minor', yt('w2_5wVL4I8c', 'Am G7 - 1 - blues', 16, 8))
-add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_ballad', yt('1mZxzUTpEOM', 'Am G7 - 1 - country ballad', 16, 8))
+add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_nashville', yt('1mZxzUTpEOM', 'Am G7 - 1 - country ballad', 16, 8))
 add('amg7-punk', 'am-g7', 'amg7_24', A_MINOR, 'rock_strip', yt('CVbakqNZVhY', 'Am G7 - 2 - punk rock ballad', 24, 6))
 
 // C–G7 from Mario's videos (lessons 8, 12)
 add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_swing', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
 add('cg7-rockballad', 'c-g7', 'cg7_16', C_MAJOR, 'rock_power_ballad', yt('dxOLtSksx78', 'C-G7 - Rock Ballad', 16, 8))
 add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_british', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
-add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_modern', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
+add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_highway', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
 add('cg7-bossa', 'c-g7', 'cg7_4', C_MAJOR, 'latin_bossa', SUGGESTED)
 add('cg7-funk', 'c-g7', 'cg7_16', C_MAJOR, 'blues_texas', SUGGESTED)
 
@@ -261,7 +261,7 @@ const MAJOR_BLUES = [
 // Answer 5: vary the styles; a style may come back, but never on neighbouring keys.
 const MAJOR_BLUES_STYLES = [
   'blues_twelve', 'blues_british', 'rock_power_ballad', 'rock_southern',
-  'country_modern', 'country_train', 'rock_southern', 'reggae',
+  'country_highway', 'country_freight', 'rock_southern', 'reggae',
 ]
 MAJOR_BLUES.forEach(([k, vid, title], i) => {
   const genre = MAJOR_BLUES_STYLES[i % MAJOR_BLUES_STYLES.length]
@@ -277,7 +277,7 @@ const MINOR_BLUES = [
 ]
 const MINOR_BLUES_STYLES = [
   'blues_minor', 'blues_british', 'rock_power_ballad', 'blues_twelve',
-  'country_folkball', 'country_ballad', 'rock_southern', 'reggae',
+  'country_highway', 'country_nashville', 'rock_southern', 'reggae',
 ]
 MINOR_BLUES.forEach(([k, vid, title], i) => {
   const genre = MINOR_BLUES_STYLES[i % MINOR_BLUES_STYLES.length]
@@ -290,19 +290,19 @@ add('cfg-rock', 'c-f-g', 'cgfc', C_MAJOR, 'rock_strip', yt('csvL9jF5bmI', 'C F G
 add('cfg-spanish', 'c-f-g', 'cgfc', C_MAJOR, 'latin_chacha', yt('zAnirdGcRK8', 'C F G - Spanish dance', 4, 20))
 add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_cool', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
 add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_british', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
-add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_train', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
+add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_freight', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
 add('cfg-pop', 'c-f-g', 'cfgc', C_MAJOR, 'rock_southern', SUGGESTED)
 
 // Am–Dm–Em (lesson 6; reused in 8)
 add('amdmem-rockballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'rock_power_ballad', yt('1SYXYoD3jVA', 'Am Dm Em - Rock Ballad', 4, 40))
-add('amdmem-countryballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'country_folkball', yt('JFIVJp0h1q0', 'Am Dm Em - Country Ballad', 4, 40))
+add('amdmem-countryballad', 'am-dm-em', 'am_em_dm_am', A_MINOR, 'country_nashville', yt('JFIVJp0h1q0', 'Am Dm Em - Country Ballad', 4, 40))
 add('amdmem-blues', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'blues_twelve', yt('dl9ittae9Aw', 'Am Dm Em - Blues', 4, 20))
-add('amdmem-country', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'country_brothers', yt('-Xsuwj5X_zU', 'Am Dm Em - Country', 4, 20))
+add('amdmem-country', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'country_highway', yt('-Xsuwj5X_zU', 'Am Dm Em - Country', 4, 20))
 add('amdmem-rock', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'rock_southern', yt('SzPklzLpKGk', 'Am Dm Em - Rock 1', 4, 20))
 add('amdmem-bossa', 'am-dm-em', 'am_dm_em_am', A_MINOR, 'latin_bossa', SUGGESTED)
 
 // C / Am diatonic chords (lesson 7; reused in 8)
-add('cam-easy', 'c-am-chords', 'easy_c_16', C_MAJOR, 'country_ballad', yt('Y3DvRERF4Jc', 'Easy chords - C Major ballad', 16, 8))
+add('cam-easy', 'c-am-chords', 'easy_c_16', C_MAJOR, 'country_nashville', yt('Y3DvRERF4Jc', 'Easy chords - C Major ballad', 16, 8))
 add('cam-ballad', 'c-am-chords', 'ballad_c_20', C_MAJOR, 'rock_power_ballad', yt('zaAwbG0rONQ', 'C major - ballad', 20, 3))
 add('cam-slowrock', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'rock_southern', yt('TGjr87jho14', 'slow chords - C major+A minor - slow rock', 24, 8))
 add('cam-slowblues', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_twelve', yt('-t0qDsSYBqg', 'slow chords - C major+A minor - slow blues', 24, 8))

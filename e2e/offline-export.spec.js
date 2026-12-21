@@ -9,12 +9,12 @@ test('offline export: exact repetitions, intro → main → ending, frames cover
     const { lessonPreset } = await import('/src/data/lessonBackingTracks.js');
     const { prepareEngine, driveOffline, renderAudio } = await import('/src/lib/video-export/offlineExport.js');
     const p = lessonPreset(5, 'cfg-country');
-    const { engine, beatsPerBar } = await prepareEngine(p);
+    const { engine, style, beatsPerBar } = await prepareEngine(p);
     const run = driveOffline(engine, { tempo: p.tempo, beatsPerBar, repetitions: 3 });
     const phases = [...new Set(run.beats.map(b => b.phase))];
-    // Native styles can play a fill over the final bar of a pass.
+    if (style.id !== 'country_freight') throw Error('unexpected C-F-G band ' + style.id);
     const mainBeats = run.beats.filter(b => b.phase === 'main' || b.phase === 'fill').length;
-    const { left } = await renderAudio(run.events, run.endSec + 1.5, 24000);
+    const { left } = await renderAudio(run.events, run.endSec + 1.5, 24000, style);
     let peak = 0; for (let i = 0; i < left.length; i += 7) peak = Math.max(peak, Math.abs(left[i]));
     return {
       phases, mainBeats, progBeats: engine._totalProgBeats, endSec: run.endSec, beatSec: run.beatSec,
@@ -62,5 +62,5 @@ test('all lesson arrangements load, play two full passes and render each new ban
     }
     return bands.size;
   });
-  expect(rendered).toBe(10);
+  expect(rendered).toBe(13);
 });

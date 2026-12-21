@@ -62,6 +62,17 @@ export const REMOVED_STYLE_ALIASES = {
   pop_hiphop: 'rock_southern',
   pop_chart: 'rock_southern',
   pop_uk: 'rock_classic',
+  country_ballad: 'country_nashville',
+  country_folkball: 'country_nashville',
+  country_finger: 'country_nashville',
+  country_train: 'country_freight',
+  country_brothers: 'country_highway',
+  country_modern: 'country_highway',
+  country_modpop: 'country_nashville',
+  country_90sgpop: 'country_highway',
+  country_shuffle: 'country_western',
+  // Keep three beats per bar and the user's tempo on personal waltz charts.
+  country_waltz: 'jazz_waltz',
 }
 
 // ─── Flat maps built from catalog ─────────────────────────────────────────────
@@ -797,15 +808,12 @@ export function transposeChordProgression(chords, semitones, targetRoot, targetT
 // ─── Generative styles: defaults + runtime catalog ────────────────────────────
 // A generative style borrows its default chords/preset from the family it belongs to.
 
-const GEN_DEFAULTS_FROM = { jazz: 'jazz_swing', latin: 'latin_bossa', blues: 'blues_funk', rock: 'rock_pop', country: 'country_train' }
+const GEN_DEFAULTS_FROM = { jazz: 'jazz_swing', latin: 'latin_bossa', blues: 'blues_funk', rock: 'rock_pop', country: 'country_freight' }
 
 function ensureGenDefaults(id, family, tempo) {
   if (GENRE_DEFAULTS[id]) return
   const base = GENRE_DEFAULTS[GEN_DEFAULTS_FROM[family] ?? 'jazz_swing'] ?? GENRE_DEFAULTS.jazz_swing
   GENRE_DEFAULTS[id] = { ...base, tempo: tempo ?? base.tempo }
-}
-for (const sub of GENRE_CATALOG.find(c => c.category === 'generative').subtypes) {
-  ensureGenDefaults(sub.id, sub.family, sub.bpm)
 }
 
 // ─── Template styles: defaults + runtime catalog ──────────────────────────────
@@ -864,6 +872,9 @@ export function templateOriginalPreset(genreId, style) {
 }
 
 for (const style of BAND_STYLES) ensureTemplateDefaults(style.id, style)
+for (const sub of GENRE_CATALOG.find(c => c.category === 'generative').subtypes) {
+  ensureGenDefaults(sub.id, sub.family, sub.bpm)
+}
 
 function mergeTemplateCatalog(entries) {
   const cat = GENRE_CATALOG.find(c => c.category === 'template')
@@ -989,7 +1000,7 @@ function initialBackingState() {
     const { value } = readLastState('backing-lessons.loaded', 1, { value: null })
     const match = /^L(\d+)-([^~]+)/.exec(value)
     const preset = match && lessonPreset(Number(match[1]), match[2])
-    if (preset && BAND_STYLES.some(s => s.id === preset.genre)) {
+    if (saved.genre !== 'country_waltz' && preset && BAND_STYLES.some(s => s.id === preset.genre)) {
       if (saved.tempo === GENRE_DEFAULTS[saved.genre]?.tempo) saved.tempo = preset.tempo
       saved.genre = preset.genre
     } else {
@@ -1693,7 +1704,10 @@ export function useBackingTrackEngine() {
     const newChords = prog.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
     setChordsState(newChords)
     chordsRef.current = newChords
-    const count = progressionBarCount(newChords, beatsPerBarRef.current)
+    // A newly selected style may still be loading. Use the saved meter here.
+    const meter = prog.genre === 'country_waltz' || prog.genre === 'jazz_waltz' ? 3
+      : prog.genre ? 4 : beatsPerBarRef.current
+    const count = progressionBarCount(newChords, meter)
     setBarCountState(count)
     barCountRef.current = count
 
