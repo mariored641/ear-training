@@ -139,7 +139,7 @@
   },
   "0:25": {
     "file": "000-025.sf3",
-    "bytes": 1203238,
+    "bytes": 1201184,
     "name": "Steel Acoustic Guitar",
     "family": "guitar",
     "role": "guitar",
@@ -149,7 +149,7 @@
       "meta-steel"
     ],
     "edition": "2026-12-23",
-    "sha256": "484a5cb900e7f840229b12278133f27f968495f0271b839ec6b593738c67260f"
+    "sha256": "8a176b4d70b0014f4f8469057c6062f134f70f66862d88af0af4b1fcd498d166"
   },
   "0:26": {
     "file": "000-026.sf3",
@@ -167,7 +167,7 @@
   },
   "0:27": {
     "file": "000-027.sf3",
-    "bytes": 582794,
+    "bytes": 587180,
     "name": "Clean Guitar",
     "family": "guitar",
     "role": "guitar",
@@ -177,11 +177,11 @@
       "hollow"
     ],
     "edition": "2026-12-23",
-    "sha256": "ada3523f2f9d2d25319b41bd06da636df2247f2da1c88b314b8f337f091e119b"
+    "sha256": "80d2f890024c572c0d1ae49f65eab7873868b763b8bf0df0a29622911744c54f"
   },
   "0:28": {
     "file": "000-028.sf3",
-    "bytes": 176046,
+    "bytes": 176072,
     "name": "Muted Guitar",
     "family": "guitar",
     "role": "guitar",
@@ -192,7 +192,7 @@
       "emily"
     ],
     "edition": "2026-12-23",
-    "sha256": "4cfe845cab955233383cf88286e95106bc0b11eb2d70dccdf9b43e54da223e77"
+    "sha256": "33212db9be5102e3a5d12a08cfa2e77436c609e06944139df333328ee55e95af"
   },
   "0:29": {
     "file": "000-029.sf3",

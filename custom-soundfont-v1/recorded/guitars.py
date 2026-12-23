@@ -218,13 +218,18 @@ def balance(p,x):
     return x if curve is None else L.tone_curve(x,curve,L.THIRD)
 
 
-def _thump(x,k,goal=-12.,most=14.):
-    """The thump of a damped note: its fundamental, measured against the loudness of the note. The tone curve is fitted on
-    parts that mostly sit on the low strings, and what it takes out at 250-600 Hz there is the body of the high notes
-    (they came out thin, which a reggae skank showed at once). Give every note its own body back."""
-    f = hz(k)
-    if k < 52:
+# Least share of the fundamental in the loudness of a note, and the most to add for it, in dB. See _body().
+BODY = {27: (-11.,5.), 28: (-12.,18.)}
+
+
+def _body(p,x,k):
+    """Give each note its own fundamental. The tone curves are fitted on parts that mostly sit on the low strings, and what
+    they take out at 250-600 Hz there is the body of the high notes: muted notes came out 8 to 26 dB thinner than the version
+    the owner rated 9, which a reggae skank showed at once."""
+    if p not in BODY or k < 52:
         return x
+    goal,left = BODY[p]
+    f = hz(k)
     for _ in range(2):
         m = L.mono(x)
         i = int(np.argmax(np.abs(m) > .1*np.abs(m).max()))
@@ -232,8 +237,9 @@ def _thump(x,k,goal=-12.,most=14.):
         fr = np.fft.rfftfreq(1<<16,1/R)
         power = np.abs(np.fft.rfft(s,1<<16))**2/(1<<15)/len(s)
         share = 10*np.log10(power[(fr >= .7*f) & (fr < 1.45*f)].sum()+1e-14)-loud(s,.2)
-        x = eq(x,('bell',1.1*f,1.,float(np.clip(goal-share,0,most))))
-        most = 4.
+        more = float(np.clip(goal-share,0,left))
+        left -= more
+        x = eq(x,('bell',1.1*f,1.,more))
     return x
 
 
@@ -807,9 +813,7 @@ def _build(p):
     reel = Reel(f'g{p}',quality=t.quality,rate=rate,channels=2 if side else 1,gap=.035)
     for lo,hi,k in ranges(p):
         for layer in sorted(set(i for i,_ in bins)):
-            x = balance(p,voice(p,k,layer))
-            if p == 28:
-                x = _thump(x,k)
+            x = _body(p,balance(p,voice(p,k,layer)),k)
             m = L.mono(x)
             gain = level(m,p)
             # SF3 attenuation cannot amplify above full scale. Tame just the

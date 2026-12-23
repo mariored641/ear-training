@@ -44,9 +44,9 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 0:16 | Drawbar Organ | 419 | our synthesis | Tonewheels, contact clicks, scanner chorus, slow rotary speaker |
 | 0:18 | Rock Organ | 487 | our synthesis | Tonewheels through a driven, fast rotary speaker |
 | 0:24 | Nylon Guitar | 426 | CC0 recording: meta-nylon | Classical guitar, finger and soft pick |
-| 0:25 | Steel Acoustic Guitar | 1175 | CC0 recording: meta-steel | Strummed steel-string, every fret, two takes left and right like a doubled part |
+| 0:25 | Steel Acoustic Guitar | 1173 | CC0 recording: meta-steel | Strummed steel-string, every fret, two takes left and right like a doubled part |
 | 0:26 | Jazz Guitar | 396 | CC0 recording: archtop | Archtop pickup through our small amplifier model, plus its microphone |
-| 0:27 | Clean Guitar | 569 | CC0 recording: hollow | Hollow body through our open-back amplifier model |
+| 0:27 | Clean Guitar | 573 | CC0 recording: hollow | Hollow body through our open-back amplifier model |
 | 0:28 | Muted Guitar | 172 | CC0 recording: hollow, emily | Damped strings, four takes per note |
 | 0:29 | Overdrive Guitar | 681 | CC0 recording: fsbs-direct | Direct guitar through our British amplifier model; whole power chords on keys 88-111 |
 | 0:30 | Distortion Guitar | 973 | CC0 recording: fsbs-direct | Direct guitar through our high-gain amplifier model; whole power chords on keys 88-111 |

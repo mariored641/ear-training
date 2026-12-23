@@ -131,7 +131,7 @@
     },
     "0:25": {
       "file": "000-025.sf3",
-      "bytes": 1203238,
+      "bytes": 1201184,
       "name": "Steel Acoustic Guitar",
       "family": "guitar",
       "role": "guitar",
@@ -157,7 +157,7 @@
     },
     "0:27": {
       "file": "000-027.sf3",
-      "bytes": 582794,
+      "bytes": 587180,
       "name": "Clean Guitar",
       "family": "guitar",
       "role": "guitar",
@@ -170,7 +170,7 @@
     },
     "0:28": {
       "file": "000-028.sf3",
-      "bytes": 176046,
+      "bytes": 176072,
       "name": "Muted Guitar",
       "family": "guitar",
       "role": "guitar",

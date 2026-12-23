@@ -262,9 +262,26 @@ def meta_steel(key, layer):
     raise KeyError(key)
 
 
-def steel(lo=40, hi=84, width_=.7, late=.009, target=-21, quality=3.2):
-    """Strummed steel-string: two different takes of every note, left and right and 9 ms apart, like a guitarist who doubles the
-    part. The second take is the neighbouring fret. Neighbouring velocities swap the takes, so no two strums are the same."""
+def in_phase(a, b, up_a, up_b, f, near=.009, reach=.0055):
+    """How late the second take of a doubled note should start, in seconds, near 9 ms: where its first three harmonics add to
+    those of the first take. On headphones any delay will do, but a phone plays both sides through one speaker, and there an
+    unlucky delay cancels the note (the fundamental of D4 lost 19 dB). a, b: the takes; up_a, up_b: their pitch ratios."""
+    n = int(.42 * R)
+    w = np.hanning(2 * n)[n:]
+    X, Y = (np.fft.rfft(np.interp(np.arange(n) * up, np.arange(len(x)), x) * w, 1 << 16) for x, up in ((a, up_a), (b, up_b)))
+    fr = np.fft.rfftfreq(1 << 16, 1 / R)
+    d = np.arange(near - reach, near + reach, 2 / R)
+    score = -.15 * np.abs(d - near) / reach
+    for h, g in ((1, 1.0), (2, .7), (3, .4)):
+        m = (fr > (h - .2) * f) & (fr < (h + .2) * f)
+        cross = X[m].conj() * Y[m]
+        score += g * (cross[None] * np.exp(-2j * np.pi * fr[m][None] * d[:, None])).sum(1).real / np.sqrt((np.abs(X[m]) ** 2).sum() * (np.abs(Y[m]) ** 2).sum())
+    return float(d[np.argmax(score)])
+
+
+def steel(lo=40, hi=84, width_=.7, target=-21, quality=3.2):
+    """Strummed steel-string: two different takes of every note, left and right and some 9 ms apart, like a guitarist who doubles
+    the part. The second take is the neighbouring fret. Neighbouring velocities swap the takes, so no two strums are the same."""
     I = Inst(25, 'Steel Acoustic', quality=quality)
     layers = [(2, 0, 84), (3, 85, 127)]
     secs = lambda k: 1.9 if k < 53 else 1.6 if k < 65 else 1.2 if k < 77 else .9
@@ -280,8 +297,10 @@ def steel(lo=40, hi=84, width_=.7, late=.009, target=-21, quality=3.2):
         g = min(0, target - loud(x))
         y, loop, slope = fundamental_tail(x, k, secs(k) - .12, R, harmonics=16)
         I.n += 1
-        bank_[k, l] = (Sample(f'steel{k}_{l}', y, R, k, loop=loop), g, dict(hold=secs(k) - .12, decay=100 / max(slope, 6), sustain_db=-100))
+        lead = int(.016 * R)                             # silence the later take can start in: exact to the sample, unlike a delay
+        bank_[k, l] = (Sample(f'steel{k}_{l}', np.r_[np.zeros(lead), y], R, k, loop=(loop[0] + lead, loop[1] + lead)), g, dict(hold=secs(k) - .12, decay=100 / max(slope, 6), sustain_db=-100))
     clip_ = lambda k: min(hi, max(lo, k))
+    delays = {}
     for key in range(0, 128):
         if key < lo - 1 or key > hi + 1:
             if key not in (0, hi + 2):
@@ -290,15 +309,16 @@ def steel(lo=40, hi=84, width_=.7, late=.009, target=-21, quality=3.2):
             pairs = [(clip_(key), clip_(key + (1 if key == 0 else -1)))]
         else:
             span, pairs = (key, key), [(clip_(key), clip_(key + 1)), (clip_(key - 1), clip_(key))]
-            if pairs[0][0] == pairs[0][1]:
-                pairs[0] = (hi, hi - 1)
-            if pairs[1][0] == pairs[1][1]:
-                pairs[1] = (lo + 1, lo)
+            pairs = [p if p[0] != p[1] else (hi, hi - 1) if key >= hi else (lo, lo + 1) for p in pairs]     # the two ends of the neck
         for l, v0, v1 in layers:
             for i, v in narrow(v0, v1, len(pairs)):
-                for side_, r in zip((-width_, width_), pairs[i]):
+                ups = [2 ** ((clip_(key) - r) / 12) for r in pairs[i]]
+                if (key, l, i) not in delays:
+                    delays[key, l, i] = in_phase(*(bank_[r, l][0].data[lead:] for r in pairs[i]), *ups, hz(clip_(key)))
+                for side_, r, up in zip((-width_, width_), pairs[i], ups):
                     sm, g, env = bank_[r, l]
-                    I.p.zones.append(Zone(sm, key=span, vel=v, gain_db=g, pan=side_, delay=late if side_ > 0 else 0.0, **env,
+                    late = delays[key, l, i] if side_ > 0 else 0.0
+                    I.p.zones.append(Zone(sm, key=span, vel=v, gain_db=g, pan=side_, start=lead - round(late * up * R), **env,
                                           release=.28, reverb=.09, attack=.0006, cutoff_hz=19000, vel_to_cutoff_cents=-1200))
     return I
 
