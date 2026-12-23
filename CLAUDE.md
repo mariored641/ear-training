@@ -178,12 +178,12 @@ Production: https://ear-training-rose.vercel.app
   - כל אקורד תומך ב-`beats: 2` (חצי בר) — מוצג side-by-side ב-ChordProgressionEditor
   - MAX_BARS הוגדל ל-64
 - **משימה פתוחה**: תמיכה במשקלים 5/4, 6/8, 7/4 דורשת .sty files נוספים מ-JJazzLab
-- **Live Fretboard**: `backing-tracks/LiveFretboard.jsx` — פאנל צוואר אינטראקטיבי מתחת לפרוגרשן
-  - מציג נקודות סולם (אפור) + עיגולי ארפג'ו (cyan) בזמן אמת עם האקורד המנוגן
-  - Root selector: Auto (עוקב אחר שורש האקורד) או קבוע
-  - Scale selector: כל הסולמות מ-allScalesData
-  - Polyscale mode: סולם + שורש נפרד לכל אקורד בפרוגרשן
-  - משתמש ב-`AllScalesFretboard` מחטיבת הפוזיציות (ייבוא, לא שכפול)
+- **צוואר חי / Live Fretboard** (פריסת "ציר זמן", 2026-12): `backing-tracks/LiveFretboard.jsx`. לשונית הצוואר מחליפה את לוח האקורדים בתצוגה מלאה (`neckView`, נשמר), לא פופאפ. **האקורדים מופיעים פעם אחת בלבד**, על ציר הזמן.
+  - `ChordTimeline.jsx` + לוגיקה טהורה ב-`lib/chordTimeline.js`: תיבות רצופות על אותו אקורד = מקטע אחד, הרוחב = משך האקורד. נוכחי = ירוק, הבא = הבהוב אדום מאותו שעון של העיגולים על הצוואר (`getTransportPosition`). אין טיימרים ואין אנימציות CSS להבהוב.
+  - `AllScalesFretboard` במצב `fluid` (אופציונלי): הצוואר נמתח לרוחב, ובמצב פוזיציה מצויר רק החלון של הפוזיציה (`positionFretWindow`), בלי גלילה.
+  - גלגל השיניים: מה כתוב על התווים, הדגשה, מבט קדימה, פוליסקייל. בורר הסגנון וכפתור הכלים (מפתח ברגים) יושבים בכותרת העמוד.
+  - סגנונות שמתנגנים תיבה-תיבה (generative / template / band) מפרסמים מיקום ב-`_onScheduleBeatGen`; בלי זה אין הבהוב וסמן.
+  - טסטים: `unit-tests/chordTimeline.test.js`, `e2e/neck-view.spec.js`.
 - **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildSegments, layoutTimeline, segmentOfChord, positionFretWindow } from '../src/lib/chordTimeline.js'
 import { OfflineEngine } from '../scripts/lib/offline-engine.mjs'
+import { BAND_STYLES } from '../src/lib/band/styles.js'
 import { parseChart } from '../scripts/lib/progressions.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -57,13 +58,13 @@ test('fret window: from the nut when the position fits, otherwise the position w
 
 // The live neck and the timeline read the transport. Bar-stream styles (generative, bands) used
 // to publish no position at all, so there was no next-chord blink on them.
-test('generative and band styles publish a chart position on every beat', async () => {
-  const read = (...p) => JSON.parse(fs.readFileSync(path.join(ROOT, ...p), 'utf8'))
-  const dir = path.join(ROOT, 'public', 'styles-native')
-  const all = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => f.endsWith('.json'))
-  for (const kind of ['generative', 'band']) {
-    const style = all.map(f => read('public', 'styles-native', f)).find(s => s.kind === kind)
-    assert.ok(style, `no ${kind} style found`)
+test('generative, template and band styles publish a chart position on every beat', async () => {
+  const native = path.join(ROOT, 'public', 'styles-native')
+  const all = fs.readdirSync(native, { recursive: true }).map(String).filter(f => f.endsWith('.json'))
+    .map(f => JSON.parse(fs.readFileSync(path.join(native, f), 'utf8')))
+  const styles = ['generative', 'template'].map(kind => all.find(s => s.kind === kind)).concat(BAND_STYLES[0])
+  for (const style of styles) {
+    const kind = style.kind
     const engine = new OfflineEngine()
     engine.setStyle(style)
     engine.setChordProgression(parseChart('Am | Dm | Em | Am'))
