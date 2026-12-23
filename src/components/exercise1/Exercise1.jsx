@@ -17,7 +17,7 @@ import { generateRandomNote } from '../../utils/noteGeneration';
 import { DEFAULT_EXERCISE1_SETTINGS } from '../../constants/defaults';
 import { REFERENCE_NOTE, NOTES } from '../../constants/notes';
 import './Exercise1.css';
-import { pause } from '../../utils/pageSounds';
+import { later, pause } from '../../utils/pageSounds';
 
 const Exercise1 = () => {
   const { t } = useTranslation();
@@ -97,7 +97,7 @@ const Exercise1 = () => {
     setWaitingForNext(false);
 
     // Mount/restore prepares the question silently.
-    if (autoplay) setTimeout(() => {
+    if (autoplay) later(() => {
       if (currentNoteRef.current) {
         console.log('About to play audio for new question:', currentNoteRef.current.fullNote);
         playQuestionAudio(currentNoteRef.current.hasPlayedC, currentNoteRef.current.fullNote);
@@ -137,7 +137,7 @@ const Exercise1 = () => {
       }
     } finally {
       // Reset flag after playing is done
-      setTimeout(() => {
+      later(() => {
         isPlayingRef.current = false;
       }, 100);
     }
@@ -192,14 +192,14 @@ const Exercise1 = () => {
       setWaitingForNext(true);
 
       // Wait 1 second then move to next
-      setTimeout(() => {
+      later(() => {
         setSessionState(prev => {
           if (prev.currentQuestion >= settings.numQuestions) {
             // Exercise complete
             return { ...prev, isComplete: true };
           } else if (settings.transition === 'auto') {
             // Auto transition - increment question number
-            setTimeout(() => loadNewQuestion(), 100);
+            later(() => loadNewQuestion(), 100);
             return {
               ...prev,
               currentQuestion: prev.currentQuestion + 1
@@ -219,7 +219,7 @@ const Exercise1 = () => {
       }));
 
       // Flash red for 0.5s then reset
-      setTimeout(() => {
+      later(() => {
         setSessionState(prev => ({
           ...prev,
           selectedNote: null,
@@ -237,7 +237,7 @@ const Exercise1 = () => {
         ...prev,
         currentQuestion: prev.currentQuestion + 1
       }));
-      setTimeout(() => loadNewQuestion(), 100);
+      later(() => loadNewQuestion(), 100);
     }
   };
 
@@ -288,7 +288,7 @@ const Exercise1 = () => {
         hasPlayedCAtStart: false, selectedNote: null, isCorrect: null,
         statusMessage: '', questionResults: []
       });
-      setTimeout(() => loadNewQuestion(), 100);
+      later(() => loadNewQuestion(), 100);
     } else if (id === 'custom') {
       // Mark settings as custom and open the panel
       const next = { ...settings, activeLevel: 'custom' };
@@ -315,7 +315,7 @@ const Exercise1 = () => {
       statusMessage: '',
       questionResults: []
     });
-    setTimeout(() => loadNewQuestion(), 100);
+    later(() => loadNewQuestion(), 100);
   };
 
   const handleStop = () => {
@@ -364,7 +364,7 @@ const Exercise1 = () => {
       statusMessage: '',
       questionResults: []
     });
-    setTimeout(() => loadNewQuestion(), 100);
+    later(() => loadNewQuestion(), 100);
   };
 
   if (sessionState.isComplete) {

@@ -1,8 +1,7 @@
 import * as Tone from 'tone';
-import { GUITAR, PIANO } from '../constants/ownSamples';
-import { OwnSampler, loadSet } from './ownSampler';
+import { InstrumentChoice } from './ownSampler';
 import { onLeavePage, onThisPage } from './pageSounds';
-import { startAudio } from './startAudio';
+import { isAudioAwake, startAudio } from './startAudio';
 
 /**
  * Centralized audio management using Tone.js with high-quality samples
@@ -10,60 +9,24 @@ import { startAudio } from './startAudio';
  */
 class AudioPlayer {
   constructor() {
-    this.sampler = null;              // loaded and ready, or null
-    this.loaded = null;               // the instrument it plays
-    this.currentInstrument = 'piano'; // the one asked for last: 'piano' or 'guitar'
-    this.initialized = false;
-    this.starting = null;             // the promise of init(), shared by everybody who calls it
-    this.loading = null;              // the promise of load(), likewise
+    this.choice = new InstrumentChoice(instrument => ({ volume: instrument === 'guitar' ? -3 : 0 }));
     this.run = 0;                     // stop() and every new melody cancel what still waits for its sound
     onLeavePage(() => this.stop());
   }
 
-  /** Everybody who asks while it is still loading waits for the same start. */
-  init() {
-    this.starting ??= (async () => {
-      await startAudio();
-      await this.load();
-      this.initialized = true;
-    })().catch(error => {
-      this.starting = null;
-      throw error;
-    });
-    return onThisPage(this.starting);
+  /** Awake, and loaded with the instrument asked for last? Exercises call init() before playing when it is not. */
+  get initialized() {
+    return isAudioAwake() && this.choice.ready;
   }
 
-  /** Load the instrument asked for last. A change of mind meanwhile counts for everybody who waits. */
-  load() {
-    this.loading ??= (async () => {
-      while (this.loaded !== this.currentInstrument) {
-        const instrument = this.currentInstrument;
-        const sampler = await this.createSampler(instrument);
-        if (instrument !== this.currentInstrument) {
-          sampler.dispose();
-          continue;
-        }
-        this.sampler?.dispose();
-        this.sampler = sampler;
-        this.loaded = instrument;
-      }
-    })().finally(() => { this.loading = null; });
-    return this.loading;
+  /** The sounds load at once; the audio itself may have to wait for the first touch. */
+  init() {
+    return onThisPage(Promise.all([startAudio(), this.choice.load()]));
   }
 
   /** The audio is awake and the chosen instrument is loaded. */
   async ready() {
-    await this.init();
-    await onThisPage(this.load());
-  }
-
-  /**
-   * @param {string} instrument - 'piano' or 'guitar'
-   * @returns {Promise<OwnSampler>} ready to play
-   */
-  async createSampler(instrument) {
-    const guitar = instrument === 'guitar';
-    return new OwnSampler(await loadSet(guitar ? GUITAR : PIANO), { volume: guitar ? -3 : 0 });
+    if (!this.initialized) await this.init();
   }
 
   /**
@@ -72,7 +35,7 @@ class AudioPlayer {
    * @returns {Promise} Promise that resolves when instrument is set
    */
   async setInstrument(instrument) {
-    this.currentInstrument = instrument;
+    this.choice.wanted = instrument;
     await this.ready();
   }
 
@@ -81,7 +44,7 @@ class AudioPlayer {
    * @returns {string} Current instrument type
    */
   getInstrument() {
-    return this.currentInstrument;
+    return this.choice.wanted;
   }
 
   /**
@@ -92,7 +55,7 @@ class AudioPlayer {
   async playNote(note, duration = 1) {
     const run = this.run;
     await this.ready();
-    if (run === this.run) this.sampler.triggerAttackRelease(note, duration);
+    if (run === this.run) this.choice.sampler.triggerAttackRelease(note, duration);
   }
 
   /**
@@ -119,7 +82,7 @@ class AudioPlayer {
         setTimeout(() => { if (run === this.run) onNoteStart(index, time); }, (time - now - 0.2) * 1000);
       }
 
-      this.sampler.triggerAttackRelease(note, noteDuration * 0.8, time);
+      this.choice.sampler.triggerAttackRelease(note, noteDuration * 0.8, time);
     });
   }
 
@@ -155,7 +118,7 @@ class AudioPlayer {
    */
   stop() {
     this.run++;
-    this.sampler?.silence();
+    this.choice.sampler?.silence();
   }
 
   /**
@@ -163,11 +126,7 @@ class AudioPlayer {
    */
   dispose() {
     this.stop();
-    this.sampler?.dispose();
-    this.sampler = null;
-    this.loaded = null;
-    this.initialized = false;
-    this.starting = null;
+    this.choice.dispose();
   }
 }
 

@@ -294,3 +294,49 @@ test('trying style after style does not pile up instruments, and an earlier styl
   expect(unload).toBeGreaterThan(0)
   expect(load - unload).toBeLessThan(20)
 })
+
+/** Every note the app sends to the synth, and packs that take their time. */
+async function openSlow(page, slowMs) {
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testNotes = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'midiNoteOn') window.testNotes.push({ ch: message.args[0], key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.route('**/*.sf3', async r => { await new Promise(done => setTimeout(done, slowMs)); await r.continue().catch(() => {}) })
+  await page.goto('/backing-tracks')
+}
+const notes = page => page.evaluate(() => window.testNotes.length)
+
+test('leaving while a style is still loading: the band does not start on the next screen', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 2500)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.waitForTimeout(800)
+  await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.waitForTimeout(9000)
+  expect(await notes(page)).toBe(0)
+})
+
+test('another style chosen while the first one loads: the new one plays, once', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 1500)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.waitForTimeout(500)
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Bluegrass' }).first().click()      // the style without drums
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => notes(page), { timeout: 15000 }).toBeGreaterThan(30)
+  await page.waitForTimeout(4000)
+  const played = await page.evaluate(() => window.testNotes.slice(20))
+  expect(played.filter(n => n.ch === 9 && [35, 36, 38, 42].includes(n.key)), 'no drummer of the first style').toEqual([])
+})

@@ -10,8 +10,11 @@ import * as Tone from 'tone';
 const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
 let waiting = false;
 
+/** False before the first touch, and again after a phone call or a locked screen. */
+export const isAudioAwake = () => Tone.getContext().state === 'running';
+
 export function startAudio() {
-  if (!waiting && Tone.getContext().state !== 'running') {
+  if (!waiting && !isAudioAwake()) {
     waiting = true;
     const wake = () => {
       Tone.start().then(() => {

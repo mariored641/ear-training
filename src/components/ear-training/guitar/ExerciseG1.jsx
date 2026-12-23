@@ -14,6 +14,7 @@ import AudioPlayer from '../../../utils/AudioPlayer';
 import { getMelody } from '../../../utils/melodyGeneration';
 import { checkNotePosition } from '../../../utils/fretboardCalculations';
 import '../shared/earTrainingShared.css';
+import { later } from '../../../utils/pageSounds';
 
 const LEVELS = [
   { number: 1, label: 'שלב 1 — תו בודד, מיתר A, פרטים 0-5' },
@@ -112,7 +113,7 @@ const ExerciseG1 = () => {
       melodyRef.current = melody;
       setSessionState(prev => ({ ...prev, currentMelody: melody, currentNoteIndex: 0, markedNotes: [], highlightedNote: null, noteAttempts: {} }));
       await AudioPlayer.setInstrument('guitar');
-      if (autoplay) setTimeout(() => {
+      if (autoplay) later(() => {
         if (!isPlayingRef.current && melodyRef.current) {
           isPlayingRef.current = true;
           AudioPlayer.playSequence(melodyRef.current.notes.map(n => n.fullNote), 100)
@@ -127,7 +128,7 @@ const ExerciseG1 = () => {
     sessionTotalRef.current = 0;
     setDone(false);
     setSessionState(initSession());
-    const tid = setTimeout(() => loadMelody(1, false), 150);
+    const tid = later(() => loadMelody(1, false), 150);
     return () => { clearTimeout(tid); AudioPlayer.stop(); };
   }, [level, numQuestions]);
 
@@ -141,13 +142,13 @@ const ExerciseG1 = () => {
       sessionTotalRef.current += 1;
       if (!noteAttempts[currentNoteIndex]) sessionFirstTryRef.current += 1;
       setFeedback('correct');
-      setTimeout(() => setFeedback(null), 500);
+      later(() => setFeedback(null), 500);
       setSessionState(prev => ({
         ...prev, markedNotes: newMarked,
         currentNoteIndex: allDone ? prev.currentNoteIndex : prev.currentNoteIndex + 1
       }));
       if (allDone) {
-        setTimeout(() => {
+        later(() => {
           const nextQ = sessionState.currentQuestion + 1;
           if (nextQ > stateRef.current.numQuestions) { setDone(true); }
           else {
@@ -158,7 +159,7 @@ const ExerciseG1 = () => {
       }
     } else {
       setFeedback('wrong');
-      setTimeout(() => setFeedback(null), 400);
+      later(() => setFeedback(null), 400);
       setSessionState(prev => ({ ...prev, noteAttempts: { ...prev.noteAttempts, [currentNoteIndex]: true } }));
     }
   };

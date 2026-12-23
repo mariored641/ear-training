@@ -13,7 +13,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { getChordLabel, TERMINOLOGY_TOGGLE_OPTIONS } from '../../../constants/chordTerminology';
 import '../shared/earTrainingShared.css';
-import { pause } from '../../../utils/pageSounds';
+import { later, pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 260-276 ────────────────────────────────────
 const LEVELS = [
@@ -145,13 +145,13 @@ const ExerciseH1 = () => {
   useEffect(() => {
     setQuestionIndex(0); setFirstTry(0); setDone(false);
     lastQuestionRef.current = null;
-    const tid = setTimeout(() => generate(false), 100);
+    const tid = later(() => generate(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions, voicing, termMode]);
 
   const advance = () => {
     if (questionIndex + 1 >= numQuestions) setDone(true);
-    else { setQuestionIndex(p => p + 1); setTimeout(generate, 100); }
+    else { setQuestionIndex(p => p + 1); later(generate, 100); }
   };
 
   // For levels 1-4: simple single-answer
@@ -162,8 +162,8 @@ const ExerciseH1 = () => {
     setAttempted(true);
     setFeedback(ok ? 'correct' : 'wrong');
     if (ok) setFirstTry(p => p + 1);
-    setTimeout(() => setFeedback(null), 600);
-    if (ok) setTimeout(advance, 800);
+    later(() => setFeedback(null), 600);
+    if (ok) later(advance, 800);
   };
 
   // For levels 5-6: slot-by-slot answer
@@ -180,17 +180,17 @@ const ExerciseH1 = () => {
         setAttempted(true);
       }
       const nextSlot = currentSlot + 1;
-      setTimeout(() => {
+      later(() => {
         setFeedback(null);
         if (nextSlot >= question.seqLen) {
-          setTimeout(advance, 400);
+          later(advance, 400);
         } else {
           setCurrentSlot(nextSlot);
         }
       }, 500);
     } else {
       setAttempted(true);
-      setTimeout(() => setFeedback(null), 500);
+      later(() => setFeedback(null), 500);
     }
   };
 
@@ -203,7 +203,7 @@ const ExerciseH1 = () => {
           currentLevel={level} onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/harmonic-isolated')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(generate, 100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(generate, 100); }}
           onBack={() => navigate('/category/ear-training/harmonic-isolated')}
           levelLabel={LEVELS.find(l => l.number === level)?.label} />
       </>

@@ -25,5 +25,11 @@ export async function onThisPage(promise) {
   return mine === page ? value : new Promise(() => {});
 }
 
+/** setTimeout for as long as this screen is open: the next question must not start over the next screen. */
+export function later(run, ms) {
+  const mine = page;
+  return setTimeout(() => { if (mine === page) run(); }, ms);
+}
+
 /** A wait inside a sequence of sounds. */
 export const pause = ms => onThisPage(new Promise(done => setTimeout(done, ms)));

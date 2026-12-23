@@ -12,6 +12,7 @@ import { usePersistentState } from '../../../utils/lastState';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as SFP from '../../../lib/soundfont/SoundFontPlayer';
+import { onThisPage } from '../../../utils/pageSounds';
 import i18n from '../../../i18n';
 import { buildRandomPool, buildDiatonicPool, pickNextChord, pickRandomKey } from './reactiveChordPool';
 import { SOUNDS, REVEAL_WINDOW_SEC } from './reactiveConstants';
@@ -164,7 +165,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
     if (!SFP.isReady() || !SFP.arePresetsLoaded(presets)) {
       setIsInitializing(true);
       try {
-        await SFP.init(() => {}, { presets });
+        await onThisPage(SFP.init(() => {}, { presets }));
       } catch (e) {
         setInitError(e?.message || i18n.t('earTraining.reactive.soundInitError'));
         setIsInitializing(false);
@@ -211,7 +212,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
 
     setIsPlaying(true);
     // tiny delay so program change settles before noteOn
-    setTimeout(() => playNextChord(), 80);
+    nextChordTimerRef.current = setTimeout(playNextChord, 80);
   }, [sound, mode, diatonicKey, sessionMinutes, playNextChord, stopSession]);
 
   const revealNow = useCallback(() => setRevealShown(true), []);

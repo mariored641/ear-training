@@ -1092,6 +1092,9 @@ export function useBackingTrackEngine() {
   const maxLoopsRef     = useRef(maxLoops)
   // Video export plays a fixed number of repetitions without touching the saved Repeats setting.
   const loopsOverrideRef = useRef(null)
+  const runRef          = useRef(0)      // every play() and stop() is a new run; a play() of an older run gives up
+  const startingRef     = useRef(false)  // play() is loading its sounds
+  const restartTimerRef = useRef(null)
   const genreRef        = useRef(genre)
   const barCountRef     = useRef(barCount)
   const tempoRef        = useRef(tempo)
@@ -1268,6 +1271,12 @@ export function useBackingTrackEngine() {
    *   (waits for progression boundary, plays Ending if available).
    */
   const stop = useCallback((hard = false) => {
+    // A play() that still loads its sounds, or is about to restart, is cancelled
+    runRef.current++
+    clearTimeout(restartTimerRef.current)
+    startingRef.current = false
+    setIsLoading(false)
+
     // Clean up ambient timers first (safe no-op for non-ambient genres)
     if (ambientBarTimerRef.current) { clearTimeout(ambientBarTimerRef.current); ambientBarTimerRef.current = null }
     ambientAnchorRef.current = null
@@ -1300,6 +1309,9 @@ export function useBackingTrackEngine() {
   // handler, so anything that isn't a plain { loops } object is ignored. Resolves true once playing.
   const play = useCallback(async (opts) => {
     stop()
+    const run = runRef.current
+    const cancelled = () => run !== runRef.current   // stopped, another style chosen, or the page left, while loading
+    startingRef.current = true
     loopsOverrideRef.current = Number.isInteger(opts?.loops) && opts.loops > 0 ? opts.loops : null
     setIsLoading(true)
     let started = false
@@ -1308,6 +1320,7 @@ export function useBackingTrackEngine() {
       if (isAmbientGenre(genreRef.current)) {
         await SFP.freeUnusedPacks(presetsForGenre(genreRef.current))
         await ensureSF2(presetsForGenre(genreRef.current))
+        if (cancelled()) return false
         const { gm, channel } = AMBIENT_GENRES[genreRef.current]
         ambientChannelRef.current = channel
         SFP.programChange(channel, gm)
@@ -1373,9 +1386,11 @@ export function useBackingTrackEngine() {
       }
 
       await ensureStyle(genreRef.current, { keepTempo: true })
+      if (cancelled()) return false
       // Load exactly the instrument packs this style uses (cached after first time)
       await SFP.freeUnusedPacks(presetsForGenre(genreRef.current, styleCache.current[genreRef.current]))
       await ensureStyleSounds(genreRef.current)
+      if (cancelled()) return false
       // SF2 might have just finished loading — re-apply program overrides now
       // that programChange() will actually take effect.
       applyInstrumentOverrides(genreRef.current)
@@ -1410,8 +1425,8 @@ export function useBackingTrackEngine() {
       if (engine.isGenerative()) {
         engine.setArrangement(arrangementRef.current)
         engine.setSeed((Date.now() % 2147483647) || 1)
-        engine.setPlannedPasses(loopsOverrideRef.current ?? maxLoopsRef.current)
       }
+      engine.setPlannedPasses(loopsOverrideRef.current ?? maxLoopsRef.current)
       engine.onSectionChange = ({ section }) => setCurrentSection(section ?? null)
 
       // Practice mode. The key and tempo of a round must be set before its first notes are written:
@@ -1457,7 +1472,7 @@ export function useBackingTrackEngine() {
         setCurrentBeat(beat)
         if (chord) setCurrentChordSymbol(chordObjToLabel(chord))
 
-        // Loop counting, practice mode & max loops.
+        // Loop counting and practice mode. (The engine itself counts the rounds and plays the ending.)
         // Generative styles report the pass themselves (a song form may jump around the chart).
         const wrapped = genBeat
           ? pass > loopCountRef.current
@@ -1468,14 +1483,6 @@ export function useBackingTrackEngine() {
 
           practiceShownRef.current?.()               // the key and tempo set in onBeforePass
           practiceShownRef.current = null
-
-          // ── Max loops ──
-          // (generative: the arranger was told the number of passes and ends the song itself)
-          const ml = loopsOverrideRef.current ?? maxLoopsRef.current
-          if (!genBeat && ml > 0 && loopCountRef.current >= ml) {
-            // Soft stop — plays ending at progression boundary
-            setTimeout(() => stop(false), 0)
-          }
         }
         lastLoopBeatRef.current = loopBeat
       }
@@ -1502,21 +1509,30 @@ export function useBackingTrackEngine() {
       }
 
       await engine.play()
+      if (cancelled()) return false
       SFP.startCracklingMonitor()
       setIsPlaying(true)
       isPlayingRef.current = true
       started = true
     } catch (err) {
+      if (cancelled()) return false
       console.error('[BackingTrackEngine] play error:', err)
       setSfStatus('error')
       setSfMsg(err?.isSoundLoadError
         ? i18n.t('backing.loadFailed')
         : i18n.t('backing.playError', { message: err.message }))
     } finally {
-      setIsLoading(false)
+      if (!cancelled()) {
+        startingRef.current = false
+        setIsLoading(false)
+      }
     }
     return started
   }, [stop, ensureSF2, ensureStyle, ensureStyleSounds])
+
+  /** Playing, or about to: a change of style or chart goes on with the new one. */
+  const isOn = () => isPlayingRef.current || startingRef.current
+  const playAgain = useCallback(() => { restartTimerRef.current = setTimeout(() => play(), 100) }, [play])
 
   // Video export: load style + instrument packs up front so recording can start with playback.
   // Does not start any sound.
@@ -1563,11 +1579,12 @@ export function useBackingTrackEngine() {
   const setMaxLoops = useCallback((n) => {
     setMaxLoopsState(n)
     maxLoopsRef.current = n
+    engineRef.current?.setPlannedPasses(loopsOverrideRef.current ?? n)
   }, [])
 
   // ── Genre change ─────────────────────────────────────────────────────────────
   const setGenre = useCallback((newGenre) => {
-    const wasPlaying = isPlayingRef.current
+    const wasPlaying = isOn()
     if (wasPlaying) stop(true)          // at once: the old style must not go on with the new instruments
 
     setGenreState(newGenre)
@@ -1586,12 +1603,12 @@ export function useBackingTrackEngine() {
       ensureStyle(newGenre).catch(err => console.warn('[setGenre] style preload failed', err))
     }
 
-    if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play, ensureStyle])
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain, ensureStyle])
 
   // ── Load preset ──────────────────────────────────────────────────────────────
   const loadPreset = useCallback(() => {
-    const wasPlaying = isPlayingRef.current
+    const wasPlaying = isOn()
     if (wasPlaying) stop()
 
     const defaults   = GENRE_DEFAULTS[genreRef.current] ?? GENRE_DEFAULTS.jazz_swing
@@ -1612,12 +1629,12 @@ export function useBackingTrackEngine() {
     setBarCountState(newCount)
     barCountRef.current = newCount
 
-    if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play])
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain])
 
   // ── Bar count change ─────────────────────────────────────────────────────────
   const setBarCount = useCallback((newCount) => {
-    const wasPlaying = isPlayingRef.current
+    const wasPlaying = isOn()
     if (wasPlaying) stop()
 
     const defaults = GENRE_DEFAULTS[genreRef.current] ?? GENRE_DEFAULTS.jazz_swing
@@ -1635,12 +1652,12 @@ export function useBackingTrackEngine() {
     setBarCountState(newCount)
     barCountRef.current = newCount
 
-    if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play])
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain])
 
   // ── Load jazz standard preset (from iReal data) ──────────────────────────────
   const loadJazzPreset = useCallback((song) => {
-    const wasPlaying = isPlayingRef.current
+    const wasPlaying = isOn()
     if (wasPlaying) stop()
 
     // ── Auto-switch genre based on time signature ──────────────────────────────
@@ -1685,12 +1702,12 @@ export function useBackingTrackEngine() {
       selectedKeyRef.current = { root, type }
     }
 
-    if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play])
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain])
 
   // ── Load saved user progression ──────────────────────────────────────────────
   const loadSavedProgression = useCallback((prog) => {
-    const wasPlaying = isPlayingRef.current
+    const wasPlaying = isOn()
     if (wasPlaying) stop()
 
     // Set genre directly (no auto-switching)
@@ -1729,13 +1746,13 @@ export function useBackingTrackEngine() {
       selectedKeyRef.current = { root, type }
     }
 
-    if (wasPlaying) setTimeout(() => play(), 100)
-  }, [stop, play, ensureStyle])
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain, ensureStyle])
 
   // ── Load a lesson preset ("אלתור בהישג יד") ──────────────────────────────────
   // Fills genre, chords, tempo and key. Never starts playback (stops it if running).
   const loadLessonPreset = useCallback((preset) => {
-    if (isPlayingRef.current) stop(true)
+    if (isOn()) stop(true)
     if (preset.genre && preset.genre in GENRE_STYLES) {
       setGenreState(preset.genre)
       genreRef.current = preset.genre

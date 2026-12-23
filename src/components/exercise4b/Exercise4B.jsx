@@ -15,7 +15,7 @@ import {
 import './Exercise4B.css';
 import { formatNoteName } from '../../i18n/musicTerms.js';
 import { readLastState, useRemember } from '../../utils/lastState';
-import { pause } from '../../utils/pageSounds';
+import { later, pause } from '../../utils/pageSounds';
 
 const Exercise4B = () => {
   const { t, i18n } = useTranslation();
@@ -326,7 +326,7 @@ const Exercise4B = () => {
 
     if (correctCount === totalNotes) {
       // All notes identified!
-      setTimeout(() => {
+      later(() => {
         handleMelodyComplete();
       }, 300);
     }

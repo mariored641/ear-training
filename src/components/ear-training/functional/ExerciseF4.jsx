@@ -16,7 +16,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { KNOWN_PROGRESSIONS, PROGRESSIONS_BY_DIFFICULTY } from '../../../constants/progressionLibrary';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
-import { pause } from '../../../utils/pageSounds';
+import { later, pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 598-606 ────────────────────────────────────
 const LEVELS = [
@@ -153,9 +153,9 @@ const ExerciseF4 = () => {
     setFeedback(ok ? 'correct' : 'wrong');
     if (ok && !attempted) setFirstTry(prev => prev + 1);
     setAttempted(true);
-    setTimeout(() => setFeedback(null), 600);
+    later(() => setFeedback(null), 600);
     if (ok) {
-      setTimeout(() => {
+      later(() => {
         if (questionIndex + 1 >= numQuestions) { setDone(true); }
         else { setQuestionIndex(p => p + 1); nextQuestion(); }
       }, 800);

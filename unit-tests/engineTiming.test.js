@@ -72,6 +72,103 @@ test('a change of tempo moves the end of a held note with the beats still to com
   assert.equal(engine._releases.size, 0)
 })
 
+/** An engine with one chord to the bar, ready to play. */
+function band(id, symbols, passes = 0) {
+  const engine = new OfflineEngine()
+  const style = BAND_STYLES.find(s => s.id === id) ?? { ...read(paths[id]), id }
+  const beats = parseInt(style.timeSignature) || 4
+  engine.setStyle(style)
+  engine.setSeed(3)
+  engine.setPlannedPasses(passes)
+  const chart = names => engine.setChordProgression(names.map(symbol => ({ symbol, beats })))
+  chart(symbols)
+  return { engine, chart, beats }
+}
+
+// Styles whose chords ring longest, one of each kind: a one-bar round, so that they ring over the change
+for (const id of ['jazz_waltz', 'rock_brit', 'latin_fastbossa', 'gen_jazz_swing', 'tpl_dreamy_d_mixo']) {
+  test(`practice mode: nothing of the old key rings on in the new round (${id})`, async () => {
+    const { engine, chart, beats } = band(id, ['C'])
+    const changes = []
+    engine.onBeforePass = ({ pass }) => { chart([NAMES[pass % 12]]) }
+    let last = -1
+    engine.onBeat = ({ loopBeat }) => { if (loopBeat === 0 && last > 0) changes.push(engine.clock.now); last = loopBeat }
+    await engine.play()
+    for (let i = 0; i < 12 * beats && engine.clock.tick(); i++);
+    assert.ok(changes.length > 3)
+    for (const t of changes) {
+      const over = engine.events.filter(n => n.ch !== 9 && n.on < t - 0.05 && n.off > t + 0.05)
+      assert.deepEqual(over.map(n => [n.ch, n.pitch, +(n.off - t).toFixed(2)]), [])
+    }
+  })
+}
+
+for (const id of ['latin_bossa', 'jazz_waltz', 'country_highway', 'gen_pop_ballad', 'tpl_dreamy_d_mixo']) {
+  test(`"play it N times" is N rounds and then the ending (${id})`, async () => {
+    for (const passes of [1, 3]) {
+      const { engine, beats } = band(id, ['C', 'F', 'G', 'C'], passes)
+      const heard = []
+      engine.onBeat = ({ loopBeat, chord }) => { if (loopBeat >= 0 && chord && ['main', 'fill'].includes(engine._playbackPhase)) heard.push(loopBeat) }
+      const announced = []
+      engine.onBeforePass = ({ pass }) => announced.push(pass)
+      await engine.play()
+      for (let i = 0; i < 200 * beats && engine.clock.tick(); i++);
+      assert.equal(engine.clock.isRunning, false, 'it ends by itself')
+      assert.equal(heard.filter(b => b === 0).length, passes, `${passes} rounds`)
+      assert.deepEqual(announced, Array.from({ length: passes - 1 }, (_, i) => i + 1))
+    }
+  })
+}
+
+for (const id of ['country_nashville', 'latin_bossa', 'gen_pop_ballad']) {
+  test(`practice mode: a new tempo counts from the first beat of the round (${id})`, async () => {
+    const { engine, beats } = band(id, ['C'])
+    engine.setTempo(60)
+    engine.onBeforePass = ({ pass }) => engine.setTempo(60 + 20 * pass)
+    await engine.play()
+    for (let i = 0; i < 6 * beats && engine.clock.tick(); i++);
+    const lengths = engine.clock.beats.map(b => Math.round(b.dur * 1000))
+    const from = lengths.indexOf(750)
+    assert.equal(engine.clock.beats[from].beat, 0, 'the change falls on a downbeat')
+    assert.deepEqual(lengths.slice(from - 1, from + beats + 1), [1000, ...Array(beats).fill(750), 600])
+  })
+}
+
+test('live: a held note ends where the round in the new key begins, also one that sounds a little late', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let now = 0
+  const log = []
+  const engine = new BackingTrackEngineCore({ now: () => now, noteOn: (c, p) => log.push(['on', p, now]), noteOff: (c, p) => log.push(['off', p, now]), allNotesOff: () => {} })
+  engine.setChordProgression([{ symbol: 'C', beats: 4 }])
+  engine.onBeforePass = () => engine.setChordProgression([{ symbol: 'Db', beats: 4 }])
+  engine._emitNote(4, { pitch: 64, velocity: 80 }, 0, 3, 0, true)          // rings two beats into the next round
+  engine._emitNote(4, { pitch: 67, velocity: 80 }, 1.01, 3, 0, true)       // humanised: a little after the downbeat
+  engine._startPass(1, 1)
+  engine._emitNote(4, { pitch: 65, velocity: 80 }, 1, 2, 0, true)          // the new key
+  for (let i = 0; i < 350; i++) { now += 0.01; t.mock.timers.tick(10) }
+  const off = pitch => log.filter(([what, p]) => what === 'off' && p === pitch).map(([, , at]) => at)
+  assert.ok(Math.abs(off(64)[0] - 1) < 0.03, `ended at ${off(64)}`)
+  assert.ok(off(67)[0] > 1.01 && off(67)[0] < 1.1, `ended at ${off(67)}`)
+  assert.ok(Math.abs(off(65)[0] - 2) < 0.03, `the new note ended at ${off(65)}`)
+})
+
+test('a play() that still waits for the audio to wake up is cancelled by a stop', async () => {
+  let wake
+  const clocks = []
+  const engine = new BackingTrackEngineCore({
+    isReady: () => true, now: () => 0, noteOn: () => {}, noteOff: () => {}, allNotesOff: () => {}, setGain: () => {}, setChannelVolume: () => {},
+    resumeAudio: () => new Promise(done => { wake = done }),
+    createClock: () => { const clock = { setTempo() {}, setTimeSignature() {}, start() {}, stop() {} }; clocks.push(clock); return clock },
+  })
+  engine.setStyle({ ...read(paths.latin_bossa), id: 'latin_bossa' })
+  engine.setChordProgression([{ symbol: 'C', beats: 4 }])
+  const started = engine.play()
+  engine.stop(true)                                         // the student has left the page
+  wake()
+  await started
+  assert.equal(clocks.length, 0)
+})
+
 test('instruments that only our library has get a stand-in in the others', () => {
   const others = new Set(['0:0', '0:25', '0:27', '128:0'])
   const has = key => others.has(key)

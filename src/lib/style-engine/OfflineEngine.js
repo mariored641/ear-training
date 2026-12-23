@@ -19,6 +19,7 @@ class OfflineClock {
     this._beat = 0
     this._bar = 0
     this.now = 0
+    this.onBeforeBeat = null
     this.onScheduleBeat = null
     this.onBeat = null
     this.beats = []          // [{ time, dur, bar, beat }]
@@ -36,8 +37,9 @@ class OfflineClock {
   tick() {
     if (!this._running) return false
     const beat = this._beat, bar = this._bar, audioTime = this._time
-    const bd = this.beatDuration
     this.now = audioTime
+    this.onBeforeBeat?.({ beat, bar, audioTime })
+    const bd = this.beatDuration
     this.onScheduleBeat?.({ beat, bar, audioTime, beatDuration: bd })
     if (!this._running) return false
     this.beats.push({ time: audioTime, dur: bd, bar, beat })
@@ -68,5 +70,9 @@ export class OfflineEngine extends BackingTrackEngineCore {
 
   _emitNote(channel, note, noteOnAt, noteOffAt) {
     this.events.push({ on: noteOnAt, off: noteOffAt, ch: channel, pitch: note.pitch, vel: note.velocity, role: note.role ?? null, fill: !!note.fill })
+  }
+
+  _moveReleases(move) {
+    for (const n of this.events) n.off = move(n.off, n.on)
   }
 }

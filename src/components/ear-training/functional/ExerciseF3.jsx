@@ -13,7 +13,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
-import { pause } from '../../../utils/pageSounds';
+import { later, pause } from '../../../utils/pageSounds';
 
 const LEVELS = [
   { number: 1, label: 'שלב 1 — כן / לא' },
@@ -160,21 +160,21 @@ const ExerciseF3 = () => {
   useEffect(() => {
     setQuestionIndex(0); setFirstTry(0); setDone(false);
     lastQKeyRef.current = null;
-    const tid = setTimeout(() => generate(false), 100);
+    const tid = later(() => generate(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions, meter]);
 
   const handleResult = (isCorrect) => {
     setFeedback(isCorrect ? 'correct' : 'wrong');
     if (isCorrect) setFirstTry(p => p + 1);
-    setTimeout(() => {
+    later(() => {
       setFeedback(null);
       if (questionIndex + 1 >= numQuestions) {
         setDone(true);
       } else {
         setQuestionIndex(p => p + 1);
         setSimpleAnswered(null);
-        setTimeout(generate, 100);
+        later(generate, 100);
       }
     }, 1200);
   };
@@ -194,7 +194,7 @@ const ExerciseF3 = () => {
           currentLevel={level} onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/functional')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(generate, 100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(generate, 100); }}
           onBack={() => navigate('/category/ear-training/functional')}
           levelLabel={localizedLevel} />
       </>

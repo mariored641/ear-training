@@ -13,7 +13,7 @@ import {
 } from '../../constants/harmonicDefaults';
 import './Exercise4A.css';
 import { readLastState, useRemember } from '../../utils/lastState';
-import { pause } from '../../utils/pageSounds';
+import { later, pause } from '../../utils/pageSounds';
 
 const Exercise4A = () => {
   const { t } = useTranslation();
@@ -255,7 +255,7 @@ const Exercise4A = () => {
     currentQuestionAttemptsRef.current = 0;
 
     // Force new question generation with updated settings
-    setTimeout(() => {
+    later(() => {
       generateNewQuestion();
     }, 0);
   };

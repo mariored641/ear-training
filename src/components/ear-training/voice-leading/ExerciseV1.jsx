@@ -11,7 +11,7 @@ import { readLastState, useRemember } from '../../../utils/lastState';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
-import { pause } from '../../../utils/pageSounds';
+import { later, pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 649-659 ────────────────────────────────────
 const LEVELS = [
@@ -246,7 +246,7 @@ const ExerciseV1 = () => {
   useEffect(() => {
     setQuestionIndex(0); setFirstTry(0); setDone(false);
     lastQKeyRef.current = null;
-    const tid = setTimeout(() => generate(false), 100);
+    const tid = later(() => generate(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions]);
 
@@ -257,11 +257,11 @@ const ExerciseV1 = () => {
     setFeedback(ok ? 'correct' : 'wrong');
     if (ok && !attempted) setFirstTry(p => p + 1);
     setAttempted(true);
-    setTimeout(() => setFeedback(null), 600);
+    later(() => setFeedback(null), 600);
     if (ok) {
-      setTimeout(() => {
+      later(() => {
         if (questionIndex + 1 >= numQuestions) setDone(true);
-        else { setQuestionIndex(p => p + 1); setTimeout(generate, 100); }
+        else { setQuestionIndex(p => p + 1); later(generate, 100); }
       }, 800);
     }
   };
@@ -273,7 +273,7 @@ const ExerciseV1 = () => {
           currentLevel={level} onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/voice-leading')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(generate, 100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(generate, 100); }}
           onBack={() => navigate('/category/ear-training/voice-leading')}
           levelLabel={localizedLevel} />
       </>

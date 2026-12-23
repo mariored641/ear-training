@@ -143,6 +143,7 @@ Production: https://ear-training-rose.vercel.app
   - `constants/drumKits.js`: ערכת תופים לכל סגנון (bank 128: ‏0 סטודיו, 16 רוק, 32 ג'אז, 40 מברשות, 48 לטיני). `constants/styleLoudness.js`: תיקון עוצמה לכל סגנון (נמדד ב־`python custom-soundfont-v1/tools/loudness.py --write`) וחימום קל ללהקות הגיטרה (`WARM_STYLES`). **סגנון חדש צריך שורה בשניהם.**
   - `lib/style-engine/pedalSteel.js`: פדל סטיל (0:107), תו עם `slide` נשלח למקש שגולש אליו. `lib/style-engine/ambient.js`: סגנונות האמביינט, בלי עיבוד.
   - שינוי סולם או טמפו בין סיבובים: רק ב־`engine.onBeforePass`, לפני שהתווים נכתבים. ב־`onBeat` זה כבר מאוחר.
+  - מספר החזרות (`engine.setPlannedPasses`) נספר במנוע, בכל סוגי הסגנונות. כל `await` בתוך `play()` ב־hook צריך אחריו `if (cancelled()) return false`, אחרת הלהקה מתחילה לנגן אחרי שהתלמיד כבר יצא.
   - `lib/style-engine/latinKit.js`: ארבעה סגנונות ימאהה נכתבו לקיט לטיני וממופים מחדש בטעינה.
   - ספרייה בלי קיט מסוים או בלי פסנתר עומד (0:3) נופלת לקיט הרגיל ולכנף (`presetOrFallback` ב־SoundFontRegistry).
   - קול סולו: להישאר עד קלידה 87 ב־0:29 וב־0:30 (‏88–111 הם אקורדי פאוור שלמים). ערוץ 10 (בספירה מ־0) פנוי. כיפוף: RPN 0 דרך `SFP.midiControl`.
@@ -240,6 +241,8 @@ Production: https://ear-training-rose.vercel.app
 | באקינג טראקס + ריאקטיבי | `lib/style-engine/BackingTrackEngine.js` + `lib/soundfont/SoundFontPlayer.js` | Custom SF3 packs (FluidSynth WASM + libsndfile) |
 
 **צלילי התרגילים** (`public/audio/own-v1`, ‏1.1MB): 14 תווי פסנתר, 13 גיטרה, 10 בס ו־12 תופים, מנוגנים מהספרייה שלנו ב־`python custom-soundfont-v1/recorded/exercises.py`. שום צליל לא נטען מאתר אחר (`unit-tests/ownSamples.test.js` בודק). שינוי צליל = שם תיקייה חדש, כי הדפדפן שומר את הקבצים לשנה. הפעלת אודיו רק דרך `utils/startAudio.js`: אחרי רענון הדפדפן חוסם קול עד הנגיעה הראשונה.
+
+**צליל שייך למסך שהתחיל אותו** (`utils/pageSounds.js`): בתרגיל לא כותבים `setTimeout` לפני נגינה אלא `later(fn, ms)` או `await pause(ms)`, והם מתים כשעוזבים את המסך. נגן חדש נרשם ב־`onLeavePage`. סמפלים מנגנים דרך `OwnSampler` ולא דרך `Tone.Sampler`: ב־Tone אי אפשר לעצור תו שכבר תוזמן.
 
 ---
 

@@ -119,3 +119,48 @@ for (const [route, name] of [['/exercise/F1', 'a cadence'], ['/exercise/V1', 'a 
     expect(await loudest(page, 4000)).toBeLessThan(0.01)
   })
 }
+
+test('a right answer and out: the next question does not start over the next screen', async ({ page }) => {
+  await open(page, '/exercise/M1')
+  const play = page.getByRole('button', { name: /Play Again/ })
+  await play.click()
+  await sounds(page)
+  await expect(play).toBeEnabled({ timeout: 15000 })             // the question has been played
+  await page.waitForTimeout(1500)
+  const answers = page.getByRole('button', { name: /^(I|II|III|IV|V|VI|VII|1|2|3|4|5|6|7)$/ })
+  for (let i = 0; i < await answers.count(); i++) await answers.nth(i).click()    // one of them is right
+  await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.waitForTimeout(600)
+  expect(await loudest(page, 4000)).toBeLessThan(0.01)
+})
+
+test('no connection when the guitar is chosen: the piano goes on, and the guitar comes with the next play', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ear-training:F1:instrument', JSON.stringify('piano')))
+  const seen = await open(page, '/exercise/F1')
+  const play = page.getByRole('button', { name: /Play Again|Play Sequence/ }).first()
+  await play.click()
+  await sounds(page)
+  await page.route('**/audio/own-v1/guitar/**', r => r.abort())
+  await page.getByRole('button', { name: /guitar/i }).first().click()
+  await page.waitForTimeout(600)
+  await play.click()
+  await sounds(page)                                             // still an exercise, not silence
+  await page.unroute('**/audio/own-v1/guitar/**')
+  seen.own.clear()
+  await page.waitForTimeout(300)
+  await play.click()
+  await expect.poll(() => [...seen.own].filter(p => p.includes('/guitar/')).length, { timeout: 8000 }).toBeGreaterThan(9)
+})
+
+for (const route of ['/exercise/F1', '/exercise/M2']) {
+  test(`after a phone call or a locked screen the play button wakes the audio again (${route})`, async ({ page }) => {
+    await open(page, route)
+    const play = page.getByRole('button', { name: /Play Again|Play Sequence/ }).first()
+    await play.click()
+    await sounds(page)
+    await page.waitForTimeout(6000)
+    await page.evaluate(() => Promise.all(window.testTaps.map(tap => tap.context.suspend())))
+    await play.click()
+    await sounds(page)
+  })
+}

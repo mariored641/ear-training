@@ -15,7 +15,7 @@ import {
 } from '../../constants/harmonicDefaults';
 import './Exercise4C.css';
 import { readLastState, useRemember } from '../../utils/lastState';
-import { pause } from '../../utils/pageSounds';
+import { later, pause } from '../../utils/pageSounds';
 
 const Exercise4C = () => {
   const { t } = useTranslation();
@@ -296,7 +296,7 @@ const Exercise4C = () => {
     setIsSettingsOpen(false);
 
     // Force new question generation with updated settings
-    setTimeout(() => {
+    later(() => {
       if (isMountedRef.current) {
         generateNewQuestion();
       }

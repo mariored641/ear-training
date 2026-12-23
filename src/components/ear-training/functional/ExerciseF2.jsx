@@ -16,7 +16,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import '../shared/earTrainingShared.css';
-import { pause } from '../../../utils/pageSounds';
+import { later, pause } from '../../../utils/pageSounds';
 
 // Chord name transposition helpers (for key display only — playback stays in C)
 const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -176,7 +176,7 @@ const ExerciseF2 = () => {
     sessionTotalRef.current = 0;
     setQuestionIndex(0); setDone(false);
     lastProgKeyRef.current = null;
-    const tid = setTimeout(() => startQuestion(false), 100);
+    const tid = later(() => startQuestion(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions]);
 
@@ -217,19 +217,19 @@ const ExerciseF2 = () => {
     setPosAttempts(prev => ({ ...prev, [positionIndex]: (prev[positionIndex] || 0) + 1 }));
     setSlots(prev => { const n = [...prev]; n[positionIndex] = { ...btn, ok: isOk }; return n; });
     setFeedback(isOk ? 'correct' : 'wrong');
-    setTimeout(() => { setFeedback(null); setSelectedBtnId(null); }, 600);
+    later(() => { setFeedback(null); setSelectedBtnId(null); }, 600);
 
     if (isOk) {
       sessionTotalRef.current += 1;
       if (isFirst) sessionFirstTryRef.current += 1;
       const nextPos = positionIndex + 1;
       if (nextPos >= progression.length) {
-        setTimeout(() => {
+        later(() => {
           if (questionIndex + 1 >= numQuestions) { setDone(true); }
-          else { setQuestionIndex(p => p + 1); setTimeout(startQuestion, 100); }
+          else { setQuestionIndex(p => p + 1); later(startQuestion, 100); }
         }, 800);
       } else {
-        setTimeout(() => setPositionIndex(nextPos), 400);
+        later(() => setPositionIndex(nextPos), 400);
       }
     }
   };
@@ -241,7 +241,7 @@ const ExerciseF2 = () => {
           onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/functional')} />
         <SessionSummary total={sessionTotalRef.current} firstTry={sessionFirstTryRef.current}
-          onRetry={() => { sessionFirstTryRef.current = 0; sessionTotalRef.current = 0; setQuestionIndex(0); setDone(false); setTimeout(startQuestion, 100); }}
+          onRetry={() => { sessionFirstTryRef.current = 0; sessionTotalRef.current = 0; setQuestionIndex(0); setDone(false); later(startQuestion, 100); }}
           onBack={() => navigate('/category/ear-training/functional')}
           levelLabel={localizedLevel} />
       </>
