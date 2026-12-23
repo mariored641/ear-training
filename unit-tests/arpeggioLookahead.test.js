@@ -70,7 +70,7 @@ test('gold and preview red reuse the workshop tokens and stay readable on rosewo
 
 test('live current-chord ring is the patina token, readable on rosewood and apart from the note fills', () => {
   assert.equal(ARPEGGIO_RING.toLowerCase(), token('--patina'))
-  assert.match(ARPEGGIO_RING_PAINT, /var\(--patina, #5cbfa4\)/)
+  assert.match(ARPEGGIO_RING_PAINT, /var\(--ring-now, #5cbfa4\)/)
   for (const bg of ['#2d1810', '#5a3525']) {
     assert.ok(contrast(ARPEGGIO_RING, bg) >= 4.5, `ring on ${bg}`)
   }

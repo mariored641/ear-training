@@ -74,7 +74,7 @@ export async function walkLayouts(page, base, layout, capture) {
  if(layout==='touch') await page.getByTestId('ps-view-toggle').click(); else await page.getByTestId('ps-view-neck').click();
  for(const mode of ['free','positions']) {
   if(layout==='touch') { await page.getByTestId('ps-open-position').click(); await page.getByTestId('lf-mode-'+mode).click(); await capture(layout+'-'+mode+'-picker'); await close(); }
-  else { if(layout==='drawer') await page.getByTestId('ps-tab-neck').click(); await page.getByTestId('lf-mode-'+mode).first().click(); }
+  else { const tab=page.getByTestId('ps-tab-neck'); if(layout==='drawer' && await tab.getAttribute('aria-selected')!=='true') await tab.click(); await page.getByTestId('lf-mode-'+mode).first().click(); }
   await capture(layout+'-'+mode); if(layout==='drawer') await close();
  }
  if(layout==='touch') for(const id of ['style','key','tempo','scale','labels','songs','mixer','practice','more']) { await page.getByTestId('ps-open-'+id).click(); await page.waitForTimeout(60); await capture(layout+'-'+id); await close(); }

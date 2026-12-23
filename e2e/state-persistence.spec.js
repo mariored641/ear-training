@@ -252,12 +252,12 @@ test('backing writes debounce edits and flush before leaving a section',async({p
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){if(key==='et.state.v1.backing-tracks')window.t5Writes++;return original.call(this,key,value);};
   });
-  await page.getByRole('button',{name:/bpm$/i}).click();
+  await page.locator('.bp-info-btn', { hasText: /bpm$/i }).click();
   await page.locator('.bp-popup-round-btn').first().evaluate(button=>{button.click();button.click();button.click();});
-  const label=await page.getByRole('button',{name:/bpm$/i}).innerText();
+  const label=await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();
   await expect.poll(()=>page.evaluate(()=>window.t5Writes)).toBe(1);
   await page.locator('.bp-popup-round-btn').first().click();
-  const latest=await page.getByRole('button',{name:/bpm$/i}).innerText();expect(latest).not.toBe(label);
+  const latest=await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();expect(latest).not.toBe(label);
   await roundTrip(page,'/backing-tracks',()=>expect(page.getByRole('button',{name:latest,exact:true})).toBeVisible());
 });
 
