@@ -172,7 +172,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
       setIsInitializing(false);
     }
     SFP.resumeAudio?.();
-    SFP.setMasterTrim(0);                 // a backing track may have left its own level
+    SFP.setMasterStyle();                 // a backing track may have left its own level
 
     // 2. apply sound (program change on the chosen channel)
     channelRef.current = soundDef.channel;

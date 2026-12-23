@@ -25,7 +25,7 @@ import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
 import { getDefaultLibrary } from '../../lib/soundfont/SoundFontRegistry'
 import { getInstrumentMap, registerGenreInstruments } from '../../constants/genreInstrumentMap'
 import { drumKitFor } from '../../constants/drumKits'
-import { trimForStyle } from '../../constants/styleLoudness'
+import { masterForStyle } from '../../constants/styleLoudness'
 import { POWER_CHORD_PROGRAMS } from '../../lib/style-engine/powerChords'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
@@ -188,9 +188,9 @@ export function powerChordChannels(genreId, style) {
   return programs.filter(([, program]) => POWER_CHORD_PROGRAMS.includes(program)).map(([channel]) => Number(channel))
 }
 
-/** Level of a style against the others, dB. The table belongs to the library it was measured with. */
-export function styleTrim(genreId) {
-  return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).master ? trimForStyle(genreId) : 0
+/** Level and warmth of a style for SFP.setMasterStyle(). The table belongs to the library it was measured with. */
+export function styleMaster(genreId) {
+  return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).master ? masterForStyle(genreId) : {}
 }
 
 /**
@@ -1202,7 +1202,7 @@ export function useBackingTrackEngine() {
     const cached = styleCache.current[genreId]
     const kit = drumKitFor(genreId)
     SFP.programChange(DRUM_CHANNEL, kit.program, kit.bank)
-    SFP.setMasterTrim(styleTrim(genreId))
+    SFP.setMasterStyle(styleMaster(genreId))
     engineRef.current?.setPowerChordChannels(powerChordChannels(genreId, cached))
     if (hasTrackMix(cached)) {
       // every track of a template has its own channel and preset
@@ -1337,7 +1337,7 @@ export function useBackingTrackEngine() {
         const { gm, channel } = AMBIENT_GENRE_MAP[genreRef.current]
         ambientChannelRef.current = channel
         SFP.programChange(channel, gm)
-        SFP.setMasterTrim(styleTrim(genreRef.current))
+        SFP.setMasterStyle(styleMaster(genreRef.current))
         setBeatsPerBar(4)
         beatsPerBarRef.current = 4
         setPlaybackPhase('main')
@@ -1874,7 +1874,7 @@ export function useBackingTrackEngine() {
 
   // ── Cleanup ──────────────────────────────────────────────────────────────────
   // Leaving the page ends the music there and then, and leaves a neutral level for the ear-training exercises.
-  useEffect(() => () => { stop(true); SFP.setMasterTrim(0) }, [stop])
+  useEffect(() => () => { stop(true); SFP.setMasterStyle() }, [stop])
 
   // Fretboard look-ahead. Style-engine playback reads the audio clock;
   // ambient pads use the anchor recorded when each chord started.

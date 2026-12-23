@@ -18,7 +18,7 @@ import { PRESETS as HUMAN_PRESETS } from '../style-engine/Humanizer.js'
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import {
   GENRE_CATALOG, templateSounds, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
-  powerChordChannels, registerStyleInstruments, styleTrim, CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
+  powerChordChannels, registerStyleInstruments, styleMaster, CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
 } from '../../components/backing-tracks/useBackingTrackEngine.js'
 import { drumKitFor } from '../../constants/drumKits.js'
 import { buildScene } from './scene.js'
@@ -140,7 +140,7 @@ export async function prepareEngine({ genre, tempo, chords }) {
   }
   const kit = drumKitFor(genre)
   await SFP.programChange(9, kit.program, kit.bank)
-  SFP.setMasterTrim(styleTrim(genre))
+  SFP.setMasterStyle(styleMaster(genre))
   engine.setPowerChordChannels(powerChordChannels(genre, style))
   engine.setTempo(tempo)
   engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar })))

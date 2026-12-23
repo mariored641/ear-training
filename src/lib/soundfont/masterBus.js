@@ -8,7 +8,7 @@
  *
  * One implementation, three users, so they always sound the same:
  *   - live:   this file is also an AudioWorklet module (see the bottom); SoundFontPlayer loads it
- *             and sends { on, trimDb } messages
+ *             and sends { on, trimDb, warmDb } messages
  *   - export: offlineExport.js runs `new MasterBus(rate).render(left, right)` on the finished take
  *   - tools:  custom-soundfont-v1/tools/play-stems.mjs, for blind listening tests
  *
@@ -21,6 +21,7 @@ export const MASTER = Object.freeze({
   lowHz: 95, lowDb: 0.3,
   mudHz: 330, mudQ: 0.8, mudDb: -1.2,
   airHz: 6000, airDb: 2.6,
+  warmHz: 2100, warmQ: 0.55, bodyHz: 190,        // `warmDb` of a style: less upper middle, a little more body
   threshold: -17, ratio: 2, knee: 8, attackMs: 22, releaseMs: 190, detectorHz: 110,
   ceilingDb: -1, lookaheadMs: 4, limitReleaseMs: 90,
 })
@@ -45,14 +46,11 @@ function biquad(kind, f, q, db, rate) {
 export class MasterBus {
   constructor(rate, options = {}) {
     const o = { ...MASTER, ...options }
+    this.rate = rate
+    this.options = o
     this.gainDb = o.gainDb
     this.setTrim(o.trimDb ?? 0)
-    this.filters = [
-      biquad('highpass', o.rumbleHz, 0.707, 0, rate),
-      biquad('low', o.lowHz, 0.707, o.lowDb, rate),
-      biquad('bell', o.mudHz, o.mudQ, o.mudDb, rate),
-      biquad('high', o.airHz, 0.707, o.airDb, rate),
-    ]
+    this.setWarmth(o.warmDb ?? 0)
     this.state = this.filters.map(() => new Float64Array(4))        // transposed direct form II, two channels
 
     const coef = ms => Math.exp(-1 / (ms * rate / 1000))
@@ -73,6 +71,19 @@ export class MasterBus {
 
   /** Level of this style against the others, in dB (src/constants/styleLoudness.js). */
   setTrim(db) { this.gain = 10 ** ((this.gainDb + db) / 20) }
+
+  /** Tone of this style, in dB: guitar bands crowd the 1-4 kHz range, a bossa does not (same table). */
+  setWarmth(db) {
+    const { rate, options: o } = this
+    this.filters = [
+      biquad('highpass', o.rumbleHz, 0.707, 0, rate),
+      biquad('low', o.lowHz, 0.707, o.lowDb, rate),
+      biquad('bell', o.mudHz, o.mudQ, o.mudDb, rate),
+      biquad('high', o.airHz, 0.707, o.airDb, rate),
+      biquad('bell', o.warmHz, o.warmQ, -db, rate),
+      biquad('low', o.bodyHz, 0.707, db * 0.35, rate),
+    ]
+  }
 
   /** Samples of delay added by the limiter's look-ahead. */
   get latency() { return this.window - 1 }
@@ -145,6 +156,7 @@ if (typeof registerProcessor === 'function') {
       this.port.onmessage = ({ data }) => {
         if (typeof data.on === 'boolean') this.on = data.on
         if (Number.isFinite(data.trimDb)) this.bus.setTrim(data.trimDb)
+        if (Number.isFinite(data.warmDb)) this.bus.setWarmth(data.warmDb)
       }
     }
 

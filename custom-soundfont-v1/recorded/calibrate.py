@@ -14,6 +14,7 @@ from recorded.lib import loud, R
 from recorded.play import render_many
 
 STEMS = ROOT / '.work' / 'stems'
+SILENT = -60.0                                # a part this quiet did not play at all: a measuring fault, never a level
 
 
 def parts(program, limit=None, seconds=20):
@@ -50,9 +51,15 @@ def integrated(x):
 def compare(key, new, ref, seconds=20):
     bank, prog = map(int, key.split(':'))
     todo = parts('drums' if bank == 128 else prog, seconds=seconds)
-    jobs = [(p, key if p == new or bank != 128 else '128:0', {'events': ev, 'dry': True, 'tail': 1.0}) for _, ev in todo for p in (new, ref)]
+    # A pack holds one preset, named by its file: the reference of a drum kit may be another kit (128-000.sf3 for 128:16).
+    held = lambda p: ':'.join(str(int(x)) for x in Path(p).stem.split('-'))
+    jobs = [(p, held(p), {'events': ev, 'dry': True, 'tail': 1.0}) for _, ev in todo for p in (new, ref)]
     r = render_many(jobs)
-    return {s: (integrated(r[2 * i]), integrated(r[2 * i + 1])) for i, (s, _) in enumerate(todo)}
+    out = {s: (integrated(r[2 * i]), integrated(r[2 * i + 1])) for i, (s, _) in enumerate(todo)}
+    silent = [s for s, v in out.items() if min(v) < SILENT]
+    if silent:
+        raise SystemExit(f'{key}: silent in {silent[:4]} (new {new}, reference {ref}); nothing was levelled')
+    return out
 
 
 if __name__ == '__main__':

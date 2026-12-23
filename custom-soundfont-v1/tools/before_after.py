@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'tools'))
 from recorded.build import KIT_OF
 from recorded.calibrate import integrated
-from loudness import REVERB, render
+from loudness import REVERB, render, warmth
 OUT, TMP = ROOT / 'listening/before-after.html', ROOT / '.work/ba'
 
 BANDS = [('jazz_swing', "סווינג ג'אז", 4), ('jazz_bebop', 'ביבופ', 4), ('latin_bossa', 'בוסה נובה', 4), ('latin_salsa', 'סלסה', 4), ('latin_mambo', 'ממבו', 4),
@@ -52,7 +52,7 @@ def main():
     jobs, rows = [], []
     for s, name, t0 in BANDS:
         n = TMP / f'{s}-new.wav'; o = TMP / f'{s}-old.wav'
-        jobs.append(dict(stem=s, packs=['packs'], kit=f'128:{KIT_OF.get(s, 0)}', power=[29, 30], reverb=REVERB, master=dict(trimDb=trims.get(s, 0)), seconds=t0 + SECS + 1, out=str(n)))
+        jobs.append(dict(stem=s, packs=['packs'], kit=f'128:{KIT_OF.get(s, 0)}', power=[29, 30], reverb=REVERB, master=dict(trimDb=trims.get(s, 0), warmDb=warmth(s)), seconds=t0 + SECS + 1, out=str(n)))
         jobs.append(dict(stem=s, packs=['.work/prod/packs'], kit='128:0', reverb=[.4, .4, .5, .3], programs={'0': 0} if s in ('blues_chicago', 'blues_twelve', 'country_western') else {}, seconds=t0 + SECS + 1, out=str(o)))
         rows.append(('band', name, '', o, n, t0, SECS))
     for p, name, score, s, ch in SINGLE:

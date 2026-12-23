@@ -333,8 +333,12 @@ J, RK, B = 'jazzkit/Samples/', 'rockkit/Samples/', 'brushkit/Samples/'
 AIR = ('high', 9500, 2.0)
 
 
+AMBIENCE = [0.0]                              # extra dB on the front and room pairs, see rock()
+
+
 def jazz_mics(piece, art, close=None, close_db=-8.0, oh=0.0, mid=-9.0, room=-11.0, close_eq=(), oh_eq=(('hp', 45),), pan=0.0):
     """Boston studio kit: stereo overheads, a stereo pair in front, a stereo room pair, plus kick and snare close mics."""
+    mid, room = mid + .6 * AMBIENCE[0], room + AMBIENCE[0]
     m = [(f'{J}oh/{piece}/oh_{piece}_{art}*', oh, 1, -1.9, 0.0, oh_eq),
          (f'{J}mid/{piece}/mid_{piece}_{art}*', mid, 1, -1.9, 0.0, (('hp', 60),)),
          (f'{J}room/{piece}/room_{piece}_{art}*', room, 1, -1.9, 0.0, (('hp', 90),))]
@@ -644,9 +648,11 @@ def rock():
     """24-inch kick, snare and toms hit hard in a room, with the Boston hats and cymbals."""
     k = Kit(128, 16, 'Rock Kit')
     only(k, lambda: rock_core(k, big=True), ('kick', 'sn', 'sng', 'xs', 't18', 't15', 't14'))
+    AMBIENCE[0] = 6.0                         # cymbals in the same big room as the drums (blind duel: 5 of 6)
     jazz_hats(k, closed=-21.5, pedal=-23.0, open_=-18.8)
     jazz_ride(k, ride=-22.8)
     jazz_crash(k, level=-16.6)
+    AMBIENCE[0] = 0.0
     percussion(k, full=False)
     oddments(k)
     return k

@@ -21,8 +21,14 @@ REVERB = [.5, .35, 1, .3]                                # SoundFontRegistry.js,
 WORK = ROOT / '.work' / 'loudness'
 
 
+def warmth(style):
+    """The app's own rule (WARM_STYLES, WARM_DB in styleLoudness.js)."""
+    t = (APP / 'src/constants/styleLoudness.js').read_text(encoding='utf8')
+    return float(re.search(r'WARM_DB = ([\d.]+)', t)[1]) if re.match(re.search(r'WARM_STYLES = /(.+?)/', t)[1], style) else 0.0
+
+
 def job(style, trim, secs, out, packs='packs'):
-    return dict(stem=style, packs=[packs], kit=f'128:{KIT_OF.get(style, 0)}', power=[29, 30], reverb=REVERB, master=dict(trimDb=trim), seconds=secs, out=str(out))
+    return dict(stem=style, packs=[packs], kit=f'128:{KIT_OF.get(style, 0)}', power=[29, 30], reverb=REVERB, master=dict(trimDb=trim, warmDb=warmth(style)), seconds=secs, out=str(out))
 
 
 def render(jobs, workers=6):

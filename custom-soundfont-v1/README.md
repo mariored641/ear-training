@@ -64,7 +64,7 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 0:105 | Banjo | 406 | CC0 recording: ganjo, banjo-pick | A real banjo, note by note, up to four takes per key, with a metal finger pick |
 | 0:106 | Mandolin | 328 | CC0 recording: strumstick, banjo-pick | Short steel strings in pairs on a small body, for bluegrass chops |
 | 128:0 | Studio Kit | 1458 | CC0 recording: jazzkit, vcsl | Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key |
-| 128:16 | Rock Kit | 1429 | CC0 recording: rockkit, jazzkit, vcsl | 24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals |
+| 128:16 | Rock Kit | 1433 | CC0 recording: rockkit, jazzkit, vcsl | 24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals |
 | 128:24 | Electronic Kit | 382 | our synthesis | clean modern 808/909 kicks & toms, bridged-T + clap snares, stereo studio polish, 6-osc metallic hats |
 | 128:32 | Jazz Kit | 1369 | CC0 recording: jazzkit, vcsl | Boston studio jazz kit, sticks, up to 23 snare takes |
 | 128:40 | Brush Kit | 1339 | CC0 recording: brushkit, jazzkit, vcsl | Brushes: taps, slaps and real circular stirs |

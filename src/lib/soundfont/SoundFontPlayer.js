@@ -175,8 +175,8 @@ let _manifest = null                // the resolved manifest of _manifestBaseUrl
 const _channelPresets = new Map(DEFAULT_CHANNEL_PRESETS)
 
 // ---- Master bus (between the synth and the speakers) ----
-let _master = null                  // { node, set({ on, trimDb }) }
-let _masterTrimDb = 0
+let _master = null                  // { node, set({ on, trimDb, warmDb }) }
+let _masterStyle = { trimDb: 0, warmDb: 0 }
 
 // ---- Crackling detector ----
 let _analyser = null
@@ -602,9 +602,10 @@ async function createMaster(ctx) {
     }
     return {
       node,
-      set({ on, trimDb }) {
+      set({ on, trimDb, warmDb }) {
         if (typeof on === 'boolean') active = on
         if (Number.isFinite(trimDb)) bus.setTrim(trimDb)
+        if (Number.isFinite(warmDb)) bus.setWarmth(warmDb)
       },
     }
   }
@@ -619,16 +620,16 @@ function applyLibrarySound(library) {
     _synth.setReverb(reverb.room, reverb.damp, reverb.width, reverb.level)
     _synth.setReverbOn(true)
   }
-  _master?.set({ on: !!library?.master, trimDb: _masterTrimDb })
+  _master?.set({ on: !!library?.master, ..._masterStyle })
 }
 
 /**
- * Level of the current style against the others, in dB (src/constants/styleLoudness.js).
- * Applied before the limiter, so a quiet ballad can come up without ever clipping.
+ * Mastering notes of the current style, in dB (src/constants/styleLoudness.js). The level is applied
+ * before the limiter, so a quiet ballad can come up without ever clipping. No argument: neutral.
  */
-export function setMasterTrim(db = 0) {
-  _masterTrimDb = Number.isFinite(db) ? db : 0
-  _master?.set({ trimDb: _masterTrimDb })
+export function setMasterStyle({ trimDb = 0, warmDb = 0 } = {}) {
+  _masterStyle = { trimDb, warmDb }
+  _master?.set(_masterStyle)
 }
 
 /** Mastering on or off, for measurements of the plain synth (MixerIntegrityTab). */
@@ -794,7 +795,7 @@ export async function createOfflineSynth(sampleRate = 48000) {
 
 /** The live master bus on a finished recording, in place and without its look-ahead delay. */
 export function masterRecording(left, right, sampleRate) {
-  if (_currentLibrary?.master) new MasterBus(sampleRate, { trimDb: _masterTrimDb }).render(left, right)
+  if (_currentLibrary?.master) new MasterBus(sampleRate, _masterStyle).render(left, right)
 }
 
 /** Resume AudioContext (נדרש לאחר user interaction) */

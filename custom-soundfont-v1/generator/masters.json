@@ -411,7 +411,7 @@
   },
   "128:16": {
     "file": "128-016.sf3",
-    "bytes": 1463734,
+    "bytes": 1467440,
     "name": "Rock Kit",
     "family": "drums",
     "role": "drums",
@@ -423,7 +423,7 @@
       "vcsl"
     ],
     "edition": "2026-12-23",
-    "sha256": "5e873af46de8be2e74eee26d7becc3fa9c5c519ec02eaef8939e3952d0ea6461"
+    "sha256": "f46ba9bbfea40460537a7fba3bc1d3b9dda5a8dfee50b7ce7a40b85dced99067"
   },
   "128:24": {
     "file": "128-024.sf3",

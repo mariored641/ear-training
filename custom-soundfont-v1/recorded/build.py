@@ -108,6 +108,7 @@ def build(key, extra=0.0):
     return NEXT / file_of(key)
 
 
+MAX_STEP = 15.0                               # dB; more than this in one step is a fault, not a balance
 SIBLING = {'0:106': '0:25', '0:3': '0:0', '0:16': '0:18'}           # no style of its own yet: level it on a relative's parts
 
 
@@ -133,6 +134,8 @@ def level(key):
         print(f'        {key} off by {-d:+.1f} dB over {len(res)} parts', flush=True)
         if abs(d) < .3:
             break
+        if abs(d) > MAX_STEP:
+            raise SystemExit(f'{key}: {d:+.1f} dB is no balance correction. Check the reference and the recipe; nothing was stored.')
         t = trims(); t[key] = round(t.get(key, 0.0) + d, 2); LEVELS.write_text(json.dumps(t, indent=1, sort_keys=True))
 
 

@@ -1,24 +1,25 @@
 /**
- * styleLoudness.js — how many dB each style goes up or down before the master bus, so that all
- * styles play equally loud. Measured, not guessed: custom-soundfont-v1/tools/loudness.py plays every
- * style through the app's engine, synth and master bus and rewrites this table.
+ * styleLoudness.js — the mastering notes of every style: how many dB it goes up or down before the
+ * limiter, so that all styles play equally loud, and how warm the band should be.
+ * The levels are measured, not guessed: custom-soundfont-v1/tools/loudness.py plays every style
+ * through the app's engine, synth and master bus and rewrites the table.
  */
 
 export const STYLE_TRIM_DB = Object.freeze({
-  blues_british: 4.8,
-  blues_chicago: 4.9,
-  blues_minor: 5.6,
-  blues_texas: 3.0,
-  blues_twelve: 7.0,
-  country_bluegrass: 3.6,
-  country_freight: 4.7,
-  country_highway: 4.3,
-  country_nashville: 6.1,
-  country_western: 4.9,
+  blues_british: 5.0,
+  blues_chicago: 4.8,
+  blues_minor: 5.5,
+  blues_texas: 3.3,
+  blues_twelve: 6.7,
+  country_bluegrass: 3.8,
+  country_freight: 4.6,
+  country_highway: 4.5,
+  country_nashville: 6.0,
+  country_western: 4.7,
   gen_bossa: 1.4,
-  gen_funk: 1.3,
+  gen_funk: 0.8,
   gen_jazz_swing: 0.4,
-  gen_pop_ballad: 3.3,
+  gen_pop_ballad: 2.9,
   jazz_bebop: 3.2,
   jazz_cool: 4.1,
   jazz_gospel: -4.0,
@@ -33,13 +34,24 @@ export const STYLE_TRIM_DB = Object.freeze({
   latin_salsa: -5.5,
   latin_samba: -1.1,
   latin_samba2: 1.5,
-  reggae: -0.1,
-  rock_classic: 4.0,
-  rock_gallop: 3.1,
-  rock_power_ballad: 4.1,
-  rock_southern: 3.7,
-  rock_strip: 3.4,
-  tpl_dreamy_d_mixo: 2.8,
+  reggae: 0.3,
+  rock_classic: 4.2,
+  rock_gallop: 3.4,
+  rock_power_ballad: 4.2,
+  rock_southern: 3.8,
+  rock_strip: 3.8,
+  tpl_dreamy_d_mixo: 3.0,
 })
 
-export const trimForStyle = styleId => STYLE_TRIM_DB[styleId] ?? 0
+/**
+ * Guitar bands (strummed, clean, driven and bass together) crowd the 1-4 kHz range: alone each instrument is
+ * better bright, together they are better a little warmer. A taste setting, chosen by ear, not a measured one.
+ */
+export const WARM_STYLES = /^(rock|blues|country|tpl|reggae|gen_pop|gen_funk)/
+export const WARM_DB = 2.5
+
+/** What the master bus needs to know about a style: { trimDb, warmDb }. */
+export const masterForStyle = styleId => ({
+  trimDb: STYLE_TRIM_DB[styleId] ?? 0,
+  warmDb: WARM_STYLES.test(styleId ?? '') ? WARM_DB : 0,
+})

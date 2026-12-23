@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { joinPowerChords, POWER_CHORD_OFFSET } from '../src/lib/style-engine/powerChords.js'
 import { remapLatinKit, LATIN_KIT_CHANNEL, LATIN_KEYS, HAND_TO_GM } from '../src/lib/style-engine/latinKit.js'
 import { drumKitFor, DRUM_KITS, KIT } from '../src/constants/drumKits.js'
-import { STYLE_TRIM_DB, trimForStyle } from '../src/constants/styleLoudness.js'
+import { STYLE_TRIM_DB, WARM_DB, masterForStyle } from '../src/constants/styleLoudness.js'
 import { MasterBus } from '../src/lib/soundfont/masterBus.js'
 import { GENRE_CATALOG } from '../src/data/backingStyleCatalog.js'
 import { BAND_STYLES } from '../src/lib/band/styles.js'
@@ -173,12 +173,27 @@ test('every drum that a style can play, intros, fills and endings included, exis
   assert.deepEqual(silent, {})
 })
 
+test('every pack can be heard: none was levelled down to silence', () => {
+  for (const [key, pack] of Object.entries(manifest)) {
+    const data = fs.readFileSync(path.join(LIB, 'packs', pack.file))
+    const at = data.indexOf('igen') + 8, end = at + data.readUInt32LE(at - 4)
+    let loudest = -Infinity
+    for (let i = at; i < end; i += 4) {
+      // Samples decode at full scale and generator 48 turns each zone down; FluidSynth applies 0.4 of it, in centibels.
+      if (data.readUInt16LE(i) === 48) loudest = Math.max(loudest, -data.readUInt16LE(i + 2) * 0.04)
+    }
+    assert.ok(loudest > -30, `${key} ${pack.name}: loudest zone at ${loudest.toFixed(1)} dB`)
+  }
+})
+
 test('loudness: every catalogue style has a measured trim in range', () => {
   for (const id of styleIds.filter(s => !s.startsWith('ambient_'))) {
     assert.ok(id in STYLE_TRIM_DB, `${id}: run custom-soundfont-v1/tools/loudness.py --write`)
     assert.ok(STYLE_TRIM_DB[id] >= -6 && STYLE_TRIM_DB[id] <= 9)
   }
-  assert.equal(trimForStyle('no_such_style'), 0)
+  assert.deepEqual(masterForStyle('no_such_style'), { trimDb: 0, warmDb: 0 })
+  assert.deepEqual(masterForStyle('country_highway'), { trimDb: STYLE_TRIM_DB.country_highway, warmDb: WARM_DB })
+  assert.equal(masterForStyle('latin_bossa').warmDb, 0)
 })
 
 // ── master bus ──
@@ -190,9 +205,9 @@ const peak = x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
 test('master bus: nothing passes -1 dBFS, however hot the input or the trim', () => {
   const ceiling = 10 ** (-1 / 20) + 1e-6
   const noise = Float32Array.from({ length: RATE }, (_, i) => 4 * Math.sin(i * i * 1e-4) * (i % 9000 < 40 ? 3 : 1))
-  for (const [x, trimDb] of [[noise, 0], [tone(60, 3), 0], [tone(1000, .5), 9]]) {
+  for (const [x, trimDb, warmDb] of [[noise, 0, 0], [tone(60, 3), 0, 3], [tone(1000, .5), 9, -3]]) {
     const l = Float32Array.from(x), r = Float32Array.from(x, v => -v)
-    new MasterBus(RATE, { trimDb }).render(l, r)
+    new MasterBus(RATE, { trimDb, warmDb }).render(l, r)
     assert.ok(peak(l) <= ceiling && peak(r) <= ceiling)
   }
 })
