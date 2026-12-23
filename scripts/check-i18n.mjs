@@ -6,6 +6,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { CATALOG_BY_ID } from '../src/data/backingStyleCatalog.js';
 import en from '../src/i18n/locales/en.js';
 import he from '../src/i18n/locales/he.js';
@@ -13,7 +14,7 @@ import { SCALE_CATEGORIES, CHORD_CATEGORIES } from '../src/constants/allScalesDa
 import { SCALE_HEBREW_NAMES } from '../src/constants/scaleQualities.js';
 import { DIVISION_OPTIONS } from '../src/constants/exercise4Defaults.js';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function flatten(obj, prefix = '', out = {}) {
   for (const [key, value] of Object.entries(obj)) {
@@ -81,7 +82,7 @@ export function checkI18n() {
   return problems;
 }
 
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
   const problems = checkI18n();
   if (problems.length) {

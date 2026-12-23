@@ -93,9 +93,9 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
   await page.goto('/backing-tracks');
   await expect(page.locator('.chord-bar-btn, .chord-bar-split').first()).toBeVisible();
 
-  await page.getByRole('button', { name: /bpm$/i }).click();
+  await page.getByRole('button', { name: /^\d+ bpm$/i }).click();
   await page.locator('.bp-popup-round-btn').first().click();
-  const tempoLabel = await page.getByRole('button', { name: /bpm$/i }).innerText();
+  const tempoLabel = await page.getByRole('button', { name: /^\d+ bpm$/i }).innerText();
 
   await page.getByRole('button', { name: 'Templates' }).click();
   await page.getByRole('button', { name: 'My Progressions' }).click();
