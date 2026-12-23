@@ -163,7 +163,7 @@ body.ps-active .gt-cluster.gt-docked { top: calc(4px + var(--safe-top) + var(--l
 .ps-tabs svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 
 /* ── 1. Stage ── */
-body.ps-focus .bt-header { height: 0; padding-block: var(--safe-top) 0; border: 0; overflow: hidden; box-shadow: none; }
+body.ps-active.ps-focus .bt-header { height: 0; padding-block: var(--safe-top) 0; border: 0; overflow: hidden; box-shadow: none; }
 body.ps-focus .gt-cluster.gt-docked:not(.open) { display: none; }
 .ps--stage.focus .ps-bar { background: none; border-color: transparent; padding-block: 0 calc(8px + var(--safe-bottom)); }
 .ps-pos-step { display: inline-flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 700; color: var(--on-wood); }
