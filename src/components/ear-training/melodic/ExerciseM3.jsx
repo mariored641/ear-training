@@ -7,6 +7,7 @@ import audioPlayer from '../../../utils/AudioPlayer';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { SCALE_HEBREW_NAMES } from '../../../constants/scaleQualities';
 import { loadStoredLevel } from '../shared/LevelNavigator';
+import { pause } from '../../../utils/pageSounds';
 
 const LEVELS = [
   { number: 1, label: 'מז\'ור / מינור טבעי' },
@@ -74,16 +75,16 @@ const ExerciseM3 = () => {
     if (ref === 'cadence') {
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
       await harmonicAudioPlayer.playCadence('PAC', q.tonic, null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (ref === 'chord') {
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
       const { CHORD_DEFINITIONS } = await import('../../../constants/harmonicDefaults');
       const tonicNotes = CHORD_DEFINITIONS[q.tonic];
       if (tonicNotes) harmonicAudioPlayer.playChord(tonicNotes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (ref === 'note') {
       await audioPlayer.playNote(q.tonic + '4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
     await audioPlayer.playScaleAscending(q.scaleName, q.tonic, 130);
   }, [reference]);

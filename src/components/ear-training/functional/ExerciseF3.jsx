@@ -13,6 +13,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 const LEVELS = [
   { number: 1, label: 'שלב 1 — כן / לא' },
@@ -104,7 +105,7 @@ async function playQ(q) {
     const notes = resolveChord(seg.chord);
     const sec = Math.max((seg.durationMs - 80) / 1000, 0.3);
     if (notes) harmonicAudioPlayer.playChord(notes, sec, 'strummed');
-    await new Promise(r => setTimeout(r, seg.durationMs));
+    await pause(seg.durationMs);
   }
 }
 

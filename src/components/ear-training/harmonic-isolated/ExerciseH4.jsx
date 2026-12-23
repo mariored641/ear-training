@@ -12,6 +12,7 @@ import { loadStoredLevel } from '../shared/LevelNavigator';
 import { readLastState, useRemember, usePersistentState } from '../../../utils/lastState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 // ── Level definitions — per spec.md lines 381-391 ──────────────────────────
 const LEVELS = [
@@ -176,7 +177,7 @@ const ExerciseH4 = () => {
   const playCompare = async () => {
     if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
     await harmonicAudioPlayer.playWithTensions(currentChord, [], { duration: 1.2, voicing: 'strummed' });
-    await new Promise(r => setTimeout(r, 400));
+    await pause(400);
     await harmonicAudioPlayer.playWithTensions(currentChord, correctTensions, { duration: 2.0, voicing: 'strummed' });
   };
 

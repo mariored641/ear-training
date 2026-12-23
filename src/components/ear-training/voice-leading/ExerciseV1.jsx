@@ -11,6 +11,7 @@ import { readLastState, useRemember } from '../../../utils/lastState';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 649-659 ────────────────────────────────────
 const LEVELS = [
@@ -140,14 +141,14 @@ async function playNormal(q) {
   if (q.type === 'sequence') {
     for (const n of q.notes) {
       harmonicAudioPlayer.playNote(n, 1.5);
-      await new Promise(r => setTimeout(r, 1700));
+      await pause(1700);
     }
   } else if (q.type === 'single') {
     harmonicAudioPlayer.playNote(q.bassNote, 2.0);
-    await new Promise(r => setTimeout(r, 2100));
+    await pause(2100);
   } else if (q.type === 'chord') {
     harmonicAudioPlayer.playChord(q.notes, 2.0, 'arpeggiated');
-    await new Promise(r => setTimeout(r, 2200));
+    await pause(2200);
   }
 }
 
@@ -156,15 +157,15 @@ async function playEmphasis(q) {
   if (q.type === 'sequence') {
     for (const n of q.notes) {
       harmonicAudioPlayer.playNote(n, 2.0);
-      await new Promise(r => setTimeout(r, 2200));
+      await pause(2200);
     }
   } else if (q.type === 'single') {
     harmonicAudioPlayer.playNote(q.bassNote, 3.0);
-    await new Promise(r => setTimeout(r, 3100));
+    await pause(3100);
   } else if (q.type === 'chord') {
     // Bass note only
     harmonicAudioPlayer.playNote(q.bassNote, 3.0);
-    await new Promise(r => setTimeout(r, 3100));
+    await pause(3100);
   }
 }
 
@@ -208,15 +209,15 @@ const ExerciseV1 = () => {
     if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
     if (ref === 'cadence') {
       await harmonicAudioPlayer.playCadence('PAC', 'C', null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (ref === 'chord') {
       const { CHORD_DEFINITIONS } = await import('../../../constants/harmonicDefaults');
       const notes = CHORD_DEFINITIONS['C'];
       if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (ref === 'note') {
       harmonicAudioPlayer.playNote('C4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
   };
 

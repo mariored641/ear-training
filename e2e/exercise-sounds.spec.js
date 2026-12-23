@@ -104,3 +104,18 @@ test('reactive exercise opened first: its chord is as loud as after a backing tr
   })
   expect(rms).toBeGreaterThan(-29)              // measured before the fix: -31 when nothing had played, -24 after a band
 })
+
+for (const [route, name] of [['/exercise/F1', 'a cadence'], ['/exercise/V1', 'a progression']]) {
+  test(`leaving in the middle of ${name}: silence, not the rest of it over the next screen`, async ({ page }) => {
+    await open(page, route)
+    const play = page.getByRole('button', { name: /Play Again|Play Sequence/ }).first()
+    await play.waitFor()
+    await page.waitForTimeout(600)
+    await play.click()
+    await sounds(page)
+    await page.waitForTimeout(300)
+    await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+    await page.waitForTimeout(600)
+    expect(await loudest(page, 4000)).toBeLessThan(0.01)
+  })
+}

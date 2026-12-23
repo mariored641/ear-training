@@ -15,6 +15,7 @@ import {
 import './Exercise4B.css';
 import { formatNoteName } from '../../i18n/musicTerms.js';
 import { readLastState, useRemember } from '../../utils/lastState';
+import { pause } from '../../utils/pageSounds';
 
 const Exercise4B = () => {
   const { t, i18n } = useTranslation();
@@ -119,7 +120,7 @@ const Exercise4B = () => {
     return melody;
   }, [settings.progressionId, settings.notesPerChord, settings.octaveRange]);
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const delay = pause;
 
   const playMelody = useCallback(async (melody) => {
     if (!melody) return;

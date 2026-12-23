@@ -1,5 +1,7 @@
 import * as Tone from 'tone';
 import { GUITAR, PIANO } from '../constants/ownSamples';
+import { OwnSampler, loadSet } from './ownSampler';
+import { onLeavePage, onThisPage } from './pageSounds';
 import { startAudio } from './startAudio';
 
 /**
@@ -15,6 +17,7 @@ class AudioPlayer {
     this.starting = null;             // the promise of init(), shared by everybody who calls it
     this.loading = null;              // the promise of load(), likewise
     this.run = 0;                     // stop() and every new melody cancel what still waits for its sound
+    onLeavePage(() => this.stop());
   }
 
   /** Everybody who asks while it is still loading waits for the same start. */
@@ -27,7 +30,7 @@ class AudioPlayer {
       this.starting = null;
       throw error;
     });
-    return this.starting;
+    return onThisPage(this.starting);
   }
 
   /** Load the instrument asked for last. A change of mind meanwhile counts for everybody who waits. */
@@ -51,25 +54,16 @@ class AudioPlayer {
   /** The audio is awake and the chosen instrument is loaded. */
   async ready() {
     await this.init();
-    await this.load();
+    await onThisPage(this.load());
   }
 
   /**
    * @param {string} instrument - 'piano' or 'guitar'
-   * @returns {Promise<Tone.Sampler>} a sampler with all its notes loaded
+   * @returns {Promise<OwnSampler>} ready to play
    */
-  createSampler(instrument) {
-    return new Promise((resolve, reject) => {
-      const sampler = new Tone.Sampler({
-        ...(instrument === 'guitar' ? GUITAR : PIANO),
-        volume: instrument === 'guitar' ? -3 : 0,
-        onload: () => resolve(sampler),
-        onerror: error => {
-          console.error('Error loading samples:', error);
-          reject(error);
-        },
-      }).toDestination();
-    });
+  async createSampler(instrument) {
+    const guitar = instrument === 'guitar';
+    return new OwnSampler(await loadSet(guitar ? GUITAR : PIANO), { volume: guitar ? -3 : 0 });
   }
 
   /**
@@ -161,7 +155,7 @@ class AudioPlayer {
    */
   stop() {
     this.run++;
-    this.sampler?.releaseAll();
+    this.sampler?.silence();
   }
 
   /**

@@ -15,6 +15,7 @@ import {
 } from '../../constants/harmonicDefaults';
 import './Exercise4C.css';
 import { readLastState, useRemember } from '../../utils/lastState';
+import { pause } from '../../utils/pageSounds';
 
 const Exercise4C = () => {
   const { t } = useTranslation();
@@ -316,7 +317,7 @@ const Exercise4C = () => {
     }
   };
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const delay = pause;
 
   // Summary screen
   if (isComplete) {

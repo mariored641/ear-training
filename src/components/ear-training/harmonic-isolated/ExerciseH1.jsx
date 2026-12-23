@@ -13,6 +13,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { getChordLabel, TERMINOLOGY_TOGGLE_OPTIONS } from '../../../constants/chordTerminology';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 260-276 ────────────────────────────────────
 const LEVELS = [
@@ -76,7 +77,7 @@ async function playQ(q, voicingOverride = null) {
   const voicing = voicingOverride || q.voicing;
   for (const item of q.sequence) {
     if (item.def?.notes) harmonicAudioPlayer.playChord(item.def.notes, 1.2, voicing);
-    await new Promise(r => setTimeout(r, 1400));
+    await pause(1400);
   }
 }
 

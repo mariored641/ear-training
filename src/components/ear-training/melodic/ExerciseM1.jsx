@@ -14,6 +14,7 @@ import audioPlayer from '../../../utils/AudioPlayer';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
 import { formatNoteName } from '../../../i18n/musicTerms';
+import { pause } from '../../../utils/pageSounds';
 
 const PC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
@@ -101,7 +102,7 @@ function pickNote(notes, tonic, bag) {
   return { noteName: PC[pc], noteWithOct: PC[pc] + noteOct, interval: iv };
 }
 
-const delay = (ms) => new Promise(r => setTimeout(r, ms));
+const delay = pause;
 
 const ExerciseM1 = () => {
   const navigate = useNavigate();

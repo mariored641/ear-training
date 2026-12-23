@@ -17,6 +17,7 @@ import { generateRandomNote } from '../../utils/noteGeneration';
 import { DEFAULT_EXERCISE1_SETTINGS } from '../../constants/defaults';
 import { REFERENCE_NOTE, NOTES } from '../../constants/notes';
 import './Exercise1.css';
+import { pause } from '../../utils/pageSounds';
 
 const Exercise1 = () => {
   const { t } = useTranslation();
@@ -124,11 +125,11 @@ const Exercise1 = () => {
     try {
       if (settings.playC === 'everyTime') {
         await AudioPlayer.playNote(REFERENCE_NOTE, 1);
-        await new Promise(resolve => setTimeout(resolve, 1100));
+        await pause(1100);
         await AudioPlayer.playNote(noteToPlay, 1);
       } else if (settings.playC === 'onceAtStart' && !hasPlayedC) {
         await AudioPlayer.playNote(REFERENCE_NOTE, 1);
-        await new Promise(resolve => setTimeout(resolve, 1100));
+        await pause(1100);
         await AudioPlayer.playNote(noteToPlay, 1);
         setSessionState(prev => ({ ...prev, hasPlayedCAtStart: true }));
       } else {

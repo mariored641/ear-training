@@ -16,6 +16,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { KNOWN_PROGRESSIONS, PROGRESSIONS_BY_DIFFICULTY } from '../../../constants/progressionLibrary';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 // ── Levels — per spec.md lines 598-606 ────────────────────────────────────
 const LEVELS = [
@@ -126,22 +127,22 @@ const ExerciseF4 = () => {
     if (reference !== 'none') {
       if (reference === 'cadence') {
         await harmonicAudioPlayer.playCadence('PAC', key, null, 'major', 0.7);
-        await new Promise(r => setTimeout(r, 200));
+        await pause(200);
       } else if (reference === 'chord') {
         const tonicChord = transposeChordName('C', keyShift);
         const notes = resolveChord(tonicChord);
         if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-        await new Promise(r => setTimeout(r, 1000));
+        await pause(1000);
       } else if (reference === 'note') {
         if (!audioPlayer.initialized) await audioPlayer.init();
         await audioPlayer.playNote(key + '4', 1.0);
-        await new Promise(r => setTimeout(r, 1100));
+        await pause(1100);
       }
     }
     for (const ch of prog.chords) {
       const notes = resolveChord(ch);
       if (notes) harmonicAudioPlayer.playChord(notes, 1.0, 'strummed');
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
   }, [reference, key]);
 

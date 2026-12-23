@@ -16,6 +16,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import '../shared/earTrainingShared.css';
+import { pause } from '../../../utils/pageSounds';
 
 // Chord name transposition helpers (for key display only — playback stays in C)
 const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -184,15 +185,15 @@ const ExerciseF2 = () => {
     if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
     if (reference === 'cadence') {
       await harmonicAudioPlayer.playCadence('PAC', key, null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (reference === 'chord') {
       const notes = resolveChord(key);
       if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (reference === 'note') {
       if (!audioPlayer.initialized) await audioPlayer.init();
       await audioPlayer.playNote(key + '4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
   };
 
@@ -202,7 +203,7 @@ const ExerciseF2 = () => {
     for (const item of prog) {
       const notes = resolveChord(item.name);
       if (notes) harmonicAudioPlayer.playChord(notes, 1.2, 'strummed');
-      await new Promise(r => setTimeout(r, 1400));
+      await pause(1400);
     }
   };
 
