@@ -170,7 +170,7 @@
     },
     "0:28": {
       "file": "000-028.sf3",
-      "bytes": 187504,
+      "bytes": 176046,
       "name": "Muted Guitar",
       "family": "guitar",
       "role": "guitar",
@@ -184,7 +184,7 @@
     },
     "0:29": {
       "file": "000-029.sf3",
-      "bytes": 689482,
+      "bytes": 697416,
       "name": "Overdrive Guitar",
       "family": "guitar",
       "role": "guitar",

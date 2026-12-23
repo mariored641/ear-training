@@ -6,7 +6,7 @@
  */
 
 export const STYLE_TRIM_DB = Object.freeze({
-  blues_british: 5.0,
+  blues_british: 4.8,
   blues_chicago: 4.8,
   blues_minor: 5.5,
   blues_texas: 3.3,
@@ -35,12 +35,12 @@ export const STYLE_TRIM_DB = Object.freeze({
   latin_samba: -1.1,
   latin_samba2: 1.5,
   reggae: 0.3,
-  rock_classic: 4.2,
-  rock_gallop: 3.4,
+  rock_classic: 4.0,
+  rock_gallop: 3.3,
   rock_power_ballad: 4.2,
   rock_southern: 3.8,
   rock_strip: 3.8,
-  tpl_dreamy_d_mixo: 3.0,
+  tpl_dreamy_d_mixo: 2.9,
 })
 
 /**

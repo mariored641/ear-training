@@ -181,7 +181,7 @@
   },
   "0:28": {
     "file": "000-028.sf3",
-    "bytes": 187504,
+    "bytes": 176046,
     "name": "Muted Guitar",
     "family": "guitar",
     "role": "guitar",
@@ -192,11 +192,11 @@
       "emily"
     ],
     "edition": "2026-12-23",
-    "sha256": "a6375f26dbac6da2ec11efe909726b3bef160cb771b061ae79668ec9c9a5807b"
+    "sha256": "4cfe845cab955233383cf88286e95106bc0b11eb2d70dccdf9b43e54da223e77"
   },
   "0:29": {
     "file": "000-029.sf3",
-    "bytes": 689482,
+    "bytes": 697416,
     "name": "Overdrive Guitar",
     "family": "guitar",
     "role": "guitar",
@@ -206,7 +206,7 @@
       "fsbs-direct"
     ],
     "edition": "2026-12-23",
-    "sha256": "4c49da4ae801fa8b3df5439da882275ca0dfeb77089d0da43d80ae0edb23ac5a"
+    "sha256": "3dcafd72d52e5d896e130f07c0e9f39686cae27604e581adeefd415d978e83b2"
   },
   "0:30": {
     "file": "000-030.sf3",

@@ -61,7 +61,8 @@ TONE = {
              ('open', (1.38, 1.52, 1.63, 1.72), 1.22, -24), 5.),
     29: Tone('British Crunch', 750, ('fsbs-direct',), 'Bridge pickup and downstrokes into a shared British stack',
              4.50, .25, .07, 3.48, (80,),
-             (('hp',62), ('bell',205,1.3,-3.0), ('bell',330,1.2,1.5), ('bell',930,1.1,-2.5), ('high',2100,3.2), ('bell',4700,.9,3.5)),
+             (('hp',62), ('bell',205,1.3,-3.0), ('bell',330,1.2,1.5), ('bell',930,1.1,-2.5), ('high',2100,3.2), ('bell',4700,.9,3.5),
+              ('low',430,1.8), ('bell',1200,.65,-2.4)),        # warmer: half of the way to the balance the owner rated 8
              ('brit', (1.32,3.85), 2.14, -20)),
     30: Tone('Heavy Rhythm', 1000, ('fsbs-direct',), 'Damped bridge pickup and downstrokes into a closed 4x12',
              5.02, .25, .05, 3.48, (92,),
@@ -81,7 +82,7 @@ ROOTS = {
     24: (40, 45, 50, 53, 55, 58, 60, 62, 64, 67, 71, 75, 79),
     26: (40, 45, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 84),
     27: (40, 43, 45, 48, 50, 53, 55, 57, 59, 62, 64, 67, 69, 71, 75, 79),
-    28: tuple(range(40, 75, 2)),
+    28: tuple(k for k in range(40, 75, 2) if k != 66),          # the recorded F#4 has almost no fundamental
     29: (40, 41, 45, 48, 50, 52, 55, 59, 61, 64, 67, 71, 74),
     30: (40, 41, 45, 48, 50, 52, 55, 59, 61, 64, 67, 71, 74),
     105: tuple(range(40,85,3)),
@@ -215,6 +216,25 @@ def balance(p,x):
     the versions the owner rated 7 to 9 on 2026-12-22."""
     curve = L.CURVES.get(f'0:{p}')
     return x if curve is None else L.tone_curve(x,curve,L.THIRD)
+
+
+def _thump(x,k,goal=-12.,most=14.):
+    """The thump of a damped note: its fundamental, measured against the loudness of the note. The tone curve is fitted on
+    parts that mostly sit on the low strings, and what it takes out at 250-600 Hz there is the body of the high notes
+    (they came out thin, which a reggae skank showed at once). Give every note its own body back."""
+    f = hz(k)
+    if k < 52:
+        return x
+    for _ in range(2):
+        m = L.mono(x)
+        i = int(np.argmax(np.abs(m) > .1*np.abs(m).max()))
+        s = m[i:i+int(.35*R)]
+        fr = np.fft.rfftfreq(1<<16,1/R)
+        power = np.abs(np.fft.rfft(s,1<<16))**2/(1<<15)/len(s)
+        share = 10*np.log10(power[(fr >= .7*f) & (fr < 1.45*f)].sum()+1e-14)-loud(s,.2)
+        x = eq(x,('bell',1.1*f,1.,float(np.clip(goal-share,0,most))))
+        most = 4.
+    return x
 
 
 def sustain(x,k,length,rate=RATE,*,chord=False):
@@ -788,6 +808,8 @@ def _build(p):
     for lo,hi,k in ranges(p):
         for layer in sorted(set(i for i,_ in bins)):
             x = balance(p,voice(p,k,layer))
+            if p == 28:
+                x = _thump(x,k)
             m = L.mono(x)
             gain = level(m,p)
             # SF3 attenuation cannot amplify above full scale. Tame just the
