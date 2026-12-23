@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test'
 
 /** Listen at the speakers, and refuse every other site: the exercises must live on our own files. */
-async function open(page, route) {
+async function open(page, route, { slowMs = 0 } = {}) {
   const seen = { own: new Set(), outside: new Set() }
   const home = new URL(test.info().project.use.baseURL).origin
   await page.route(url => url.origin !== home && !/fonts\.(googleapis|gstatic)\.com$/.test(url.host), r => { seen.outside.add(r.request().url()); return r.abort() })
+  if (slowMs) await page.route('**/audio/own-v1/**', async r => { await new Promise(done => setTimeout(done, slowMs)); await r.continue().catch(() => {}) })
   page.on('request', r => { const { pathname } = new URL(r.url()); if (pathname.startsWith('/audio/')) seen.own.add(pathname) })
   await page.addInitScript(() => {
     localStorage.setItem('ear-training:language', 'en')
@@ -39,9 +40,49 @@ test('piano exercise: plays our own piano, no other site is asked', async ({ pag
 
 test('guitar exercise opened directly (refresh, shared link): the first press of the play button sounds', async ({ page }) => {
   const seen = await open(page, '/exercise/G1')
-  await page.waitForTimeout(600)
-  await page.getByRole('button', { name: /Play Melody/ }).click()
+  const play = page.getByRole('button', { name: /Play Melody/ })
+  await play.waitFor()
+  await page.waitForTimeout(500)                  // the melody is written 150 ms after the page appears
+  await play.click()
   await sounds(page)
   expect([...seen.own].every(p => p.startsWith('/audio/own-v1/guitar/'))).toBe(true)
   expect([...seen.outside]).toEqual([])
 })
+
+/** The loudest moment of the next `ms` milliseconds. */
+async function loudest(page, ms) {
+  let peak = 0
+  for (const end = Date.now() + ms; Date.now() < end; await page.waitForTimeout(40)) peak = Math.max(peak, await level(page))
+  return peak
+}
+
+test('leaving an exercise while its sound is still loading: nothing plays on the next screen', async ({ page }) => {
+  await open(page, '/category/ear-training/guitar', { slowMs: 1500 })
+  await page.goto('/exercise/G1')
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: /Play Melody/ }).click()
+  await page.waitForTimeout(300)
+  await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(page.getByRole('button', { name: /Play Melody/ })).toHaveCount(0)
+  expect(await loudest(page, 4000)).toBeLessThan(0.01)
+})
+
+test('melodic dictation left while loading never starts', async ({ page }) => {
+  await open(page, '/exercise/3', { slowMs: 1500 })
+  await page.getByRole('button', { name: /^▶? ?Play/ }).first().click()
+  await page.waitForTimeout(300)
+  await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.waitForTimeout(1700)
+  expect(await loudest(page, 5000)).toBeLessThan(0.01)
+})
+
+test('changing to the guitar while the piano loads really gives the guitar', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ear-training:M2:instrument', JSON.stringify('piano')))
+  const seen = await open(page, '/exercise/M2', { slowMs: 1200 })
+  await page.waitForTimeout(300)
+  await page.locator('body').click({ position: { x: 5, y: 5 } })              // wakes the audio: the piano starts to load
+  await expect.poll(() => [...seen.own].some(p => p.includes('/piano/'))).toBe(true)
+  await page.getByRole('button', { name: /guitar/i }).first().click()
+  await expect.poll(() => [...seen.own].filter(p => p.includes('/guitar/')).length, { timeout: 8000 }).toBeGreaterThan(9)
+})
+

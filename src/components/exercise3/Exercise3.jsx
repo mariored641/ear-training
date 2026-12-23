@@ -204,10 +204,12 @@ export default function Exercise3() {
   // Async exercise loop
   // ══════════════════════════════════════════════════════════════════════════
   const handleStart = useCallback(async () => {
+    // Claimed before anything is awaited: leaving while the sound loads must cancel this start.
+    const myGen = ++genRef.current;
     await Tone.start();
     await AudioPlayer.setInstrument(settingsRef.current.instrument);
+    if (genRef.current !== myGen) return;
 
-    const myGen = ++genRef.current;
     setStats({ rounds: 0, correct: 0 });
     setLastRoundOk(null);
     lastNoteRef.current = null;

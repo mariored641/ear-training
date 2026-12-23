@@ -186,3 +186,66 @@ test('pedal steel: the ballad loads it and bends one string while the other ring
   expect([...packs]).toContain('000-107.sf3')
 })
 
+test('practice mode: the band is in the new key from the first bar of the round, together with the screen', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    localStorage.setItem('et.state.v1.backing-practice', JSON.stringify({ v: 1, data: { tempoEnabled: false, tempoAmount: 5, tempoEvery: 1, transposeEnabled: true, transposeSemitones: 2, transposeEvery: 1 } }))
+    window.testBass = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'midiNoteOn' && message.args[0] === 1) window.testBass.push({ t: performance.now(), key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Funk' }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  // The first chord on the screen turns from C to D: which note did the bass play around that moment?
+  await expect(page.locator('.chord-bar-btn .chord-name').first()).toHaveText(/^D(?!b)/, { timeout: 25000 })
+  const turned = await page.evaluate(() => performance.now())
+  await page.waitForTimeout(400)
+  const bass = await page.evaluate(() => window.testBass)
+  const downbeat = bass.filter(n => Math.abs(n.t - turned) < 400).sort((a, b) => Math.abs(a.t - turned) - Math.abs(b.t - turned))[0]
+  expect(downbeat.key % 12).toBe(2)
+  expect(bass[0].key % 12).toBe(0)
+})
+
+test('ambient: a pad chosen first is as loud as one chosen after a band', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    const create = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () { return window.testAnalyser = create.call(this) }
+  })
+  await page.goto('/backing-tracks')
+  const listen = async style => {
+    await page.locator('.bp-style-name').click()
+    await page.locator('.bp-genre-item').filter({ hasText: style }).first().click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(1500)
+    const rms = await page.evaluate(async () => {
+      const block = new Float32Array(window.testAnalyser.fftSize)
+      let sum = 0, n = 0
+      for (let i = 0; i < 60; i++) { window.testAnalyser.getFloatTimeDomainData(block); for (const v of block) { sum += v * v; n++ } await new Promise(r => setTimeout(r, 40)) }
+      return Math.sqrt(sum / n)
+    })
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
+    for (let i = 0; i < 2 && await stop.isVisible().catch(() => false); i++) { await stop.click().catch(() => {}); await page.waitForTimeout(200) }
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20000 })
+    return 20 * Math.log10(rms)
+  }
+  const first = await listen('Warm Pad')
+  await listen('Sunset Strip')
+  const after = await listen('Warm Pad')
+  expect(first).toBeGreaterThan(-24)
+  expect(Math.abs(first - after)).toBeLessThan(1.5)
+})

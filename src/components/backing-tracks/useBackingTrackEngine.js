@@ -27,6 +27,7 @@ import { getInstrumentMap, registerGenreInstruments } from '../../constants/genr
 import { drumKitFor } from '../../constants/drumKits'
 import { masterForStyle } from '../../constants/styleLoudness'
 import { POWER_CHORD_PROGRAMS } from '../../lib/style-engine/powerChords'
+import { AMBIENT_GENRES, AMBIENT_VOLUME, ambientChordToMidi } from '../../lib/style-engine/ambient'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
 import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
@@ -91,19 +92,10 @@ for (const cat of GENRE_CATALOG) {
   }
 }
 
-// ─── Ambient mode — GM patch map ──────────────────────────────────────────────
-// Maps ambient genre id → { gm: GM program, channel: MIDI channel }
-// Channels match those used by the reactive exercise to avoid conflicts.
-
-const AMBIENT_GENRE_MAP = {
-  ambient_strings:  { gm: 48, channel: 3 },  // Strings
-  ambient_pad:      { gm: 89, channel: 7 },  // Warm Pad
-  ambient_choir:    { gm: 52, channel: 5 },  // Choir Aahs
-  ambient_synthstr: { gm: 50, channel: 6 },  // Synth Strings 1
-}
+// ─── Ambient mode: one instrument holds every chord (lib/style-engine/ambient.js) ───
 
 export function isAmbientGenre(id) {
-  return id != null && id in AMBIENT_GENRE_MAP
+  return id != null && id in AMBIENT_GENRES
 }
 
 /** Generative styles are composed bar by bar and understand song sections. */
@@ -199,7 +191,7 @@ export function styleMaster(genreId) {
  * @param {object} [style]  the loaded style — narrows the list to used channels
  */
 export function presetsForGenre(genreId, style) {
-  if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRE_MAP[genreId].gm }]
+  if (isAmbientGenre(genreId)) return [{ bank: 0, program: AMBIENT_GENRES[genreId].gm }]
   if (hasTrackMix(style)) {
     const byChannel = templateSounds(style)
     const unique = new Map(Object.values(byChannel).map(p => [`${p.bank}:${p.program}`, p]))
@@ -1055,26 +1047,6 @@ function makeEmptyBars(genre, count) {
   return Array.from({ length: count }, () => ({ ...d, extensions: [...(d.extensions || [])] }))
 }
 
-// ─── Ambient chord → MIDI notes ───────────────────────────────────────────────
-// Converts a backing-track chord object to an ascending MIDI voicing.
-// Root at octave 4 (MIDI 60+rootPitch); extensions shifted up an octave if needed.
-
-function ambientChordToMidi(chord) {
-  const symbol = oldChordToSymbol(chord)
-  const { rootPitch, typeName } = parseChordSymbol(symbol)
-  const { intervals } = getChordData(typeName)
-  const baseMidi = 60 + rootPitch
-  const result = [baseMidi]
-  let cursor = baseMidi
-  for (let i = 1; i < intervals.length; i++) {
-    let note = baseMidi + intervals[i]
-    while (note <= cursor) note += 12
-    result.push(note)
-    cursor = note
-  }
-  return result
-}
-
 // ─── Hook ──────────────────────────────────────────────────────────────────────
 
 export function useBackingTrackEngine() {
@@ -1139,6 +1111,7 @@ export function useBackingTrackEngine() {
   const ambientChannelRef   = useRef(3)
   // Audio-clock anchor for the fretboard look-ahead while an ambient pad is playing.
   const ambientAnchorRef    = useRef(null)
+  const practiceShownRef    = useRef(null)        // practice mode: what the screen shows from the next downbeat
   const scheduleAmbientRef  = useRef(null)
   const rebaseAmbientTempoRef = useRef(() => {})
 
@@ -1334,10 +1307,15 @@ export function useBackingTrackEngine() {
       // ── Ambient pad mode — bypass .sty engine, play chords via SoundFont directly ──
       if (isAmbientGenre(genreRef.current)) {
         await ensureSF2(presetsForGenre(genreRef.current))
-        const { gm, channel } = AMBIENT_GENRE_MAP[genreRef.current]
+        const { gm, channel } = AMBIENT_GENRES[genreRef.current]
         ambientChannelRef.current = channel
         SFP.programChange(channel, gm)
         SFP.setMasterStyle(styleMaster(genreRef.current))
+        // Level and place in the room as for every other style. Without this a pad chosen first came out 12 dB too soft,
+        // and one chosen after a band inherited that band's volume and pan on its channel.
+        SFP.setGain(1.5)
+        SFP.setChannelVolume(channel, AMBIENT_VOLUME)
+        for (const [cc, value] of [[10, 64], [91, 40], [93, 0]]) SFP.midiControl(channel, cc, value)
         setBeatsPerBar(4)
         beatsPerBarRef.current = 4
         setPlaybackPhase('main')
@@ -1365,7 +1343,7 @@ export function useBackingTrackEngine() {
           for (const note of ambientNotesRef.current) SFP.noteOff(ambientChannelRef.current, note)
 
           // Note on new chord
-          const notes = ambientChordToMidi(chord)
+          const notes = ambientChordToMidi(oldChordToSymbol(chord))
           for (const note of notes) SFP.noteOn(ambientChannelRef.current, note, 80)
           ambientNotesRef.current = notes
           ambientBarIdxRef.current = idx
@@ -1437,6 +1415,38 @@ export function useBackingTrackEngine() {
       }
       engine.onSectionChange = ({ section }) => setCurrentSection(section ?? null)
 
+      // Practice mode. The key and tempo of a round must be set before its first notes are written:
+      // done on the downbeat, the first bars still sounded in the old key. The screen follows on the downbeat.
+      practiceShownRef.current = null
+      engine.onBeforePass = ({ pass: lc }) => {
+        const pc = practiceRef.current
+        const show = []
+        if (pc.tempoEnabled && lc % pc.tempoEvery === 0) {
+          const newTempo = Math.min(300, tempoRef.current + pc.tempoAmount)
+          tempoRef.current = newTempo
+          engine.setTempo(newTempo)
+          show.push(() => { setTempoState(newTempo); rebaseAmbientTempoRef.current(newTempo) })
+        }
+        if (pc.transposeEnabled && lc % pc.transposeEvery === 0) {
+          const ROOT_NOTES_INT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']
+          const key = selectedKeyRef.current
+          const curIdx = ROOT_NOTES_INT.indexOf(key.root)
+          if (curIdx >= 0) {
+            const newRoot = ROOT_NOTES_INT[(curIdx + pc.transposeSemitones + 12) % 12]
+            const transposed = transposeChordProgression(chordsRef.current, pc.transposeSemitones, newRoot, key.type)
+            const newKey = { root: newRoot, type: key.type }
+            chordsRef.current = transposed
+            selectedKeyRef.current = newKey
+            engine.setChordProgression(transposed.map(c => ({
+              symbol: oldChordToSymbol(c),
+              beats: c.beats ?? beatsPerBarRef.current,
+            })))
+            show.push(() => { setChordsState(transposed); setSelectedKeyState(newKey) })
+          }
+        }
+        if (show.length) practiceShownRef.current = () => show.forEach(f => f())
+      }
+
       engine.onBeat = ({ beat, chord, loopBeat, generative: genBeat, pass }) => {
         // During intro (count-in), loopBeat is -1 — don't update bar/chord
         if (loopBeat < 0) {
@@ -1456,41 +1466,9 @@ export function useBackingTrackEngine() {
         if (wrapped) {
           loopCountRef.current = genBeat ? pass : loopCountRef.current + 1
           setLoopCountState(loopCountRef.current)
-          const lc = loopCountRef.current
 
-          // ── Practice mode: tempo increase ──
-          const pc = practiceRef.current
-          if (pc.tempoEnabled && lc % pc.tempoEvery === 0) {
-            const newTempo = Math.min(300, tempoRef.current + pc.tempoAmount)
-            tempoRef.current = newTempo
-            setTempoState(newTempo)
-            engine.setTempo(newTempo)
-            rebaseAmbientTempoRef.current(newTempo)
-          }
-
-          // ── Practice mode: transposition ──
-          if (pc.transposeEnabled && lc % pc.transposeEvery === 0) {
-            const ROOT_NOTES_INT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']
-            const key = selectedKeyRef.current
-            const curIdx = ROOT_NOTES_INT.indexOf(key.root)
-            if (curIdx >= 0) {
-              const newIdx = (curIdx + pc.transposeSemitones) % 12
-              const newRoot = ROOT_NOTES_INT[newIdx]
-              const transposed = transposeChordProgression(chordsRef.current, pc.transposeSemitones, newRoot, key.type)
-              chordsRef.current = transposed
-              setChordsState(transposed)
-              const newKey = { root: newRoot, type: key.type }
-              selectedKeyRef.current = newKey
-              setSelectedKeyState(newKey)
-              // Update engine's chord progression so audio follows
-              engine.setChordProgression(
-                transposed.map(c => ({
-                  symbol: oldChordToSymbol(c),
-                  beats: c.beats ?? beatsPerBarRef.current,
-                }))
-              )
-            }
-          }
+          practiceShownRef.current?.()               // the key and tempo set in onBeforePass
+          practiceShownRef.current = null
 
           // ── Max loops ──
           // (generative: the arranger was told the number of passes and ends the song itself)

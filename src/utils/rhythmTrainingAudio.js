@@ -109,7 +109,8 @@ class RhythmTrainingAudio {
         const t   = offsetSec + (beat + ev.time) * beatSec;
         const dur = Math.max(0.05, ev.duration * beatSec * 0.9);
         Tone.Transport.schedule((at) => {
-          this._patternNote(at, dur, soundChoice, drumSlots[bi], bassNoteOcts[bi]);
+          // The sound of this moment: it may have been changed since the round was written.
+          this._patternNote(at, dur, this._currentSound ?? soundChoice, drumSlots[bi], bassNoteOcts[bi]);
         }, t);
       });
       beat += block.duration;

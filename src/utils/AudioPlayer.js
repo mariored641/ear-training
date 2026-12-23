@@ -8,18 +8,20 @@ import { startAudio } from './startAudio';
  */
 class AudioPlayer {
   constructor() {
-    this.sampler = null;
+    this.sampler = null;              // loaded and ready, or null
+    this.loaded = null;               // the instrument it plays
+    this.currentInstrument = 'piano'; // the one asked for last: 'piano' or 'guitar'
     this.initialized = false;
-    this.starting = null; // the promise of init(), shared by everybody who calls it
-    this.currentInstrument = 'piano'; // 'piano' or 'guitar'
-    this.isLoading = false;
+    this.starting = null;             // the promise of init(), shared by everybody who calls it
+    this.loading = null;              // the promise of load(), likewise
+    this.run = 0;                     // stop() and every new melody cancel what still waits for its sound
   }
 
   /** Everybody who asks while it is still loading waits for the same start. */
   init() {
     this.starting ??= (async () => {
       await startAudio();
-      await this.createSampler(this.currentInstrument);
+      await this.load();
       this.initialized = true;
     })().catch(error => {
       this.starting = null;
@@ -28,43 +30,45 @@ class AudioPlayer {
     return this.starting;
   }
 
-  /**
-   * Create sampler with high-quality samples based on instrument type
-   * @param {string} instrument - 'piano' or 'guitar'
-   */
-  async createSampler(instrument) {
-    // Dispose of old sampler if it exists
-    if (this.sampler) {
-      this.sampler.dispose();
-    }
-
-    this.isLoading = true;
-
-    return new Promise((resolve, reject) => {
-      try {
-        this.sampler = new Tone.Sampler({
-          ...(instrument === 'guitar' ? GUITAR : PIANO),
-          onload: () => {
-            this.isLoading = false;
-            console.log(`${instrument} samples loaded successfully`);
-            resolve();
-          },
-          onerror: (error) => {
-            console.error('Error loading samples:', error);
-            this.isLoading = false;
-            reject(error);
-          }
-        }).toDestination();
-
-        // Adjust volume
-        if (this.sampler) {
-          this.sampler.volume.value = instrument === 'guitar' ? -3 : 0;
+  /** Load the instrument asked for last. A change of mind meanwhile counts for everybody who waits. */
+  load() {
+    this.loading ??= (async () => {
+      while (this.loaded !== this.currentInstrument) {
+        const instrument = this.currentInstrument;
+        const sampler = await this.createSampler(instrument);
+        if (instrument !== this.currentInstrument) {
+          sampler.dispose();
+          continue;
         }
-      } catch (error) {
-        console.error('Error creating sampler:', error);
-        this.isLoading = false;
-        reject(error);
+        this.sampler?.dispose();
+        this.sampler = sampler;
+        this.loaded = instrument;
       }
+    })().finally(() => { this.loading = null; });
+    return this.loading;
+  }
+
+  /** The audio is awake and the chosen instrument is loaded. */
+  async ready() {
+    await this.init();
+    await this.load();
+  }
+
+  /**
+   * @param {string} instrument - 'piano' or 'guitar'
+   * @returns {Promise<Tone.Sampler>} a sampler with all its notes loaded
+   */
+  createSampler(instrument) {
+    return new Promise((resolve, reject) => {
+      const sampler = new Tone.Sampler({
+        ...(instrument === 'guitar' ? GUITAR : PIANO),
+        volume: instrument === 'guitar' ? -3 : 0,
+        onload: () => resolve(sampler),
+        onerror: error => {
+          console.error('Error loading samples:', error);
+          reject(error);
+        },
+      }).toDestination();
     });
   }
 
@@ -75,11 +79,7 @@ class AudioPlayer {
    */
   async setInstrument(instrument) {
     this.currentInstrument = instrument;
-    if (this.initialized) {
-      await this.createSampler(instrument);
-    } else {
-      await this.init();
-    }
+    await this.ready();
   }
 
   /**
@@ -96,16 +96,9 @@ class AudioPlayer {
    * @param {number} duration - Duration in seconds
    */
   async playNote(note, duration = 1) {
-    await this.init();
-
-    // Wait if still loading
-    while (this.isLoading) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-
-    if (this.sampler) {
-      this.sampler.triggerAttackRelease(note, duration);
-    }
+    const run = this.run;
+    await this.ready();
+    if (run === this.run) this.sampler.triggerAttackRelease(note, duration);
   }
 
   /**
@@ -115,15 +108,11 @@ class AudioPlayer {
    * @param {Function} onNoteStart - Callback called for each note with (index, time)
    */
   async playSequence(notes, tempo = 100, onNoteStart = null) {
-    await this.init();
-
-    // Wait if still loading
-    while (this.isLoading) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-
-    // Stop any currently playing sounds
+    // Stop what is sounding, and any melody that still waits for its sound
     this.stop();
+    const run = this.run;
+    await this.ready();
+    if (run !== this.run) return;     // stopped, or the student has left, while it was loading
 
     const noteDuration = 60 / tempo; // Duration of each quarter note in seconds
     const now = Tone.now();
@@ -133,12 +122,10 @@ class AudioPlayer {
 
       if (onNoteStart) {
         // Call callback 0.2 seconds before the note
-        setTimeout(() => onNoteStart(index, time), (time - now - 0.2) * 1000);
+        setTimeout(() => { if (run === this.run) onNoteStart(index, time); }, (time - now - 0.2) * 1000);
       }
 
-      if (this.sampler) {
-        this.sampler.triggerAttackRelease(note, noteDuration * 0.8, time);
-      }
+      this.sampler.triggerAttackRelease(note, noteDuration * 0.8, time);
     });
   }
 
@@ -170,24 +157,23 @@ class AudioPlayer {
   }
 
   /**
-   * Stop all audio
+   * Stop all audio, also a melody that has not begun because its sound is still loading
    */
   stop() {
-    if (this.sampler) {
-      this.sampler.releaseAll();
-    }
+    this.run++;
+    this.sampler?.releaseAll();
   }
 
   /**
    * Dispose of the audio player
    */
   dispose() {
-    if (this.sampler) {
-      this.sampler.dispose();
-      this.sampler = null;
-      this.initialized = false;
+    this.stop();
+    this.sampler?.dispose();
+    this.sampler = null;
+    this.loaded = null;
+    this.initialized = false;
     this.starting = null;
-    }
   }
 }
 

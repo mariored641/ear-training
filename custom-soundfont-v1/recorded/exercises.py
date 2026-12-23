@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from recorded.lib import R, db, eq, lin, loud, mono  # noqa: E402
+from scipy import signal  # noqa: E402
+from recorded.lib import R, db, hz, lin, loud, mono  # noqa: E402
 from recorded.play import notes, render_many  # noqa: E402
 OUT = Path(os.environ.get('CSF_REPO_ROOT', ROOT.parent)) / 'public/audio/own-v1'
 ROOM = [.5, .35, 1, .3]                       # the app's own room
@@ -32,6 +33,19 @@ DRUMS = {
     'rim': (37, 108, .3, -20.5), 'tom': (48, 108, .9, -18.5), 'floorTom': (43, 108, 1.1, -18.0), 'clap': (39, 108, .45, -20.0), 'shaker': (82, 100, .2, -25.0),
     'cowbell': (56, 100, .4, -22.5), 'clave': (75, 100, .3, -21.5),
 }
+
+
+def centre_low(x, k, below=520):
+    """Two microphones on a piano hear the low strings in opposite phase on some notes, and a phone adds both sides up: E2 came
+    out 6 dB softer than its neighbours. Below 520 Hz, take one microphone, the one that hears the fundamental better."""
+    X = np.abs(np.fft.rfft(x[:R] * np.hanning(len(x[:R]))[:, None], axis=0)) ** 2
+    f = np.fft.rfftfreq(len(x[:R]), 1 / R)
+    m = (f > .9 * hz(k)) & (f < 1.1 * hz(k))
+    side = int(np.argmax(X[m].sum(0)))
+    n = 1023
+    lp = signal.firwin(n, below, fs=R)
+    low = np.stack([signal.fftconvolve(x[:, c], lp, 'full')[n // 2:n // 2 + len(x)] for c in (0, 1)], 1)
+    return x - low + low[:, [side]]
 
 
 def finish(x, secs, fade, level, win):
@@ -56,15 +70,15 @@ def main():
     for inst, (pack, keys, vel, secs, fade, level, ch, kbit) in TONAL.items():
         for k in keys:
             jobs.append((ROOT / f'packs/{pack}.sf3', f'0:{int(pack[4:])}', notes([(k, 0, secs + .3, vel)], reverb=ROOM if ch == 2 else [0, 0, 0, 0])))
-            todo.append((f'{inst}/{name(k)}', secs, fade, level, .4, ch, kbit))
+            todo.append((f'{inst}/{name(k)}', secs, fade, level, .4, ch, kbit, k))
     for lane, (k, vel, secs, level) in DRUMS.items():
         jobs.append((ROOT / 'packs/128-000.sf3', '128:0', notes([(k, 0, None, vel)], reverb=[0, 0, 0, 0])))
-        todo.append((f'drums/{lane}', secs, min(.25, secs * .5), level, .1, 1, 96))
+        todo.append((f'drums/{lane}', secs, min(.25, secs * .5), level, .1, 1, 96, k))
     out = {}
 
     def one(a):
-        x, (path, secs, fade, level, win, ch, kbit) = a
-        y = finish(x if ch == 2 else mono(x)[:, None], secs, fade, level, win)
+        x, (path, secs, fade, level, win, ch, kbit, k) = a
+        y = finish(centre_low(x, k) if ch == 2 else mono(x)[:, None], secs, fade, level, win)
         write(y, OUT / f'{path}.mp3', kbit)
         return path, dict(seconds=round(len(y) / R, 2), bytes=(OUT / f'{path}.mp3').stat().st_size, loud=round(loud(mono(y)[:int(1.5 * win * R)] if win < .4 else mono(y), win), 1), peak=round(db(np.abs(y).max()), 1))
 

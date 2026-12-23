@@ -221,6 +221,12 @@ export class BandSession {
   }
   requestEnd() { this.endRequested = true }
 
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    const ending = (this.passes > 0 && this.pass >= this.passes) || this.endRequested || this.ended
+    return this.bar === 0 && this.pass > 0 && !ending ? this.pass : null
+  }
+
   countIn() {
     return { notes: { ch9: drumCountIn(4) }, meta: { phase: 'intro', t: -1, srcBar: -1, section: null } }
   }

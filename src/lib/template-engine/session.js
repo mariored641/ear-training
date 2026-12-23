@@ -61,6 +61,18 @@ export class TemplateSession {
   /** New chords apply from the next pass (the current one keeps its plan). */
   setProgression(progression) {
     this._chartPending = progression
+    // Passes are planned a bar ahead. One that has not begun yet is planned again, with the new chords.
+    const next = this.nextPass()
+    if (next) {
+      this.seq.length = this.cursor
+      this.passIndex = next
+    }
+  }
+
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    const next = this.seq[this.cursor]
+    return next && !next.ending && next.b === 0 && next.pass > 0 ? next.pass : null
   }
 
   requestEnd() {

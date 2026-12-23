@@ -3,7 +3,7 @@
  *
  * The Yamaha and band styles never say it, and the app used to play every style, brushes included,
  * on one standard kit. A style that is not listed plays the studio kit. Libraries without these kits
- * fall back to their standard kit (SoundFontRegistry.presetOrFallback).
+ * fall back to their standard kit (soundfont/standIn.js).
  *
  * custom-soundfont-v1/recorded/build.py reads this table too (levels, listening tests), so keep the
  * plain `style_id: KIT.NAME,` lines.

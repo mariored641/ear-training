@@ -168,6 +168,12 @@ export class GenSession {
   /** Finish the current pass, then play the ending. */
   requestEnd() { this.endRequested = true }
 
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    const c = this.cursor
+    return this.phase === 'body' && c && c.pass > (this._lastPass ?? 0) ? c.pass : null
+  }
+
   /** Synthetic intro section, or null. */
   _autoIntro() {
     const want = this.plan.intro

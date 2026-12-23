@@ -840,6 +840,11 @@ export function programChange(channel, program, bank = 0) {
     .catch(err => console.warn(`[SFP] could not load preset ${presetKey(preset)}:`, err?.message))
 }
 
+/** The program a channel was given last, whatever instrument stands in for it. */
+export function channelProgram(channel) {
+  return _channelPresets.get(channel)?.program
+}
+
 /** עצירת כל הצלילים */
 export function allNotesOff(channel) {
   if (!_synth) return

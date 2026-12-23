@@ -25,6 +25,7 @@ class HarmonicAudioPlayer {
     this.sampler = null; // For chords and single notes (4A, 4C)
     this.melodySampler = null; // For melody notes (4B)
     this.pianoSampler = null; // Always available for chords
+    this.run = 0; // stop() cancels what still waits for its sound
   }
 
   /** Everybody who asks while it is still loading waits for the same start. */
@@ -248,10 +249,7 @@ class HarmonicAudioPlayer {
    * @returns {Promise<void>}
    */
   async playCadence(type = 'PAC', tonic = 'C', instrument = null, mode = 'major', chordDuration = 1.2) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const chordNames = getCadence(type, tonic, mode);
     let t = Tone.now();
     chordNames.forEach((name, i) => {
@@ -264,6 +262,14 @@ class HarmonicAudioPlayer {
     return new Promise(res => setTimeout(res, total * 1000));
   }
 
+  /** Awake and loaded with this instrument? False when stop() was called meanwhile: the student has left or moved on. */
+  async readyWith(instrument) {
+    const run = this.run;
+    if (!this.initialized) await this.init();
+    if (instrument && instrument !== this.instrument) await this.setInstrument(instrument);
+    return run === this.run;
+  }
+
   /**
    * Play a chord in a specific inversion.
    * @param {string} chordName - chord symbol from EXTENDED_CHORDS
@@ -271,10 +277,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { voicing, duration, instrument }
    */
   async playInversion(chordName, inversion = 0, { voicing = 'strummed', duration = 1.5, instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const notes = getInversion(chordName, inversion);
     if (!notes) return;
     this.playChord(notes, duration, voicing);
@@ -287,10 +290,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { chordDuration, instrument }
    */
   async playWithEmphasis(progression, voice = 'bass', { chordDuration = 1.4, instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     if (!progression?.length) return;
     let t = Tone.now();
     progression.forEach(item => {
@@ -318,10 +318,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { duration, voicing, instrument }
    */
   async playWithTensions(rootChord, tensions = [], { duration = 2.0, voicing = 'strummed', instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const notes = getChordWithTensions(rootChord, tensions);
     if (!notes) return;
     this.playChord(notes, duration, voicing);
@@ -331,6 +328,7 @@ class HarmonicAudioPlayer {
    * Stop all sounds
    */
   stop() {
+    this.run++;
     if (this.sampler) {
       this.sampler.releaseAll();
     }

@@ -102,17 +102,7 @@ export function getDefaultLibrary() {
 /** Reverb of every library that does not bring its own. */
 export const DEFAULT_REVERB = Object.freeze({ room: 0.4, damp: 0.4, width: 0.5, level: 0.3 })
 
-/**
- * What to play when a library has no such preset. Only the custom library has several drum kits
- * and an upright piano; the reference libraries play the standard kit and the grand instead.
- * @param {string} key   'bank:program'
- * @param {(key: string) => boolean} has
- */
-export function presetOrFallback(key, has) {
-  if (has(key)) return key
-  const other = key.startsWith('128:') ? '128:0' : key === '0:3' ? '0:0' : null
-  return other && has(other) ? other : key
-}
+export { presetOrFallback } from './standIn.js'
 
 export function isPackLibrary(lib) {
   return lib?.type === 'packs'

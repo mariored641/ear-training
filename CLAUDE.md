@@ -141,6 +141,8 @@ Production: https://ear-training-rose.vercel.app
 - **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs`: 37 חבילות SF3 (מהדורת 23.12.2026, אושרה על ידי מריו ובאוויר; [מה השתנה ולמה](custom-soundfont-v1/docs/RELEASE-2026-12-23.md)), 100% שלנו: רק הקלטות CC0 וסינתזה עצמית. אסור להכניס CC-BY, ‏GPL או צליל שעבר דרך תוסף מסחרי (`unit-tests/backingSound.test.js` בודק). `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite, אז אחרי התקנת חבילות מפעילים מחדש את שרת הפיתוח. JJazzLab נשמר להשוואה.
 - **הדרך לרמקול:** מנוע ← `lib/style-engine/powerChords.js` (שורש+קווינטה באוברדרייב/דיסטורשן = תו אחד על מקש שורש+48) ← FluidSynth בחלל של הספרייה ← `lib/soundfont/masterBus.js` (AudioWorklet: איזון, קומפרסור, לימיטר ‎-1dBFS) ← analyser. הייצוא לווידאו עובר אותה שרשרת (`SFP.masterRecording`).
   - `constants/drumKits.js`: ערכת תופים לכל סגנון (bank 128: ‏0 סטודיו, 16 רוק, 32 ג'אז, 40 מברשות, 48 לטיני). `constants/styleLoudness.js`: תיקון עוצמה לכל סגנון (נמדד ב־`python custom-soundfont-v1/tools/loudness.py --write`) וחימום קל ללהקות הגיטרה (`WARM_STYLES`). **סגנון חדש צריך שורה בשניהם.**
+  - `lib/style-engine/pedalSteel.js`: פדל סטיל (0:107), תו עם `slide` נשלח למקש שגולש אליו. `lib/style-engine/ambient.js`: סגנונות האמביינט, בלי עיבוד.
+  - שינוי סולם או טמפו בין סיבובים: רק ב־`engine.onBeforePass`, לפני שהתווים נכתבים. ב־`onBeat` זה כבר מאוחר.
   - `lib/style-engine/latinKit.js`: ארבעה סגנונות ימאהה נכתבו לקיט לטיני וממופים מחדש בטעינה.
   - ספרייה בלי קיט מסוים או בלי פסנתר עומד (0:3) נופלת לקיט הרגיל ולכנף (`presetOrFallback` ב־SoundFontRegistry).
   - קול סולו: להישאר עד קלידה 87 ב־0:29 וב־0:30 (‏88–111 הם אקורדי פאוור שלמים). ערוץ 10 (בספירה מ־0) פנוי. כיפוף: RPN 0 דרך `SFP.midiControl`.

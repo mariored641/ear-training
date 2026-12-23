@@ -110,8 +110,8 @@ const ExerciseG1 = () => {
       const settings = buildSettings();
       const melody = getMelody(settings.source, settings, qNum - 1);
       melodyRef.current = melody;
-      await AudioPlayer.setInstrument('guitar');
       setSessionState(prev => ({ ...prev, currentMelody: melody, currentNoteIndex: 0, markedNotes: [], highlightedNote: null, noteAttempts: {} }));
+      await AudioPlayer.setInstrument('guitar');
       if (autoplay) setTimeout(() => {
         if (!isPlayingRef.current && melodyRef.current) {
           isPlayingRef.current = true;

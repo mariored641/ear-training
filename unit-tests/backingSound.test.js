@@ -190,7 +190,7 @@ test('every pack can be heard: none was levelled down to silence', () => {
 })
 
 test('loudness: every catalogue style has a measured trim in range', () => {
-  for (const id of styleIds.filter(s => !s.startsWith('ambient_'))) {
+  for (const id of styleIds) {
     assert.ok(id in STYLE_TRIM_DB, `${id}: run custom-soundfont-v1/tools/loudness.py --write`)
     assert.ok(STYLE_TRIM_DB[id] >= -6 && STYLE_TRIM_DB[id] <= 9)
   }
