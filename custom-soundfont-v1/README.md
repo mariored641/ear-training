@@ -50,7 +50,7 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 0:28 | Muted Guitar | 183 | CC0 recording: hollow, emily | Damped strings, four takes per note |
 | 0:29 | Overdrive Guitar | 673 | CC0 recording: fsbs-direct | Direct guitar through our British amplifier model; whole power chords on keys 88-111 |
 | 0:30 | Distortion Guitar | 973 | CC0 recording: fsbs-direct | Direct guitar through our high-gain amplifier model; whole power chords on keys 88-111 |
-| 0:32 | Upright Bass | 811 | CC0 recording: upright | 1958 double bass, four finger dynamics, up to three takes |
+| 0:32 | Upright Bass | 772 | CC0 recording: upright | 1958 double bass, four finger dynamics, up to three takes |
 | 0:33 | Finger Bass | 290 | CC0 recording: meta-bass | Jazz bass, tube DI and miked amplifier, every fret |
 | 0:34 | Pick Bass | 309 | CC0 recording: meta-bass | The same bass played with a pick |
 | 0:35 | Fretless Bass | 155 | our synthesis | 2-layer epoxy-board mwah harmonic swell waveguide + J-pickup formant + delayed vibrato |
@@ -61,15 +61,16 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 0:52 | Choir Aahs | 376 | our synthesis | 20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants |
 | 0:61 | Brass Section | 474 | CC0 recording: vsco | VSCO 2 CE trumpet and tenor trombone, two layers |
 | 0:89 | Warm Pad | 406 | our synthesis | Ten detuned oscillators, sub, ensemble and hall |
-| 0:105 | Banjo | 245 | CC0 recording: meta-steel, banjo-pick | Steel strings, our bridge and drum-head model, a real metal pick |
-| 128:0 | Studio Kit | 1450 | CC0 recording: jazzkit, rockkit, vcsl | Boston studio kit, more kick and close snare, woody cross-stick, every General MIDI key |
+| 0:105 | Banjo | 406 | CC0 recording: ganjo, banjo-pick | A real banjo, note by note, up to four takes per key, with a metal finger pick |
+| 0:106 | Mandolin | 328 | CC0 recording: strumstick, banjo-pick | Short steel strings in pairs on a small body, for bluegrass chops |
+| 128:0 | Studio Kit | 1458 | CC0 recording: jazzkit, vcsl | Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key |
 | 128:16 | Rock Kit | 1429 | CC0 recording: rockkit, jazzkit, vcsl | 24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals |
 | 128:24 | Electronic Kit | 382 | our synthesis | clean modern 808/909 kicks & toms, bridged-T + clap snares, stereo studio polish, 6-osc metallic hats |
 | 128:32 | Jazz Kit | 1369 | CC0 recording: jazzkit, vcsl | Boston studio jazz kit, sticks, up to 23 snare takes |
 | 128:40 | Brush Kit | 1339 | CC0 recording: brushkit, jazzkit, vcsl | Brushes: taps, slaps and real circular stirs |
 | 128:48 | Latin Kit | 1961 | CC0 recording: jazzkit, vcsl | Light kit, full percussion, hand technique on congas and bongos |
 
-35 instruments, 23.2 MB together.
+36 instruments, 23.6 MB together.
 <!-- /packs -->
 
 `generator/` holds the synthesis edition of 2026-12-20. Its writer, `generator/sf3.py`, is the one everything uses. `generator/build.py` refuses to overwrite packs listed in `generator/masters.json`, which today is all of them.

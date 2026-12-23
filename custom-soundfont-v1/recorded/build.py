@@ -67,8 +67,9 @@ LIB = {
     '0:48': (M('0:48'), 'String Section', 'pad', REC, 'Violin and cello sections in our hall', ['vsco']),
     '0:50': (S('0:50'), 'String Machine', 'pad', SYN, 'Drifting oscillators through a three-phase ensemble', []),
     '0:89': (S('0:89'), 'Warm Pad', 'pad', SYN, 'Ten detuned oscillators, sub, ensemble and hall', []),
-    '0:105': (G(105), 'Banjo', 'guitar', REC, 'Steel strings, our bridge and drum-head model, a real metal pick', ['meta-steel', 'banjo-pick']),
-    '128:0': (D('studio'), 'Studio Kit', 'drums', REC, 'Boston studio kit, more kick and close snare, woody cross-stick, every General MIDI key', ['jazzkit', 'rockkit', 'vcsl']),
+    '0:105': (M('0:105'), 'Banjo', 'guitar', REC, 'A real banjo, note by note, up to four takes per key, with a metal finger pick', ['ganjo', 'banjo-pick']),
+    '0:106': (M('0:106'), 'Mandolin', 'guitar', REC, 'Short steel strings in pairs on a small body, for bluegrass chops', ['strumstick', 'banjo-pick']),
+    '128:0': (D('studio'), 'Studio Kit', 'drums', REC, 'Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key', ['jazzkit', 'vcsl']),
     '128:16': (D('rock'), 'Rock Kit', 'drums', REC, '24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals', ['rockkit', 'jazzkit', 'vcsl']),
     '128:32': (D('jazz'), 'Jazz Kit', 'drums', REC, 'Boston studio jazz kit, sticks, up to 23 snare takes', ['jazzkit', 'vcsl']),
     '128:40': (D('brush'), 'Brush Kit', 'drums', REC, 'Brushes: taps, slaps and real circular stirs', ['brushkit', 'jazzkit', 'vcsl']),
@@ -107,7 +108,7 @@ def build(key, extra=0.0):
     return NEXT / file_of(key)
 
 
-SIBLING = {'0:3': '0:0', '0:16': '0:18'}           # no style of its own yet: level it on a relative's parts
+SIBLING = {'0:106': '0:25', '0:3': '0:0', '0:16': '0:18'}           # no style of its own yet: level it on a relative's parts
 
 
 def level(key):

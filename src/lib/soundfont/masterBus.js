@@ -18,9 +18,9 @@
 export const MASTER = Object.freeze({
   gainDb: 5.0,            // the instruments are mixed with 3.5 dB of headroom (custom-soundfont-v1/recorded/build.py)
   rumbleHz: 30,
-  lowHz: 95, lowDb: 0.8,
+  lowHz: 95, lowDb: 0.3,
   mudHz: 330, mudQ: 0.8, mudDb: -1.2,
-  airHz: 8500, airDb: 1.6,
+  airHz: 6000, airDb: 2.6,
   threshold: -17, ratio: 2, knee: 8, attackMs: 22, releaseMs: 190, detectorHz: 110,
   ceilingDb: -1, lookaheadMs: 4, limitReleaseMs: 90,
 })

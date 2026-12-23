@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -190,7 +191,7 @@ def upright():
     """1958 double bass, finger pizzicato, four real dynamics. Mono, close, with the finger noise that makes a line walk."""
     I = Inst(32, 'Upright Bass', quality=4.2, rate=32000, gain_db=0)
     roots = [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60]
-    chain = [('eq', {'bands': [('hp', 32), ('bell', 85, .9, -0.5), ('bell', 230, 1.0, -2.0), ('bell', 720, .8, 3.5), ('bell', 1900, .8, 5.0), ('high', 5000, 2.5)]}),
+    chain = [('eq', {'bands': [('hp', 32), ('bell', 85, .9, 1.0), ('bell', 230, 1.0, -2.5), ('bell', 750, .9, 1.0), ('bell', 2000, .8, 3.0), ('high', 5000, 1.5)]}),
              ('norm', {}), ('comp', dict(thr=-18, ratio=2.4, att=22, rel=160)), ('sat', dict(drive=2.0, asym=.12, wet=.5))]
     layers = [(1, (0, 46), (1,)), (2, (47, 70), (1, 2)), (3, (71, 98), (1, 2, 3)), (4, (99, 127), (1, 2))]
     jobs, meta = [], []
@@ -302,6 +303,106 @@ def steel(lo=40, hi=84, width_=.7, late=.009, target=-21, quality=3.2):
     return I
 
 
+BANJO = SRC / 'ganjo/Common'
+
+
+def banjo_takes():
+    """{key: [file, ...]}: a real banjo, recorded note by note, a quarter tone sharp. Identical files are dropped."""
+    out, seen = {}, set()
+    for f in sorted(BANJO.glob('*.wav')):
+        m = re.search(r'- ([A-G]#?)(\d)(?:_\d+)?$', f.stem)
+        digest = hashlib.sha1(f.read_bytes()).hexdigest()
+        if m and digest not in seen:
+            seen.add(digest)
+            out.setdefault(SHARP.index(m[1]) + 12 * (int(m[2]) + 1), []).append(str(f))
+    return out
+
+
+def pick_noise(index):
+    """The first 20 ms of a metal finger pick (CC0, see sources.json), high-passed: no pitch, only the contact."""
+    x = mono(load(str(SRC / 'banjo-pick/9036.mp3')))
+    a = round((2.51, 2.81, 5.88, 6.19)[index % 4] * R)
+    z = eq(x[a:a + round(.109 * R)], ('hp', 1600))
+    z = z[max(0, int(np.argmax(np.abs(z) > .14 * np.abs(z).max())) - 20):]
+    return z / np.abs(z).max() * np.exp(-np.arange(len(z)) / (.012 * R))
+
+
+def banjo(lo=45, hi=88, secs=1.3):
+    """Real banjo head and strings. Every key has up to four takes, its own and those of the neighbouring frets, so a
+    three-finger roll never repeats a note exactly."""
+    I = Inst(105, 'Banjo', quality=3.6)
+    takes = banjo_takes()
+    bank_ = {}
+    for r, files in takes.items():
+        for i, f in enumerate(files):
+            x = pluck(mono(load(f, dur=secs + 1)))
+            x = retune(x, cents_off(x, r, .03, .25, span=90))
+            x = eq(x, ('hp', 170), ('bell', 400, 1.1, -3.0), ('bell', 2300, .9, 3.0), ('high', 4800, 4.5))
+            x = x / rms(x[:int(.08 * R)])
+            p = pick_noise(r + i) * .55 * np.abs(x[:int(.02 * R)]).max()
+            n = min(len(p), len(x))
+            x[:n] += p[:n]
+            x = cut(comp(x * .16, -14, 2.0, 4, 90, wet=.5), 0, min(secs, len(x) / R), fade=min(.5, len(x) / R * .5), lead=0)
+            x /= np.abs(x).max()
+            x = limit(x, -2.5, look=.5, rel=15)
+            x /= np.abs(x).max()
+            I.n += 1
+            bank_[r, i] = (Sample(f'banjo{r}_{i}', x, R, r), -loud(x, .1))
+    roots = sorted(takes)
+    top = min(g for _, g in bank_.values())
+    for key in range(0, 128):
+        if lo <= key <= hi or key in (0, hi + 1):
+            span = (0, lo - 1) if key == 0 else (hi + 1, 127) if key > hi else (key, key)
+            near = sorted(roots, key=lambda r: (abs(r - min(hi, max(lo, key))), r))
+            use = [(r, i) for r in near if abs(r - key) <= 1 for i in range(len(takes[r]))][:4] or [(near[0], i) for i in range(min(3, len(takes[near[0]])))]
+            for i, v in narrow(0, 127, len(use)):
+                sm, g = bank_[use[i]]
+                I.p.zones.append(Zone(sm, key=span, vel=v, gain_db=g - top - 9, release=.38, reverb=.07, attack=.0005, cutoff_hz=17000, vel_to_cutoff_cents=-1400))
+    return I
+
+
+def mandolin(lo=55, hi=88, secs=1.1):
+    """Pairs of short steel strings on a small body, for the off-beat chop of a string band. Every note is a course: two
+    recordings of the strumstick (another dynamic, or the next fret), a few cents and milliseconds apart."""
+    I = Inst(106, 'Mandolin', quality=3.6)
+    folder = SRC / 'strumstick/Chordophones/Composite Chordophones/Strumstick/Finger'
+    notes_ = {}
+    for f in sorted(folder.glob('*_vl[23]_rr*.wav')):
+        m = re.search(r'Main_([A-G]#?)(\d)_vl(\d)', f.stem)
+        k = SHARP.index(m[1]) + 12 * (int(m[2]) + 2)
+        x = pluck(mono(load(str(f), dur=secs + .6)))
+        x = retune(x, cents_off(x, k, .03, .3, span=95))
+        x = eq(x, ('hp', 185), ('bell', 330, 1.2, -3.0), ('bell', 620, 1.1, 2.0), ('bell', 2700, .8, 4.5), ('high', 5500, 5.0))
+        notes_.setdefault(k, []).append(x / rms(x[:int(.06 * R)]))
+    roots = sorted(notes_)
+    bank_ = {}
+    for r in roots:
+        for i in (0, 1):
+            a = notes_[r][i % len(notes_[r])]
+            near = min((q for q in roots if q != r), key=lambda q: abs(q - r))
+            b = notes_[near][(i + 1) % len(notes_[near])]
+            b = soxr.resample(b, R * 2 ** (((r - near) + (.055 if i else -.05)) / 12), R)
+            late = int((.0035 + .0015 * i) * R)
+            n = int(secs * R)
+            y = pad_to(a, n)[:n] + .85 * np.r_[np.zeros(late), pad_to(b, n)][:n]
+            p = pick_noise(r + i) * .4 * np.abs(y[:int(.01 * R)]).max()
+            y[:len(p)] += p
+            y = cut(y, 0, secs, fade=.45, lead=0)
+            y = limit(y / np.abs(y).max(), -3, look=.5, rel=15)
+            y /= np.abs(y).max()
+            I.n += 1
+            bank_[r, i] = (Sample(f'mando{r}_{i}', y, R, r), -loud(y, .06))
+    top = min(g for _, g in bank_.values())
+    for key in (0, *range(lo, hi + 1), hi + 1):
+        span = (0, lo - 1) if key == 0 else (hi + 1, 127) if key > hi else (key, key)
+        near = sorted(roots, key=lambda r: (abs(r - min(hi, max(lo, key))), r))
+        use = [(r, i) for r in near[:2] if abs(r - near[0]) <= 2 for i in (0, 1)]
+        for i, v in narrow(0, 127, len(use)):
+            sm, g = bank_[use[i]]
+            I.p.zones.append(Zone(sm, key=span, vel=v, gain_db=g - top - 6, release=.10, reverb=.08, attack=.0005, cutoff_hz=17500, vel_to_cutoff_cents=-1200))
+    return I
+
+
 def bowed(x, secs, rate=R):
     """From just before the bow catches, slow swells reduced but not removed."""
     m = np.sqrt((x ** 2).mean(axis=1)) if x.ndim == 2 else np.abs(x)
@@ -398,7 +499,7 @@ def strings():
 BUILD = {
     '0:0': lambda: __import__('recorded.piano_lab', fromlist=['x']).final('stein2'),
     '0:3': lambda: __import__('recorded.piano_lab', fromlist=['x']).final('knight2'),
-    '0:25': steel, '0:32': upright, '0:48': strings,
+    '0:25': steel, '0:32': upright, '0:48': strings, '0:105': banjo, '0:106': mandolin,
     '0:33': lambda: ebass(33, 'Finger Bass', 'Finger'), '0:34': lambda: ebass(34, 'Pick Bass', 'Pick'),
 }
 

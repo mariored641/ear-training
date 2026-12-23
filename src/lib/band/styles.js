@@ -158,13 +158,13 @@ export const BAND_STYLES = [
   },
   {
     id: 'country_bluegrass', label: 'Bluegrass Breakdown', tempo: 164, chart: 'G C G D G C D D7',
-    // String band, no drum kit after the count. The high chop is played on
-    // steel strings; the banjo alternates forward and reverse three-finger rolls.
+    // String band, no drum kit after the count. A mandolin chops the off-beats;
+    // the banjo alternates forward and reverse three-finger rolls.
     breakType: 'strip',
     tracks: [
       bass(32, 84, '1--. F--.|1--. F-5a|1--. F-3-|1-.3 5-3a|1--. F-5a'),
       guitar(2, 25, 103, 35, 92, '1. Cu F. C.|1. C. F. Cu|1. Cu F. Cu|1. C. 53 1.|1. Cu F. 35'),
-      { ...guitar(5, 25, 100, 92, 98, '.. J. .. J.|.. J. .. J.|.. J. .. J.|.. J. .. ..'), reverb: 10 },
+      { ...guitar(5, 106, 92, 92, 98, '.. J. .. J.|.. J. .. J.|.. J. .. J.|.. J. .. ..'), reverb: 18 },
       reply(105, 111, 78, 89, 'LMU DMU LM|DUM LMU D.|LMD UMD LU|DUM L-- ..|LMU DML UM'),
     ],
   },

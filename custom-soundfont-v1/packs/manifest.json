@@ -210,7 +210,7 @@
     },
     "0:32": {
       "file": "000-032.sf3",
-      "bytes": 830760,
+      "bytes": 790112,
       "name": "Upright Bass",
       "family": "bass",
       "role": "bass",
@@ -341,29 +341,42 @@
     },
     "0:105": {
       "file": "000-105.sf3",
-      "bytes": 250820,
+      "bytes": 415238,
       "name": "Banjo",
       "family": "guitar",
       "role": "guitar",
-      "method": "Steel strings, our bridge and drum-head model, a real metal pick",
+      "method": "A real banjo, note by note, up to four takes per key, with a metal finger pick",
       "made": "CC0 recording",
       "sources": [
-        "meta-steel",
+        "ganjo",
+        "banjo-pick"
+      ],
+      "edition": "2026-12-23"
+    },
+    "0:106": {
+      "file": "000-106.sf3",
+      "bytes": 336294,
+      "name": "Mandolin",
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Short steel strings in pairs on a small body, for bluegrass chops",
+      "made": "CC0 recording",
+      "sources": [
+        "strumstick",
         "banjo-pick"
       ],
       "edition": "2026-12-23"
     },
     "128:0": {
       "file": "128-000.sf3",
-      "bytes": 1484378,
+      "bytes": 1493136,
       "name": "Studio Kit",
       "family": "drums",
       "role": "drums",
-      "method": "Boston studio kit, more kick and close snare, woody cross-stick, every General MIDI key",
+      "method": "Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key",
       "made": "CC0 recording",
       "sources": [
         "jazzkit",
-        "rockkit",
         "vcsl"
       ],
       "edition": "2026-12-23"

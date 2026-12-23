@@ -224,7 +224,7 @@
   },
   "0:32": {
     "file": "000-032.sf3",
-    "bytes": 830760,
+    "bytes": 790112,
     "name": "Upright Bass",
     "family": "bass",
     "role": "bass",
@@ -234,7 +234,7 @@
       "upright"
     ],
     "edition": "2026-12-23",
-    "sha256": "90346fcac8feb0fe94fdf43a42572512d6b9a3563e900b2e096635353dc13e84"
+    "sha256": "27551b32818a2826e95230e05fd733c4eeda787fd33ee8b8140bd8f523d39773"
   },
   "0:33": {
     "file": "000-033.sf3",
@@ -366,34 +366,48 @@
   },
   "0:105": {
     "file": "000-105.sf3",
-    "bytes": 250820,
+    "bytes": 415238,
     "name": "Banjo",
     "family": "guitar",
     "role": "guitar",
-    "method": "Steel strings, our bridge and drum-head model, a real metal pick",
+    "method": "A real banjo, note by note, up to four takes per key, with a metal finger pick",
     "made": "CC0 recording",
     "sources": [
-      "meta-steel",
+      "ganjo",
       "banjo-pick"
     ],
     "edition": "2026-12-23",
-    "sha256": "3ea85d0510befda9f37249ac1c72dd43e3997f401dcdce7ce5f60377105e5eef"
+    "sha256": "02440f9515acee8a6233bc4482dfb253d4ef258bf278b45d827289aa6016e2dc"
+  },
+  "0:106": {
+    "file": "000-106.sf3",
+    "bytes": 336294,
+    "name": "Mandolin",
+    "family": "guitar",
+    "role": "guitar",
+    "method": "Short steel strings in pairs on a small body, for bluegrass chops",
+    "made": "CC0 recording",
+    "sources": [
+      "strumstick",
+      "banjo-pick"
+    ],
+    "edition": "2026-12-23",
+    "sha256": "69f0af80c447c0b20792ddc097b15e6036d05deb947b1de59198e5d4beadab1b"
   },
   "128:0": {
     "file": "128-000.sf3",
-    "bytes": 1484378,
+    "bytes": 1493136,
     "name": "Studio Kit",
     "family": "drums",
     "role": "drums",
-    "method": "Boston studio kit, more kick and close snare, woody cross-stick, every General MIDI key",
+    "method": "Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key",
     "made": "CC0 recording",
     "sources": [
       "jazzkit",
-      "rockkit",
       "vcsl"
     ],
     "edition": "2026-12-23",
-    "sha256": "2671a9ed04cc489b812cf6922bf3429d1c736d66c3c65ab07de73f402f9ffd7c"
+    "sha256": "475c7041bf510bc609dd284254b7b26d66ecdea4736a12ba93ec15956ca01d11"
   },
   "128:16": {
     "file": "128-016.sf3",

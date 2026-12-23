@@ -150,8 +150,23 @@ def fx_beater(x, level=-14.0, tone=3100):
     return y
 
 
+def fx_knock(x, level=0.0):
+    """The clear "tock" of our own synthesised cross-stick (edition of 2026-12-20, the one the owner preferred), slightly
+    different for every take, on top of the recorded stick."""
+    from generator.instruments.drumkits import synth_sidestick_v2
+    m = np.abs(x).max(1)
+    at = max(0, int(np.argmax(m > .12 * m.max())) - 12)
+    seed = int(1e6 * rms(x)) % 9973
+    s = synth_sidestick_v2(sr=R, base_hz=510.0 * (1 + .012 * ((seed % 7) - 3) / 3), bright_db=2.8, room_mix=.05, seed=seed)
+    s = s[max(0, int(np.argmax(np.abs(s) > .1 * np.abs(s).max())) - 12):]
+    n = min(len(s), len(x) - at)
+    y = x.copy()
+    y[at:at + n] += (s[:n] / np.abs(s).max() * m.max() * lin(level))[:, None]
+    return y
+
+
 FX = {
-    'beater': fx_beater,
+    'beater': fx_beater, 'knock': fx_knock,
     'eq': lambda x, bands: eq(x, *bands),
     'comp': comp, 'transient': transient, 'sat': sat,
     'limit': lambda x, over: limit(x / np.abs(x).max(), -over) * np.abs(x).max(),       # shave `over` dB off the peak
@@ -372,6 +387,16 @@ def jazz_xstick(k, level=-20.5):
     k.add('xs', [37], jazz_mics('snare', 'crossstick_', 'snaremic', close_db=-6, mid=-10, room=-10, close_eq=(('hp', 160),)),
           [(1, 45, 2), (46, 80, 3), (81, 127, 4)], .3, level, fade=.12, hot=3,
           post=[('eq', {'bands': [('hp', 170), ('bell', 1700, 1.2, 1.5), ('high', 7000, 1.5)]})])
+
+
+def pop_xstick(k, level=-21.0, room=-17, hold=.010, fall=.075):
+    """Cross-stick for ballads: the same Boston snare, turned into the short, clear "tock" of a ballad record. The shell's low
+    ring goes, the knock of stick on rim comes forward, and a small bright room carries it."""
+    k.add('xs', [37], jazz_mics('snare', 'crossstick_', 'snaremic', close_db=-3, mid=-12, room=-14, close_eq=(('hp', 220),)),
+          [(1, 45, 2), (46, 80, 3), (81, 127, 4)], .34, level, fade=.14, hot=3,
+          post=[('eq', {'bands': [('hp', 260), ('bell', 330, 1.0, -7.0), ('bell', 700, 1.2, -2.0), ('bell', 1350, 1.0, 5.5), ('bell', 2700, .9, 5.5), ('high', 8000, 2.0)]}),
+                ('transient', dict(attack=4, sustain=-6)), ('gate', dict(hold=hold, fall=fall)), ('knock', dict(level=1.0)),
+                ('room', dict(wet=room, rt=.55, bright=.6, pre=10, size=1.1, seed=17, lowcut=350))])
 
 
 def jazz_hats(k, closed=-22.5, pedal=-23.5, open_=-20.5):
@@ -601,11 +626,11 @@ def only(k, build, tags):
 
 
 def studio():
-    """Pop, blues, country, funk: the Boston kit with more kick and close snare, and the woody cross-stick of the 24-inch kit."""
+    """Pop, blues, country, funk: the Boston kit with more kick and close snare, and a short, clear cross-stick."""
     k = Kit(128, 0, 'Studio Kit')
     pop_kick(k)
     pop_snare(k)
-    only(k, lambda: rock_core(k), ('xs',))
+    pop_xstick(k)
     jazz_hats(k, closed=-22.0, pedal=-23.5, open_=-20.0)
     jazz_ride(k)
     jazz_crash(k, level=-17.6)
