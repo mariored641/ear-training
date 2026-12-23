@@ -15,6 +15,7 @@ export function ChordTimeline({
   chords, beatsPerBar, width, rowHeight: fullHeight, compact, // compact: { over, height } — lower rows for long forms
   activeIndex, nextIndex = null, nextOpacity = 0,
   isPlaying, getTransportPosition,
+  onSegment,   // optional: tap a chord -> (first chord index, last chord index, element)
 }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
@@ -70,6 +71,7 @@ export function ChordTimeline({
     return () => { cancelAnimationFrame(raf); hide() }
   }, [isPlaying, getTransportPosition, rowBeats, totalBeats])
 
+  const Seg = onSegment ? 'button' : 'div'
   return (
     <div className="ctl" ref={boxRef} role="group" aria-label={t('backing.timeline')} data-testid="chord-timeline">
       {rows.map((row, r) => (
@@ -79,15 +81,16 @@ export function ChordTimeline({
           style={{ height: rowHeight, '--ctl-bar': `${100 / barsPerRow}%` }}
         >
           {row.pieces.map(p => (
-            <div
+            <Seg
               key={p.segment}
+              {...(onSegment && { type: 'button', onClick: e => { e.stopPropagation(); onSegment(segments[p.segment].from, segments[p.segment].to, e.currentTarget) } })}
               className={`ctl-seg${p.segment === active ? ' now' : ''}${p.segment === next ? ' next' : ''}`}
               aria-current={isPlaying && p.segment === active ? 'true' : undefined}
               style={{ left: `${p.left * 100}%`, width: `${p.width * 100}%`, fontSize: p.font }}
             >
               {p.segment === next && <span className="ctl-pulse" style={{ opacity: nextOpacity }} />}
               <span className="ctl-name">{p.name}</span>
-            </div>
+            </Seg>
           ))}
           <div className="ctl-head" ref={el => { headRefs.current[r] = el }} />
         </div>

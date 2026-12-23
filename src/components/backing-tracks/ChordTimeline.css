@@ -74,3 +74,10 @@
   background: var(--playhead);
   box-shadow: 0 0 0 1px var(--playhead-edge);
 }
+
+button.ctl-seg {
+  padding: 0;
+  border-width: 0 2px 0 0;
+  cursor: pointer;
+}
+button.ctl-seg:focus-visible { outline: 3px solid var(--on-wood); outline-offset: -4px; }

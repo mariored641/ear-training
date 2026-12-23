@@ -734,7 +734,7 @@ body.backing-page-active #root {
   border-color: var(--accent);
 }
 .bp-info-btn.active {
-  background: rgba(224, 182, 108, 0.32);
+  background: rgba(224, 182, 108, 0.22);
   border-color: var(--accent);
   color: var(--text);
 }
@@ -772,7 +772,7 @@ body.backing-page-active #root {
   border-color: var(--accent);
 }
 .bp-style-name.active {
-  background: rgba(224, 182, 108, 0.28);
+  background: rgba(224, 182, 108, 0.2);
   border-color: var(--accent);
 }
 

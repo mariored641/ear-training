@@ -2,12 +2,15 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BackingPlayer } from './BackingPlayer.jsx'
+import { LabBar, useLabLayout } from './LayoutLab.jsx'
 import './BackingTracksPage.css'
 
 const BackingTracksPage = () => {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [headerSlot, setHeaderSlot] = useState(null) // the player renders its style selector here
+
+  const lab = useLabLayout()
 
   // Add Aurora body class while this page is mounted
   useEffect(() => {
@@ -25,13 +28,14 @@ const BackingTracksPage = () => {
       </div>
       <div className="stars" aria-hidden="true" />
 
+      <LabBar lab={lab} />
       <header className="bt-header">
         <button className="bt-back-btn" onClick={() => navigate('/')} aria-label={t('common.backHome')}>←</button>
         <h1 className="bt-title">{t('backing.title')}</h1>
         <div className="bt-header-slot" ref={setHeaderSlot} />
       </header>
       <main className="bt-main">
-        <BackingPlayer headerSlot={headerSlot} />
+        <BackingPlayer headerSlot={headerSlot} layout={lab.layout} />
       </main>
     </div>
   )

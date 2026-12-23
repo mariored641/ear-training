@@ -63,3 +63,20 @@ export async function walkContrast(page, base, capture, only=routes) {
   }
  }
 }
+
+/** The player layouts: every tab, popover and the whole-neck and chart views. */
+export async function walkLayouts(page, base, layout, capture) {
+ await page.goto(`${base}/backing-tracks?layout=${layout}`,{waitUntil:'domcontentloaded'}); await page.getByTestId('ps-play').waitFor();
+ await page.addStyleTag({content:'*,*::before,*::after { transition: none !important; animation: none !important; }'});
+ await capture(layout+'-chart');
+ const close=async()=>{ if(await page.getByTestId('ps-close').isVisible().catch(()=>false)) await page.getByTestId('ps-close').click(); await page.waitForTimeout(60); };
+ await close();
+ if(layout==='touch') await page.getByTestId('ps-view-toggle').click(); else await page.getByTestId('ps-view-neck').click();
+ for(const mode of ['free','positions']) {
+  if(layout==='touch') { await page.getByTestId('ps-open-position').click(); await page.getByTestId('lf-mode-'+mode).click(); await capture(layout+'-'+mode+'-picker'); await close(); }
+  else { if(layout==='drawer') await page.getByTestId('ps-tab-neck').click(); await page.getByTestId('lf-mode-'+mode).first().click(); }
+  await capture(layout+'-'+mode); if(layout==='drawer') await close();
+ }
+ if(layout==='touch') for(const id of ['style','key','tempo','scale','labels','songs','mixer','practice','more']) { await page.getByTestId('ps-open-'+id).click(); await page.waitForTimeout(60); await capture(layout+'-'+id); await close(); }
+ else { if(layout==='stage') await page.getByTestId('ps-settings').click(); for(const id of ['neck','track','practice','mixer','songs','more']) { const tab=page.getByTestId('ps-tab-'+id); if(await tab.getAttribute('aria-selected')!=='true') await tab.click(); await page.waitForTimeout(60); await capture(layout+'-'+id); } }
+}

@@ -513,12 +513,12 @@
   border-right: 1px solid var(--neck-line);
 }
 .asf-fluid .asf-note:not(.inactive) {
-  --d: min(calc(var(--asf-row, 44px) * 0.68), 34px);
+  --d: min(calc(var(--asf-row, 44px) * 0.68), 38px, var(--asf-note-max, 38px));
   width: var(--d);
   height: var(--d);
   font-size: calc(var(--d) * 0.46);
 }
-.asf-fluid .asf-note.root { --d: min(calc(var(--asf-row, 44px) * 0.76), 38px); }
+.asf-fluid .asf-note.root { --d: min(calc(var(--asf-row, 44px) * 0.76), 43px, calc(var(--asf-note-max, 43px) * 1.06)); }
 .asf-fluid .asf-note.chord-only { --d: min(calc(var(--asf-row, 44px) * 0.6), 30px); }
 .asf-fluid .asf-fret-num {
   height: 26px;

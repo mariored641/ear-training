@@ -204,7 +204,7 @@
 }
 .lf-toggle small { display: block; font-size: 13px; color: var(--on-wood); }
 .lf-toggle-state { flex: none; min-width: 52px; padding: 4px 8px; border-radius: 6px; text-align: center; font-weight: 700; }
-.lf-toggle.on .lf-toggle-state { background: var(--control-danger); color: var(--control-ink); }
+.lf-toggle.on .lf-toggle-state { background: var(--seg-now-bg); color: var(--seg-now-ink); }
 .lf-action-btn {
   min-height: 44px;
   padding: 0 14px;
@@ -256,3 +256,16 @@
   .lf-free .lf-select { flex: 1 1 100%; }
   .asf-fluid .asf-fret-num { height: 20px; line-height: 20px; font-size: 13px; }
 }
+
+/* Fill mode (PlayerShells.jsx): the neck takes the height that is left, --asf-row is measured. */
+.lf-stage--fill { flex: 1; height: 100%; }
+.lf-stage--fill .ctl { max-height: 38%; }
+.lf-stage--fill .lf-neck {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.lf-stage--fill .asf-container { flex: none; }
