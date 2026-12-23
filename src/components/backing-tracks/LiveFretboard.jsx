@@ -1,5 +1,5 @@
 import { usePersistentState, readLastState, useRemember } from '../../utils/lastState';
-import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import AllScalesFretboard from '../positions/AllScalesFretboard';
 import {
@@ -8,8 +8,8 @@ import {
   computeNotes,
 } from '../../constants/allScalesData';
 import { parseChordSymbol, PITCH_NAMES, getChordData } from '../../lib/style-engine/YamChordMap';
-import { chordDisplayName, prettifyChord } from './useBackingTrackEngine';
-import { ChordPreviewStrip } from './ChordPreviewStrip';
+import { chordDisplayName } from './useBackingTrackEngine';
+import { ChordTimeline } from './ChordTimeline';
 import './LiveFretboard.css';
 import { formatNoteName } from '../../i18n/musicTerms';
 import { SHAPE_GROUPS, isShapeId, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
@@ -18,15 +18,23 @@ import { keyScaleOf } from '../../lib/video-export/scene.js';
 import { spellingForKey, spellNote } from '../../lib/video-export/neckModel.js';
 import {
   ARPEGGIO_RING_PAINT,
+  chordSpans,
   lookaheadState,
   previewNoteSet,
   previewPaint,
   quantizePulseOpacity,
 } from '../../lib/arpeggioLookahead.js';
+import { positionFretWindow } from '../../lib/chordTimeline.js';
 
 // PITCH_NAMES uses flats (Eb, Ab, Bb); CHROMATIC_SCALE uses sharps — normalize
 const ENHARMONIC = { 'Eb': 'D#', 'Ab': 'G#', 'Bb': 'A#', 'Db': 'C#', 'Gb': 'F#' };
 const toSharp = (n) => ENHARMONIC[n] || n;
+
+// Timeline rows get lower when the form needs more than `over` rows.
+const COMPACT = { over: 2, height: 40 };
+const COMPACT_SHORT = { over: 1, height: 32 };
+const NO_HIGHLIGHTS = {};
+const noop = () => {};
 
 const CHROMATIC = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
 
@@ -38,60 +46,56 @@ function chordToneSet(symbol) {
   return new Set(computeNotes(root, intervals));
 }
 
+/** Width of an element and height of the window, kept current while it is mounted. */
+function useStageSize(ref) {
+  const [size, setSize] = useState({ width: 0, height: window.innerHeight });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const width = ref.current?.clientWidth ?? 0;
+      const height = window.innerHeight;
+      setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(ref.current);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [ref]);
+  return size;
+}
+
 // polyscaleMap shape: { barIndex: { scaleId: string|null, root: 'auto'|noteName } }
 const defaultEntry = () => ({ scaleId: null, root: 'auto' });
 
+/**
+ * Live neck view: a timeline of the chords and, under it, the neck. Chords are shown only on the
+ * timeline; its colours are the colours of the rings on the neck (current = patina, next = red breath).
+ */
 export default function LiveFretboard({
   chords,
   currentBar,
   currentChordSymbol,
   isPlaying,
-  isOpen: isOpenProp,
-  onToggle,
-  embedded = false,
-  polyscaleEnabled: polyscaleEnabledProp,
-  polyscaleMap: polyscaleMapProp,
-  onPolyscaleChange,
+  polyscaleEnabled = false,
+  polyscaleMap = {},
   onOpenPolyscale,
   selectedKey = { root: 'C', type: 'major' },
   beatsPerBar = 4,
   getTransportPosition,
   neckMode: neckModeProp,
-  onNeckModeChange,
+  onNeckModeChange: setNeckMode,
+  settingsOpen = false,
+  onToggleSettings,
+  status = null,   // bar / repetition counter while playing
 }) {
   const { t, i18n } = useTranslation();
   const scaleName = (item) => t(`positions.musicItems.${item?.id}`, { defaultValue: item?.name ?? '' });
-  const [isOpenInternal, setIsOpenInternal] = usePersistentState('backing-fretboard', 'isOpenInternal', false);
-  const isOpen = embedded ? true : (isOpenProp !== undefined ? isOpenProp : isOpenInternal);
-  const handleToggle = onToggle || (() => setIsOpenInternal(p => !p));
   const [displayMode, setDisplayMode] = usePersistentState('backing-fretboard', 'displayMode', 'dots');
   const [globalScaleId, setGlobalScaleId] = usePersistentState('backing-fretboard', 'globalScaleId', null);
   const [globalRoot, setGlobalRoot] = usePersistentState('backing-fretboard', 'globalRoot', 'auto'); // 'auto' or note name
-  const [polyscaleEnabledInternal, setPolyscaleEnabledInternal] = usePersistentState('backing-fretboard', 'polyscaleEnabledInternal', false);
-  const [polyscaleMapInternal, setPolyscaleMapInternal] = usePersistentState('backing-fretboard', 'polyscaleMapInternal', {}); // { barIndex: { scaleId, root } }
-  // When embedded, accept polyscale state from parent so a separate popup can edit it.
-  const polyscaleEnabled = polyscaleEnabledProp !== undefined ? polyscaleEnabledProp : polyscaleEnabledInternal;
-  const polyscaleMap = polyscaleMapProp !== undefined ? polyscaleMapProp : polyscaleMapInternal;
-  const setPolyscaleEnabled = (v) => {
-    if (polyscaleEnabledProp !== undefined && onPolyscaleChange) {
-      onPolyscaleChange({ enabled: typeof v === 'function' ? v(polyscaleEnabled) : v, map: polyscaleMap });
-    } else {
-      setPolyscaleEnabledInternal(v);
-    }
-  };
-  const setPolyscaleMap = (updater) => {
-    const newMap = typeof updater === 'function' ? updater(polyscaleMap) : updater;
-    if (polyscaleMapProp !== undefined && onPolyscaleChange) {
-      onPolyscaleChange({ enabled: polyscaleEnabled, map: newMap });
-    } else {
-      setPolyscaleMapInternal(newMap);
-    }
-  };
   // Neck mode (see neckMode.js): 'positions' = one position in the track's key, on the key scale;
   // 'free' = whole neck, any scale/root, fret range. The parent owns it (a lesson switches it).
-  const [neckModeInternal, setNeckModeInternal] = usePersistentState(NECK_STATE_ID, 'neckMode', 'free');
-  const neckMode = (neckModeProp ?? neckModeInternal) === 'positions' ? 'positions' : 'free';
-  const setNeckMode = onNeckModeChange ?? setNeckModeInternal;
+  const neckMode = neckModeProp === 'positions' ? 'positions' : 'free';
   const positionsMode = neckMode === 'positions';
 
   // Positions mode: ONE position (CAGED window / octave position / 3-per-string), placed in the key.
@@ -116,8 +120,9 @@ export default function LiveFretboard({
   const [transportView, setTransportView] = useState(null);
   // Narrow screens scroll the neck: bring the chosen position into view.
   const neckWrapRef = useRef(null);
+  const stage = useStageSize(neckWrapRef);
   useEffect(() => {
-    if (!shape || !isOpen) return undefined;
+    if (!shape) return undefined;
     const raf = requestAnimationFrame(() => {
       const box = neckWrapRef.current?.querySelector('.asf-container');
       if (!box || box.scrollWidth <= box.clientWidth) return;
@@ -131,15 +136,16 @@ export default function LiveFretboard({
       box.scrollBy?.({ left: (left + right) / 2 - (r.left + r.width / 2), behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(raf);
-  }, [shape, isOpen]);
+  }, [shape, stage.width]);
 
   // Poll the audio transport while playing. Pulse opacity is derived from
   // that clock (not a CSS animation or a wall-clock timer). Opacity is
   // quantized so the board re-renders through the breath without a setState
   // on every float. Stopping or turning look-ahead off drops the preview
   // on the next frame.
+  // The current chord follows the same clock even with look-ahead off.
   useEffect(() => {
-    if (!isPlaying || !lookAhead || !isOpen || typeof getTransportPosition !== 'function') {
+    if (!isPlaying || typeof getTransportPosition !== 'function') {
       setTransportView(null);
       return undefined;
     }
@@ -156,6 +162,7 @@ export default function LiveFretboard({
           beatsPerBar,
           loopBeat: pos.loopBeat,
           secondsPerBeat: pos.secondsPerBeat,
+          enabled: lookAhead,
         });
         if (view) {
           const opacity = quantizePulseOpacity(view.opacity);
@@ -174,7 +181,7 @@ export default function LiveFretboard({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [isPlaying, lookAhead, isOpen, getTransportPosition, chords, beatsPerBar]);
+  }, [isPlaying, lookAhead, getTransportPosition, chords, beatsPerBar]);
 
   const [fretRangeStart, setFretRangeStart] = usePersistentState('backing-fretboard', 'fretRangeStart', null);
   const [fretRangeEnd, setFretRangeEnd] = usePersistentState('backing-fretboard', 'fretRangeEnd', null);
@@ -184,16 +191,19 @@ export default function LiveFretboard({
   });
   useRemember('backing-fretboard-strings', 1, { strings: activeStrings ? [...activeStrings] : null });
 
-  // Which bar/symbol to display (playing = current, stopped = bar 0).
-  // While look-ahead is running, the current chord follows the audio clock
-  // so the gold highlight switches on the downbeat, not a beat later.
-  const transportSymbol = (isPlaying && lookAhead && transportView && chords?.[transportView.index])
-    ? chordDisplayName(chords[transportView.index])
-    : null;
+  // Which chord to display: the one under the audio clock while playing, so neck and timeline
+  // switch together on the downbeat. Before the clock enters the progression (count-in) and
+  // when stopped, the chord of the current / first bar.
   const displayBar = isPlaying ? currentBar : 0;
-  const displaySymbol = isPlaying
-    ? (transportSymbol ?? currentChordSymbol)
-    : (chords && chords.length > 0 ? chordDisplayName(chords[0]) : null);
+  const barChordIndex = useMemo(() => {
+    const spans = chordSpans(chords, beatsPerBar);
+    return Math.max(0, spans.findIndex(s => s.endBeat > displayBar * beatsPerBar));
+  }, [chords, beatsPerBar, displayBar]);
+  const onClock = isPlaying && transportView && chords?.[transportView.index] ? transportView : null;
+  const activeIndex = onClock ? onClock.index : barChordIndex;
+  const displaySymbol = onClock || !isPlaying || !currentChordSymbol
+    ? (chords?.[activeIndex] ? chordDisplayName(chords[activeIndex]) : null)
+    : currentChordSymbol;
 
   // Parse chord symbol → root pitch + type name
   const { rootPitch, typeName } = useMemo(() => {
@@ -298,58 +308,47 @@ export default function LiveFretboard({
     });
   }, []);
 
-  // Update polyscale entry for a bar
-  const setPolyField = useCallback((barIndex, field, value) => {
-    setPolyscaleMap(prev => ({
-      ...prev,
-      [barIndex]: { ...(prev[barIndex] ?? defaultEntry()), [field]: value || (field === 'root' ? 'auto' : null) },
-    }));
-  }, []);
-
   const hasRange = fretRangeStart !== null && fretRangeEnd !== null;
 
+  // Sizes: a short window (phone on its side) gets a side column of controls and lower rows.
+  const short = stage.height < 500;
+  const rowHeight = short ? 46 : stage.width < 600 ? 56 : 76;
+  const fretWindow = useMemo(() => {
+    if (!shape) return [0, 24];
+    const cell = stage.width > 900 ? 70 : 52;
+    return positionFretWindow({ fretStart: shape.fretStart, fretEnd: shape.fretEnd, fit: Math.floor((stage.width - 58) / cell) });
+  }, [shape, stage.width]);
+  const scaleLabel = scaleId ? `${formatNoteName(selectedRoot, i18n.language)} ${scaleName(ALL_SCALES_MAP[scaleId])}` : null;
+  const positionsLabel = positionGroup.id === 'caged' ? t('backing.lessons.positionCaged')
+    : positionGroup.id === 'octave' ? t('backing.lessons.positionOctave')
+      : t('backing.lessons.positionNps3');
+  const segmented = (options, value, onPick, label) => (
+    <div className="lf-seg" role="group" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button
+          key={String(id)}
+          type="button"
+          className={`lf-seg-btn${value === id ? ' active' : ''}`}
+          aria-pressed={value === id}
+          onClick={() => onPick(id)}
+        >{text}</button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={`lf-root${embedded ? ' embedded' : ''}`}>
+    <>
+    <div className="lf-root">
+      <div className="lf-panel">
 
-      {/* Toggle button — only when not embedded */}
-      {!embedded && (
-        <button className="lf-toggle-btn" onClick={handleToggle}>
-          <span className="lf-toggle-icon">🎸</span>
-          {t('backing.fretboard')}
-          <span className="lf-toggle-arrow">{isOpen ? '▲' : '▼'}</span>
-        </button>
-      )}
-
-      {isOpen && (
-        <div className="lf-panel">
-
-          {/* Current chord + scale info */}
-          <div className="lf-chord-header">
-            <span className="lf-chord-now">
-              {prettifyChord(displaySymbol ?? (isPlaying ? '…' : '—'))}
-            </span>
-            {!isPlaying && <span className="lf-stopped-badge">{t('backing.stopped')}</span>}
-            {scaleId && (
-              <span className="lf-scale-badge">
-                {formatNoteName(selectedRoot, i18n.language)} {scaleName(ALL_SCALES_MAP[scaleId])}
-              </span>
-            )}
-          </div>
-
-          {/* Upcoming chords ribbon */}
-          <ChordPreviewStrip
-            chords={chords}
-            currentBar={currentBar}
-            isPlaying={isPlaying}
-          />
-
+        <div className="lf-toolbar" dir={i18n.dir()}>
           {/* Neck mode: positions (one position in the key) ↔ the whole neck */}
-          <div className="lf-neck-mode" role="group" aria-label={t('backing.neckMode.label')} data-testid="lf-neck-mode">
+          <div className="lf-seg lf-neck-mode" role="group" aria-label={t('backing.neckMode.label')} data-testid="lf-neck-mode">
             {['positions', 'free'].map(m => (
               <button
                 key={m}
                 type="button"
-                className={`lf-neck-mode-btn${neckMode === m ? ' active' : ''}`}
+                className={`lf-seg-btn${neckMode === m ? ' active' : ''}`}
                 aria-pressed={neckMode === m}
                 data-testid={`lf-mode-${m}`}
                 onClick={() => setNeckMode(m)}
@@ -359,7 +358,7 @@ export default function LiveFretboard({
 
           {/* Position picker — one position at a time, from one family */}
           {positionsMode && (
-            <div className="lf-positions" role="group" aria-label={t('backing.lessons.pickPosition')} data-testid="lf-positions">
+            <>
               <select
                 className="lf-select lf-pos-family"
                 data-testid="lf-pos-family"
@@ -371,17 +370,12 @@ export default function LiveFretboard({
                   <option key={group.id} value={group.id}>{t(`positions.shapeGroups.${group.id}`)}</option>
                 ))}
               </select>
-              <span className="lf-positions-label">
-                {positionGroup.id === 'caged' ? t('backing.lessons.positionCaged')
-                  : positionGroup.id === 'octave' ? t('backing.lessons.positionOctave')
-                    : t('backing.lessons.positionNps3')}
-              </span>
-              <div className="lf-positions-btns">
+              <div className="lf-positions" dir="ltr" role="group" aria-label={positionsLabel} data-testid="lf-positions">
                 {positionGroup.shapes.map(id => (
                   <button
                     key={id}
                     type="button"
-                    className={`lf-pos-btn lf-pos-btn--${positionGroup.id}${activePosition === id ? ' active' : ''}`}
+                    className={`lf-pos-btn${activePosition === id ? ' active' : ''}`}
                     aria-pressed={activePosition === id}
                     aria-label={t(`positions.shapes.${id}`)}
                     title={t(`positions.shapes.${id}`)}
@@ -390,67 +384,31 @@ export default function LiveFretboard({
                   >{positionLabel(id)}</button>
                 ))}
               </div>
-            </div>
+            </>
           )}
 
-          {/* Fretboard */}
-          <div ref={neckWrapRef}>
-          <AllScalesFretboard
-            activeNoteClasses={scaleNotes}
-            selectedRoot={selectedRoot}
-            highlightColors={{}}
-            fretRangeStart={positionsMode ? null : fretRangeStart}
-            fretRangeEnd={positionsMode ? null : fretRangeEnd}
-            chordOverlays={chordOverlays}
-            displayMode={displayMode}
-            activeStrings={activeStrings}
-            onNoteClick={() => {}}
-            onNoteLongPress={() => {}}
-            onFretClick={positionsMode ? () => {} : handleFretClick}
-            onStringClick={handleStringClick}
-            cellMask={shape ? shape.cells : null}
-            softNotes={softNotes}
-            noteDisplayMap={noteDisplayMap}
-          />
-          </div>
-
-          {/* Controls bar */}
-          <div className="lf-controls">
-
-            {/* Display mode */}
-            <div className="lf-ctrl-group">
-              <span className="lf-ctrl-label">{t('common.display')}</span>
-              <div className="lf-mode-btns">
-                {[['dots', '●'], ['notes', 'A'], ['degrees', '1']].map(([m, lbl]) => (
-                  <button
-                    key={m}
-                    className={`lf-mode-btn${displayMode === m ? ' active' : ''}`}
-                    onClick={() => setDisplayMode(m)}
-                  >{lbl}</button>
-                ))}
-              </div>
-            </div>
-
-            {/* Free neck: root + scale (when polyscale is off) */}
-            {!positionsMode && !polyscaleEnabled && (
-              <>
-                <div className="lf-ctrl-group">
-                  <span className="lf-ctrl-label">{t('common.root')}</span>
+          {/* Free neck: root + scale, or the scale-per-chord table */}
+          {!positionsMode && (
+            <div className="lf-free">
+              {polyscaleEnabled ? (
+                <button type="button" className="lf-select lf-poly-open" onClick={e => { e.stopPropagation(); onOpenPolyscale?.(); }}>
+                  {t('backing.polyscale')}
+                </button>
+              ) : (
+                <>
                   <select
                     className="lf-select lf-select-root"
+                    aria-label={t('common.root')}
                     value={globalRoot}
                     onChange={e => setGlobalRoot(e.target.value)}
                   >
-                    <option value="auto">{t('common.auto')}</option>
+                    <option value="auto">{t('common.root')}: {t('common.auto')}</option>
                     {CHROMATIC.map(n => <option key={n} value={n}>{formatNoteName(n, i18n.language)}</option>)}
                   </select>
-                </div>
-
-                <div className="lf-ctrl-group lf-ctrl-scale">
-                  <span className="lf-ctrl-label">{t('positions.scale')}</span>
                   <select
-                    className="lf-select"
+                    className="lf-select lf-select-scale"
                     data-testid="lf-scale"
+                    aria-label={t('positions.scale')}
                     value={globalScaleId || ''}
                     onChange={e => setGlobalScaleId(e.target.value || null)}
                   >
@@ -463,110 +421,108 @@ export default function LiveFretboard({
                       </optgroup>
                     ))}
                   </select>
-                </div>
-              </>
-            )}
-
-            {/* Highlight on top of the full scale */}
-            <div className="lf-ctrl-group">
-              <span className="lf-ctrl-label">{t('backing.videoExport.highlight')}</span>
-              <select className="lf-select" data-testid="lf-emphasis" value={emphasis || ''} onChange={e => setEmphasis(e.target.value || null)}>
-                <option value="">{t('backing.videoExport.highlightChordTones')}</option>
-                <option value="arpeggio">{t('backing.videoExport.highlightArpeggio')}</option>
-                <option value="pentatonic">{t('backing.videoExport.emphasisPentatonic')}</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              className={`lf-poly-btn lf-lookahead-btn${lookAhead ? ' active' : ''}`}
-              aria-pressed={lookAhead}
-              data-testid="lf-lookahead"
-              title={t('backing.lookAheadHint')}
-              onClick={() => setLookAhead(v => !v)}
-            >
-              {t('backing.lookAhead')} {lookAhead ? '●' : ''}
-            </button>
-
-            {/* Polyscale toggle — free neck only; in embedded mode, opens a separate popup-on-popup */}
-            {!positionsMode && (
-            <button
-              className={`lf-poly-btn${polyscaleEnabled ? ' active' : ''}`}
-              onClick={() => {
-                if (embedded && onOpenPolyscale) {
-                  onOpenPolyscale();
-                } else {
-                  setPolyscaleEnabled(p => !p);
-                }
-              }}
-              title={t('backing.scalePerChord')}
-            >
-              {t('backing.polyscale')} {polyscaleEnabled ? '●' : ''}
-            </button>
-            )}
-
-            {/* Free neck: tap fret numbers to pick a range */}
-            {!positionsMode && !hasRange && (
-              <span className="lf-range-hint">{t('backing.neckMode.rangeHint')}</span>
-            )}
-            {!positionsMode && hasRange && (
-              <button className="lf-action-btn" onClick={clearRange}>
-                {t('positions.clearRange')}
-              </button>
-            )}
-
-          </div>
-
-          {/* Polyscale per-chord settings — hidden in embedded mode (lives in its own popup) */}
-          {polyActive && !embedded && (
-            <div className="lf-polyscale">
-              <div className="lf-polyscale-header">
-                <span className="lf-ctrl-label">{t('backing.scalePerChord')}</span>
-              </div>
-              <div className="lf-polyscale-rows">
-                {(chords || []).map((chord, i) => {
-                  const entry = polyscaleMap[i] ?? defaultEntry();
-                  return (
-                    <div
-                      key={i}
-                      className={`lf-poly-row${isPlaying && currentBar === i ? ' lf-poly-row--active' : ''}`}
-                    >
-                      <span className="lf-poly-chord-name">{prettifyChord(chordDisplayName(chord))}</span>
-
-                      {/* Root per chord */}
-                      <select
-                        className="lf-select lf-select-root lf-select-sm"
-                        value={entry.root ?? 'auto'}
-                        onChange={e => setPolyField(i, 'root', e.target.value)}
-                      >
-                        <option value="auto">{t('common.auto')}</option>
-                        {CHROMATIC.map(n => <option key={n} value={n}>{formatNoteName(n, i18n.language)}</option>)}
-                      </select>
-
-                      {/* Scale per chord */}
-                      <select
-                        className="lf-select lf-select-sm"
-                        value={entry.scaleId || ''}
-                        onChange={e => setPolyField(i, 'scaleId', e.target.value)}
-                      >
-                        <option value="">— {t('common.none')} —</option>
-                        {SCALE_CATEGORIES.map(cat => (
-                          <optgroup key={cat.id} label={t(`positions.musicCategories.${cat.id}`, { defaultValue: cat.label })}>
-                            {cat.items.map(item => (
-                              <option key={item.id} value={item.id}>{scaleName(item)}</option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
+                </>
+              )}
             </div>
           )}
 
+          <button
+            type="button"
+            className={`lf-gear${settingsOpen ? ' active' : ''}`}
+            aria-label={t('backing.neckSettings')}
+            title={t('backing.neckSettings')}
+            aria-expanded={settingsOpen}
+            data-testid="lf-settings"
+            onClick={e => { e.stopPropagation(); onToggleSettings?.(); }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.600-2-3.500-2.500 1a7.600 7.600 0 0 0-1.700-1L15 3.200h-4l-.4 2.700c-.6.200-1.200.6-1.700 1l-2.500-1-2 3.500L6.500 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1c.5.4 1.100.7 1.700 1l.4 2.700h4l.4-2.700c.6-.3 1.200-.6 1.700-1l2.500 1 2-3.500L19.400 13zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z" />
+            </svg>
+          </button>
         </div>
-      )}
+
+        <div className="lf-status" dir={i18n.dir()}>
+          {scaleLabel && <span className="lf-scale-badge">{scaleLabel}</span>}
+          {status}
+        </div>
+
+        <div className="lf-stage" style={{ '--asf-cell-min': stage.width > 900 ? '40px' : '48px' }}>
+          <ChordTimeline
+            chords={chords}
+            beatsPerBar={beatsPerBar}
+            width={stage.width}
+            rowHeight={rowHeight}
+            compact={short ? COMPACT_SHORT : COMPACT}
+            activeIndex={activeIndex}
+            nextIndex={onClock && onClock.opacity > 0 ? onClock.nextIndex : null}
+            nextOpacity={onClock?.opacity ?? 0}
+            isPlaying={isPlaying}
+            getTransportPosition={getTransportPosition}
+          />
+          <div className="lf-neck" ref={neckWrapRef}>
+            <AllScalesFretboard
+              fluid
+              fretFrom={fretWindow[0]}
+              fretTo={fretWindow[1]}
+              activeNoteClasses={scaleNotes}
+              selectedRoot={selectedRoot}
+              highlightColors={NO_HIGHLIGHTS}
+              fretRangeStart={positionsMode ? null : fretRangeStart}
+              fretRangeEnd={positionsMode ? null : fretRangeEnd}
+              chordOverlays={chordOverlays}
+              displayMode={displayMode}
+              activeStrings={activeStrings}
+              onNoteClick={noop}
+              onNoteLongPress={noop}
+              onFretClick={positionsMode ? undefined : handleFretClick}
+              onStringClick={handleStringClick}
+              cellMask={shape ? shape.cells : null}
+              softNotes={softNotes}
+              noteDisplayMap={noteDisplayMap}
+            />
+          </div>
+        </div>
+      </div>
     </div>
+
+    {settingsOpen && (
+      <div className="bp-popup-overlay lf-settings" dir={i18n.dir()} role="dialog" aria-label={t('backing.neckSettings')} onClick={e => e.stopPropagation()}>
+        <div className="lf-settings-head">
+          <h2>{t('backing.neckSettings')}</h2>
+          <button type="button" className="lf-settings-done" onClick={() => onToggleSettings?.()}>{t('common.done')}</button>
+        </div>
+        <div className="lf-settings-row">
+          <span className="lf-ctrl-label">{t('backing.noteLabels')}</span>
+          {segmented([['dots', t('backing.noteLabel.dots')], ['notes', t('backing.noteLabel.notes')], ['degrees', t('backing.noteLabel.degrees')]], displayMode, setDisplayMode, t('backing.noteLabels'))}
+        </div>
+        <label className="lf-settings-row">
+          <span className="lf-ctrl-label">{t('backing.videoExport.highlight')}</span>
+          <select className="lf-select" data-testid="lf-emphasis" value={emphasis || ''} onChange={e => setEmphasis(e.target.value || null)}>
+            <option value="">{t('backing.videoExport.highlightChordTones')}</option>
+            <option value="arpeggio">{t('backing.videoExport.highlightArpeggio')}</option>
+            <option value="pentatonic">{t('backing.videoExport.emphasisPentatonic')}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className={`lf-toggle${lookAhead ? ' on' : ''}`}
+          aria-pressed={lookAhead}
+          data-testid="lf-lookahead"
+          onClick={() => setLookAhead(v => !v)}
+        >
+          <span><b>{t('backing.lookAhead')}</b><small>{t('backing.lookAheadHint')}</small></span>
+          <span className="lf-toggle-state">{lookAhead ? t('common.on') : t('common.off')}</span>
+        </button>
+        {!positionsMode && (
+          <div className="lf-settings-row">
+            <button type="button" className="lf-action-btn" onClick={() => onOpenPolyscale?.()}>{t('backing.polyscale')}</button>
+            {hasRange
+              ? <button type="button" className="lf-action-btn" onClick={clearRange}>{t('positions.clearRange')}</button>
+              : <span className="lf-range-hint">{t('backing.neckMode.rangeHint')}</span>}
+          </div>
+        )}
+      </div>
+    )}
+    </>
   );
 }

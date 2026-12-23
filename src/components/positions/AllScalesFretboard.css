@@ -483,3 +483,54 @@
   transform: scale(0.72);
   opacity: 0.5;
 }
+
+/* ── Fluid neck (live neck in Backing Tracks) ──────────────────────────────
+   Fits its container: the drawn frets share the width, never narrower than
+   --asf-cell-min (then it scrolls). --asf-row is the string spacing. */
+.asf-fluid {
+  --asf-nut: 58px;
+  touch-action: pan-x pan-y;
+  padding-bottom: 0;
+}
+.asf-fluid.asf-cropped { --asf-nut: 26px; }
+.asf-fluid .asf-fretboard { overflow: hidden; }
+.asf-fluid .asf-string-row {
+  height: var(--asf-row, 44px);
+  touch-action: pan-x pan-y;
+}
+.asf-fluid .asf-fret-cell,
+.asf-fluid .asf-fret-num,
+.asf-fluid .asf-marker-slot { flex: 1 0 var(--asf-cell-min, 48px); }
+.asf-fluid .asf-nut-cell,
+.asf-fluid .asf-fret-num.nut-spacer { flex: 0 0 var(--asf-nut) !important; min-width: 0; box-sizing: border-box; }
+.asf-fluid .asf-markers { left: var(--asf-nut); right: 0; }
+.asf-fluid .asf-nut-cell { padding: 0 0 0 18px; }
+.asf-fluid .asf-nut-cell .asf-note { flex: none; }
+.asf-fluid .asf-fret-cell { min-width: 0; }
+.asf-fluid .asf-nut-cell.no-nut {
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(217, 200, 164, 0.35);
+}
+.asf-fluid .asf-note:not(.inactive) {
+  --d: min(calc(var(--asf-row, 44px) * 0.68), 34px);
+  width: var(--d);
+  height: var(--d);
+  font-size: calc(var(--d) * 0.46);
+}
+.asf-fluid .asf-note.root { --d: min(calc(var(--asf-row, 44px) * 0.76), 38px); }
+.asf-fluid .asf-note.chord-only { --d: min(calc(var(--asf-row, 44px) * 0.6), 30px); }
+.asf-fluid .asf-fret-num {
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 14px/26px 'Heebo', system-ui, sans-serif;
+}
+.asf-fluid .asf-fret-num.marked { font-weight: 800; }
+.asf-fluid button.asf-fret-num { cursor: pointer; }
+.asf-fluid button.asf-fret-num:hover { color: var(--brass-glow); }
+.asf-fluid button.asf-fret-num:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: -2px; }
+.asf-fluid .asf-fret-num.range-pending { color: var(--brass-glow); background: rgba(224, 182, 108, 0.2); opacity: 1; }
+.asf-fluid .asf-fret-num.range-edge { color: var(--wood-darkest); background: var(--brass-glow); opacity: 1; }
+.asf-fluid .asf-fret-num.range-inner { background: rgba(184, 146, 61, 0.24); opacity: 1; }

@@ -17,7 +17,7 @@ import { LessonPresets }          from './LessonPresets.jsx'
 import { SongStructure }          from './SongStructure.jsx'
 import { resolvePlan, toStoredPlan, toggleBoundary } from '../../lib/gen-engine/planEdit.js'
 import { oldChordToSymbol }       from '../../utils/chordSymbol.js'
-import { PentatonicBoxIcon, GENRE_ICON_MAP } from '../icons/AppIcons'
+import { GENRE_ICON_MAP } from '../icons/AppIcons'
 import { formatNoteName } from '../../i18n/musicTerms'
 import { majorRootOf } from '../../constants/neckShapes.js'
 
@@ -288,7 +288,8 @@ function PracticePopup({ config, onConfigChange }) {
 /* ═══════════════════════════════════════════════════════
    BackingPlayer — main component
    ═══════════════════════════════════════════════════════ */
-export function BackingPlayer({ hideFretboard = false } = {}) {
+/** `headerSlot`: element in the page header that hosts the style selector (otherwise it sits in the dock). */
+export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {}) {
   const { t, i18n } = useTranslation()
   const {
     genre, barCount, chords, tempo, isPlaying, currentBar,
@@ -323,8 +324,11 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
   useEffect(() => { if (!isGenerative || isPlaying) setMarkMode(false) }, [isGenerative, isPlaying])
 
   // UI state — single activePopup controls all overlay panels
-  // values: 'tempo' | 'repeats' | 'transposition' | 'genre' | 'mixer' | 'practice' | 'templates' | 'fretboard'
+  // values: 'tempo' | 'repeats' | 'transposition' | 'genre' | 'mixer' | 'practice' | 'templates' | 'neck-settings'
   const [activePopup,    setActivePopup]    = useState(null)
+  // The neck is a view of the page, not a popup: popups open and close over it.
+  const [neckView, setNeckView] = usePersistentState('backing-ui', 'neckView', false)
+  const neckOpen = neckView && !hideFretboard
   const [modalOpen,      setModalOpen]      = useState(false)
   const [exportOpen,     setExportOpen]     = useState(false) // never persisted: opening the dialog must not start anything
   const [editingBarInfo, setEditingBarInfo] = useState(null) // { barIdx, firstChordIndex, barChords }
@@ -385,6 +389,12 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
   // Toggle popup (tap same = close)
   const togglePopup = (name) => setActivePopup(prev => prev === name ? null : name)
 
+  // Neck tab: a popup covering the neck is closed first, so one tap always ends on what the tab shows.
+  const toggleNeck = () => {
+    setNeckView(open => !(open && !activePopup))
+    closeAll()
+  }
+
   // Chord editing — receives full bar context from ChordProgressionEditor
   const handleChordClick = useCallback((barInfo) => {
     setEditingBarInfo(barInfo)
@@ -430,15 +440,15 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     setModalOpen(true)
   }, [chords.length, setBarCount])
 
-  // Play/Stop toggle — closes all popups except Fretboard (which is useful while playing)
+  // Play/Stop toggle — starting closes the popups; the neck view stays
   const handlePlayStop = useCallback(() => {
     if (isPlaying) {
       stop(true)
     } else {
-      if (activePopup !== 'fretboard') { setActivePopup(null); setShowPolyscale(false) }
+      closeAll()
       play()
     }
-  }, [isPlaying, play, stop, activePopup])
+  }, [isPlaying, play, stop, closeAll])
 
   // Style display name + active genre icon
   const styleName = useMemo(() => {
@@ -508,8 +518,39 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     setNeckMode('free')
   }, [currentSignature, loadedLessonId, lessonSignature]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Section, bar and repetition — above the chart, or above the timeline when the neck is open.
+  const playStatus = isPlaying && (
+    <>
+      {(isGenerative || isTemplate) && currentSection && (
+        <span className="bp-current-section" data-tone={currentSection.type}>
+          {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
+          {currentSection.transform && currentSection.transform !== 'none' && (
+            <span className="bp-current-section-fx">
+              {' · '}{t(`backing.structure.transforms.${currentSection.transform}`, { defaultValue: currentSection.transform })}
+            </span>
+          )}
+        </span>
+      )}
+      <span className="bp-bar-count">
+        {t('backing.currentBar', { current: currentBar + 1, total: barCount })}
+        {maxLoops > 0 && <> · {t('backing.currentLoop', { current: loopCount, total: maxLoops })}</>}
+      </span>
+    </>
+  )
+
+  const styleButton = (
+    <button
+      className={`bp-style-name${activePopup === 'genre' ? ' active' : ''}`}
+      onClick={e => { e.stopPropagation(); togglePopup('genre') }} // in the header the click would bubble to closeAll
+    >
+      {ActiveGenreIcon && <ActiveGenreIcon style={{ width: '18px', height: '18px', flexShrink: 0 }} />}
+      <span className="bp-style-label">{styleName}</span>
+    </button>
+  )
+
   return (
     <div className="backing-player" onClick={closeAll}>
+      {headerSlot && createPortal(styleButton, headerSlot)}
 
       {/* ── SF2 Status (floating overlay at top of chord layer) ── */}
       {sfStatus === 'loading' && (
@@ -519,8 +560,29 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
         <div className="bp-status-bar bp-status-bar--error">⚠️ {sfMsg}</div>
       )}
 
-      {/* ── Chord layer (scrollable) ── */}
-      <div className="bp-chord-layer" ref={chordLayerRef}>
+      {/* ── Neck view: chord timeline + neck ── */}
+      {neckOpen && (
+        <LiveFretboard
+          neckMode={neckMode}
+          onNeckModeChange={setNeckMode}
+          chords={chords}
+          currentBar={currentBar}
+          currentChordSymbol={currentChordSymbol}
+          isPlaying={isPlaying}
+          beatsPerBar={beatsPerBar}
+          getTransportPosition={getTransportPosition}
+          polyscaleEnabled={polyscaleState.enabled}
+          polyscaleMap={polyscaleState.map}
+          onOpenPolyscale={() => setShowPolyscale(true)}
+          selectedKey={selectedKey}
+          settingsOpen={activePopup === 'neck-settings'}
+          onToggleSettings={() => togglePopup('neck-settings')}
+          status={playStatus}
+        />
+      )}
+
+      {/* ── Chord layer (scrollable chart) ── */}
+      {!neckOpen && <div className="bp-chord-layer" ref={chordLayerRef}>
         {isPlaying && (
           <div className="bp-current-strip">
             <div className="bp-beat-dots">
@@ -528,21 +590,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
                 <div key={i} className={`bp-beat-dot${currentBeat === i ? ' active' : ''}`} />
               ))}
             </div>
-            <div className="bp-current-chord">{currentChordSymbol ?? '…'}</div>
-            {(isGenerative || isTemplate) && currentSection && (
-              <div className="bp-current-section" data-tone={currentSection.type}>
-                {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
-                {currentSection.transform && currentSection.transform !== 'none' && (
-                  <span className="bp-current-section-fx">
-                    {' · '}{t(`backing.structure.transforms.${currentSection.transform}`, { defaultValue: currentSection.transform })}
-                  </span>
-                )}
-              </div>
-            )}
-            <div className="bp-bar-count">
-              {t('backing.currentBar', { current: currentBar + 1, total: barCount })}
-              {maxLoops > 0 && <> · {t('backing.currentLoop', { current: loopCount, total: maxLoops })}</>}
-            </div>
+            {playStatus}
           </div>
         )}
 
@@ -588,14 +636,11 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           markMode={markMode}
           onMarkBar={handleMarkBar}
         />
-      </div>
+      </div>}
 
       {/* ── Popup overlay (slides up between chord layer and dock) ── */}
-      {activePopup && (
-        <div
-          className={`bp-popup-overlay${activePopup === 'fretboard' ? ' bp-popup-overlay--fretboard' : ''}`}
-          onClick={e => e.stopPropagation()}
-        >
+      {activePopup && activePopup !== 'neck-settings' && (
+        <div className="bp-popup-overlay" onClick={e => e.stopPropagation()}>
           {activePopup === 'tempo' && (
             <TempoPopup tempo={tempo} onTempoChange={setTempo}
               baseTempo={activeStyle?.parts && activeStyle.id === genre ? activeStyle.tempo : GENRE_BPM[genre]} />
@@ -628,26 +673,6 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
               onLoadLesson={handleLoadLesson}
               loadedLessonId={loadedLessonId}
             />
-          )}
-          {activePopup === 'fretboard' && !hideFretboard && (
-            <>
-              <LiveFretboard
-                neckMode={neckMode}
-                onNeckModeChange={setNeckMode}
-                chords={chords}
-                currentBar={currentBar}
-                currentChordSymbol={currentChordSymbol}
-                isPlaying={isPlaying}
-                beatsPerBar={beatsPerBar}
-                getTransportPosition={getTransportPosition}
-                embedded
-                polyscaleEnabled={polyscaleState.enabled}
-                polyscaleMap={polyscaleState.map}
-                onPolyscaleChange={handlePolyscaleChange}
-                onOpenPolyscale={() => setShowPolyscale(true)}
-                selectedKey={selectedKey}
-              />
-            </>
           )}
         </div>
       )}
@@ -701,14 +726,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           </button>
         </div>
 
-        {/* Style Name */}
-        <button
-          className={`bp-style-name${activePopup === 'genre' ? ' active' : ''}`}
-          onClick={() => togglePopup('genre')}
-        >
-          {ActiveGenreIcon && <ActiveGenreIcon style={{ width: '18px', height: '18px', flexShrink: 0 }} />}
-          <span>{styleName}</span>
-        </button>
+        {!headerSlot && styleButton}
 
         {/* Tab Bar — מימין לשמאל: Templates | Fretboard | Play | Mixer | Practice */}
         <div className="bp-tab-bar">
@@ -751,11 +769,14 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
           </button>
           {!hideFretboard && (
             <button
-              className={`bp-tab${activePopup === 'fretboard' ? ' active' : ''}`}
-              onClick={() => togglePopup('fretboard')}
+              className={`bp-tab${neckOpen ? ' active' : ''}`}
+              onClick={toggleNeck}
+              aria-pressed={neckOpen}
               title={t('backing.fretboard')}
             >
-              <PentatonicBoxIcon className="bp-tab-icon" />
+              <svg viewBox="0 0 24 24" className="bp-tab-icon">
+                <path d="M2 5h20v14H2V5zm2 2v2h3V7H4zm5 0v2h6V7H9zm8 0v2h3V7h-3zM4 11v2h3v-2H4zm5 0v2h6v-2H9zm8 0v2h3v-2h-3zM4 15v2h3v-2H4zm5 0v2h6v-2H9zm8 0v2h3v-2h-3z"/>
+              </svg>
             </button>
           )}
           <button

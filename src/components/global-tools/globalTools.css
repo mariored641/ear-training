@@ -13,10 +13,23 @@
   pointer-events: none; /* children re-enable */
 }
 
-/* The backing dock is full-width and sits on the visual viewport.
-   The default bottom-left wrench would cover the Practice tab. */
-body.backing-page-active .gt-cluster {
-  bottom: calc(var(--bp-dock-height, 176px) + 12px);
+/* Backing Tracks: a button in the page header, next to the back button (.bt-header leaves the room). */
+.gt-cluster.gt-docked {
+  left: calc(max(14px, var(--safe-left)) + 54px);
+  top: calc(8px + var(--safe-top));
+  bottom: auto;
+  width: 40px;
+  height: 40px;
+}
+.gt-docked .gt-fab-main {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  cursor: pointer;
+}
+.gt-docked .gt-popover-anchor { top: 52px; }
+@media (max-height: 500px) and (min-width: 600px) {
+  .gt-cluster.gt-docked { top: calc(4px + var(--safe-top)); }
 }
 
 /* Looper's fixed action bar sits on the same corner as the default wrench. */

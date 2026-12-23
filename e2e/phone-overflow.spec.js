@@ -149,6 +149,9 @@ async function visitTools(page, label) {
       await fits(page, `${label} backing templates ${s}`);
     }
   }
+  // The neck view replaces the chart; close it (one tap on its tab, whatever popup is open first).
+  await press(backingTabs.nth(2));
+  if (await page.locator('.lf-root').count()) await press(backingTabs.nth(2));
   await press(page.locator('.chord-bar-btn, .chord-bar-split').first());
   await fits(page, `${label} backing chord`);
 }

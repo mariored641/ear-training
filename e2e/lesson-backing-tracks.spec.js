@@ -161,7 +161,9 @@ test('round 3: the live neck always shows the full scale with the arpeggio highl
   await page.getByTestId('lesson-load-amdmem-rock').click();
   await page.getByTitle('Fretboard').click();
   await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');   // lesson text: G and E
+  await page.getByTestId('lf-settings').click();
   await expect(page.getByTestId('lf-emphasis')).toHaveValue('arpeggio');
+  await page.getByTestId('lf-settings').click();
   const neck = page.locator('.lf-panel');
   // Am chord on A minor, G position: chord tones ringed, the rest of the scale still drawn (softened).
   const active = neck.locator('.asf-note.active, .asf-note.root');
@@ -172,7 +174,9 @@ test('round 3: the live neck always shows the full scale with the arpeggio highl
   expect(nSoft).toBeGreaterThan(0);
   expect(nActive).toBeGreaterThan(nSoft);
   // Pentatonic highlight also keeps the full scale
+  await page.getByTestId('lf-settings').click();
   await page.getByTestId('lf-emphasis').selectOption('pentatonic');
+  await page.getByTestId('lf-settings').click();
   await expect(neck.locator('.asf-note.soft').first()).toBeVisible();
   await page.getByTitle('Fretboard').click();                                 // tap again = close
   await page.getByTestId('open-video-export').click();

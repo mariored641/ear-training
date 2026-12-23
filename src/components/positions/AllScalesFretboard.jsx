@@ -57,6 +57,9 @@ const AllScalesFretboard = ({
   noteDisplayMap,      // { [chromaticName]: displayName } — enharmonic display names
   noteLang = 'latin',  // 'latin' | 'hebrew'
   cellMask = null,     // Set<`${stringNum}-${fret}`> | null — only these cells may show notes (lesson shapes)
+  fluid = false,       // cells stretch to the container; one row of fret numbers, under the neck
+  fretFrom = 0,        // fluid: first / last fret drawn (0 = with the nut)
+  fretTo = frets,
   softNotes = null,    // Set<noteName> | null — scale notes drawn smaller/fainter (highlight sits on top)
 }) => {
   const timers = useRef({});
@@ -176,6 +179,11 @@ const AllScalesFretboard = ({
   }, [activeStrings]);
 
   const fretNumbers = useMemo(() => Array.from({ length: frets + 1 }, (_, i) => i), []);
+  const hasNut = !fluid || fretFrom === 0;
+  const drawnFrets = useMemo(
+    () => (fluid ? fretNumbers.slice(Math.max(1, fretFrom), fretTo + 1) : fretNumbers.slice(1)),
+    [fluid, fretFrom, fretTo, fretNumbers],
+  );
   const strings = [1, 2, 3, 4, 5, 6];
   const woodBg = useMemo(() => getWoodTextureUrl(), []);
 
@@ -274,7 +282,7 @@ const AllScalesFretboard = ({
 
     return (
       <div
-        className={`asf-nut-cell${dimmed ? ' dimmed' : ''}${clickDisabled ? ' click-disabled' : ''}`}
+        className={`asf-nut-cell${hasNut ? '' : ' no-nut'}${dimmed ? ' dimmed' : ''}${clickDisabled ? ' click-disabled' : ''}`}
         {...pointerHandlers}
       >
         {onStringClick ? (
@@ -291,27 +299,38 @@ const AllScalesFretboard = ({
             {STRING_TUNING[stringNum - 1]}
           </span>
         )}
-        <div className={noteClasses} style={noteStyle}>
-          {marked ? marked.label : ((isActive || isChordOnly) ? getLabel(noteName) : '')}
-        </div>
+        {hasNut && (
+          <div className={noteClasses} style={noteStyle}>
+            {marked ? marked.label : ((isActive || isChordOnly) ? getLabel(noteName) : '')}
+          </div>
+        )}
       </div>
     );
   };
 
+  // Fluid: the numbers sit under the neck and are also the range picker (when onFretClick is given).
+  const FretNumber = fluid && onFretClick ? 'button' : 'div';
+  const numberProps = (fret) => (FretNumber === 'button' ? { type: 'button', onClick: () => onFretClick(fret) } : {});
+  const numbersRow = (
+    <div className="asf-fret-numbers">
+      {fluid && hasNut && onFretClick
+        ? <button type="button" className={`asf-fret-num nut-spacer ${getFretRangeClass(0)}`} onClick={() => onFretClick(0)}>0</button>
+        : <div className="asf-fret-num nut-spacer" />}
+      {drawnFrets.map(fret => (
+        <FretNumber
+          key={fret}
+          className={`asf-fret-num${positionMarkers.includes(fret) ? ' marked' : ''}${fluid ? ` ${getFretRangeClass(fret)}` : ''}`}
+          {...numberProps(fret)}
+        >
+          {fret}
+        </FretNumber>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={`asf-container${hasOrbit ? ' asf-orbiting' : ''}`}>
-      {/* Fret numbers (top) */}
-      <div className="asf-fret-numbers">
-        <div className="asf-fret-num nut-spacer" />
-        {fretNumbers.slice(1).map(fret => (
-          <div
-            key={fret}
-            className={`asf-fret-num${positionMarkers.includes(fret) ? ' marked' : ''}`}
-          >
-            {fret}
-          </div>
-        ))}
-      </div>
+    <div className={`asf-container${hasOrbit ? ' asf-orbiting' : ''}${fluid ? ' asf-fluid' : ''}${hasNut ? '' : ' asf-cropped'}`}>
+      {!fluid && numbersRow}
 
       {/* Fretboard */}
       <div
@@ -320,7 +339,7 @@ const AllScalesFretboard = ({
       >
         {/* Position marker dots */}
         <div className="asf-markers">
-          {fretNumbers.slice(1).map(fret => (
+          {drawnFrets.map(fret => (
             <div key={fret} className="asf-marker-slot">
               {positionMarkers.includes(fret) && (
                 <div className={`asf-marker-dot${doubleMarkers.includes(fret) ? ' double' : ''}`}>
@@ -335,13 +354,15 @@ const AllScalesFretboard = ({
         {strings.map(stringNum => (
           <div key={stringNum} className={`asf-string-row${isStringDimmed(stringNum) ? ' string-dimmed' : ''}`}>
             {renderNutCell(stringNum)}
-            {fretNumbers.slice(1).map(fret => renderCell(stringNum, fret))}
+            {drawnFrets.map(fret => renderCell(stringNum, fret))}
           </div>
         ))}
       </div>
 
+      {fluid && numbersRow}
+
       {/* Fret range selector (below fretboard) */}
-      <div className="asf-range-bar">
+      {!fluid && <div className="asf-range-bar">
         {fretNumbers.map(fret => (
           <button
             key={fret}
@@ -351,7 +372,7 @@ const AllScalesFretboard = ({
             {fret}
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 };

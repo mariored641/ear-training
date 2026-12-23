@@ -1052,6 +1052,16 @@ export class BackingTrackEngineCore {
       }
     }
 
+    // Transport anchor for the live neck, same contract as _onScheduleBeat: a position on the
+    // chart (the form may repeat or reorder its bars), -1 while no chart bar is sounding.
+    if (g.meta) {
+      const onChart = g.meta.phase !== 'intro' && g.meta.section?.type !== 'ending'
+      this._beatAnchor = {
+        audioTime, beatDuration, phase: this._playbackPhase,
+        loopBeat: onChart ? g.meta.srcBar * this._beatsPerBar + beat : -1,
+      }
+    }
+
     if (!this._pendingNotes) return
     this._scheduleBeatNotesGen(beat, audioTime, beatDuration)
 
