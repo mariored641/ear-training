@@ -63,6 +63,7 @@ import { hasTrackMix, GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../
 /** Styles composed bar by bar by a session object (not Yamaha parts). */
 const isBarStyle = style => style?.kind === 'generative' || hasTrackMix(style)
 import { resolveTransportBeat } from '../arpeggioLookahead.js'
+import { joinPowerChords, STRUM_SECONDS } from './powerChords.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
 // AccType names come from ChordEngine (BASS, CHORD1, RHYTHM, …)
@@ -92,7 +93,7 @@ function sameChord(a, b) {
 export class BackingTrackEngineCore {
   /**
    * @param {object} io  { init, isReady, resumeAudio, now, noteOn, noteOff,
-   *                       allNotesOff, setGain, setChannelVolume, createClock }
+   *                       allNotesOff, setGain, setChannelVolume, createClock, hasPowerChords? }
    */
   constructor(io) {
     this._io = io
@@ -153,6 +154,7 @@ export class BackingTrackEngineCore {
     this._mixerGains  = {}     // mixer fader per channel (0..1), as last set by setChannelVolume
     this._progression = []     // raw [{ symbol, beats }] as given to setChordProgression
     this._noteTokens  = new Map()
+    this._powerChannels = new Set()  // channels that play whole power chords, see powerChords.js
   }
 
   // ── Initialization ─────────────────────────────────────────────────────────
@@ -172,6 +174,17 @@ export class BackingTrackEngineCore {
   }
 
   // ── Configuration ──────────────────────────────────────────────────────────
+
+  /** Channels whose instrument holds whole power chords on extra keys (powerChords.js). */
+  setPowerChordChannels(channels = []) {
+    this._powerChannels = new Set(channels)
+  }
+
+  /** The notes of one channel in one beat, with power chords joined where the instrument has them. */
+  _playedNotes(channel, notes, beatDuration) {
+    if (!this._powerChannels.has(channel) || this._io.hasPowerChords?.() === false) return notes
+    return joinPowerChords(notes, STRUM_SECONDS / beatDuration)
+  }
 
   /**
    * Set the parsed Yamaha style (from StyleParser.parseSty()).
@@ -350,6 +363,8 @@ export class BackingTrackEngineCore {
     // Ensure AudioContext is running (browsers require a user gesture first)
     await this._io.resumeAudio()
 
+    // A soft stop may still be waiting for its ending: two clocks must never feed one engine.
+    if (this._clock) this._hardStop()
     this._resetForPlay()
 
     if (isBarStyle(this._style)) {
@@ -868,8 +883,7 @@ export class BackingTrackEngineCore {
     for (const [accType, notes] of Object.entries(phrases)) {
       const channel = ACCTYPE_TO_CHANNEL[accType]
       if (channel === undefined) continue
-      for (const n of notes) {
-        if (n.beat !== partBeat) continue
+      for (const n of this._playedNotes(channel, notes.filter(n => n.beat === partBeat), beatDuration)) {
         const onAt = audioTime + (n.position - partBeat) * beatDuration
         out.push({
           channel, pitch: n.pitch, velocity: n.velocity, onAt,
@@ -1062,9 +1076,8 @@ export class BackingTrackEngineCore {
       // generative sessions key notes by accType, template sessions by channel ("ch3")
       const channel = ACCTYPE_TO_CHANNEL[accType] ?? (accType.startsWith('ch') ? Number(accType.slice(2)) : undefined)
       if (channel === undefined) continue
-      for (const note of notes) {
-        if (note.position < beat) continue
-        if (!lastBeat && note.position >= beat + 1) continue
+      const due = notes.filter(n => n.position >= beat && (lastBeat || n.position < beat + 1))
+      for (const note of this._playedNotes(channel, due, beatDuration)) {
         const noteOnAt  = audioTime + (note.position - beat) * beatDuration
         const noteOffAt = noteOnAt + note.duration * beatDuration
         this._emitNote(channel, note, noteOnAt, noteOffAt, now, true)

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>לפני ואחרי: סאונד הבאקינג טראקס</title>
+<style>
+:root{--bg:#1c110b;--panel:#2a1a11;--line:#4a3120;--ink:#f0e4cf;--dim:#b59f82;--brass:#d2a24c;--old:#8c7a64;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,"Noto Sans Hebrew",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 140px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px;font-weight:650;text-wrap:balance}
+h2{font-size:18px;margin:34px 0 4px;font-weight:650}
+p{margin:0 0 12px;color:var(--dim);max-width:60ch}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row.on{background:linear-gradient(90deg,transparent,rgba(210,162,76,.08),transparent)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.play{width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.row.on .play{background:var(--brass);color:#1c110b;border-color:var(--brass)}
+.name{font-weight:600}.note{color:var(--dim);font-size:14px;margin-inline-start:8px;font-weight:400}
+.ab{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ab button{padding:9px 16px;min-width:64px;color:var(--dim)}
+.ab button[aria-pressed=true]{background:var(--old);color:#1c110b;font-weight:650}
+.ab button.new[aria-pressed=true]{background:var(--brass)}
+.more{grid-column:2/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{flex:1 1 120px;height:18px;display:flex;align-items:center;direction:ltr;cursor:pointer}
+.bar i{display:block;height:4px;width:100%;border-radius:2px;background:linear-gradient(90deg,var(--brass) var(--p,0%),var(--line) var(--p,0%))}
+.rate{width:74px}.say{flex:2 1 180px;min-width:0}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+footer{position:fixed;inset:auto 0 0;background:rgba(28,17,11,.96);border-top:1px solid var(--line);padding:12px 16px}
+footer div{max-width:728px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.copy{background:var(--brass);color:#1c110b;font-weight:650;border-radius:10px;padding:10px 18px}
+#msg{color:var(--dim);font-size:14px}
+@media(max-width:560px){.row{grid-template-columns:44px minmax(0,1fr)}.ab{grid-column:1/-1;justify-self:stretch}.ab button{flex:1}.more{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>לפני ואחרי: סאונד הבאקינג טראקס</h1>
+<p>שתי הגרסאות מנגנות את אותם תווים באותה עוצמה. אפשר לעבור ביניהן באמצע הנגינה והמקום בשיר נשמר. במחשב: רווח לנגינה, X למעבר.</p>
+<h2>הרכב מלא</h2><p>"לפני" הוא מה שהאפליקציה מנגנת היום.</p><section id="band"></section>
+<h2>הכלים שדירגת ב־22.12</h2><p>"לפני" היא הגרסה שקיבלה ממך את הציון. "אחרי" היא זו שנכנסת לספרייה.</p><section id="one"></section>
+</main>
+<footer><div><span id="msg">אפשר לתת ציון והערה לכל שורה. הכל נשמר במכשיר הזה.</span><button class="copy" type="button">העתק את ההערות שלי</button></div></footer>
+<script>
+const DATA=/*DATA*/[];
+const KEY='before-after-2026-12-23',saved=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})();
+let ctx,cur=null;const rows=[];
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}};
+const at=()=>cur?Math.min(cur.len,ctx.currentTime-cur.t0):0;
+function paint(){rows.forEach(r=>{const on=cur?.r===r;r.el.classList.toggle('on',on);r.play.innerHTML=on?'<svg width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 1h4v12H1zM9 1h4v12H9z"/></svg>':'<svg width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 0l11 7-11 7z"/></svg>';r.play.setAttribute('aria-label',(on?'עצור: ':'נגן: ')+r.d.name);r.b.forEach((b,i)=>b.setAttribute('aria-pressed',r.side===i))})}
+function stop(){if(!cur)return;cur.src.forEach(s=>{s.onended=null;try{s.stop()}catch{}});cur=null;paint()}
+async function play(r,from=0){
+ ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();stop();
+ r.buf??=Promise.all([r.d.a,r.d.b].map(s=>ctx.decodeAudioData(bytes(s))));
+ const buf=await r.buf;stop();
+ const t=ctx.currentTime+.05,gain=buf.map((_,i)=>{const g=ctx.createGain();g.gain.value=i===r.side?1:0;g.connect(ctx.destination);return g});
+ const src=buf.map((b,i)=>{const s=ctx.createBufferSource();s.buffer=b;s.connect(gain[i]);s.start(t,from);return s});
+ cur={r,src,gain,t0:t-from,len:buf[0].duration};src[0].onended=()=>{if(cur?.r===r)stop()};paint();
+}
+function side(r,i){r.side=i;if(cur?.r===r)cur.gain.forEach((g,k)=>g.gain.setTargetAtTime(k===i?1:0,ctx.currentTime,.006));paint()}
+DATA.forEach((d,n)=>{
+ const el=document.createElement('div');el.className='row';
+ el.innerHTML='<button class="play" type="button"></button><div class="name"></div><div class="ab" role="group"><button type="button">לפני</button><button type="button" class="new">אחרי</button></div><div class="more"><div class="bar"><i></i></div><input class="rate" type="number" min="1" max="10" placeholder="ציון"><input class="say" type="text" placeholder="הערה"></div>';
+ const r={d,el,side:1,play:el.querySelector('.play'),b:[...el.querySelectorAll('.ab button')],bar:el.querySelector('.bar')};
+ const nm=el.querySelector('.name');nm.textContent=d.name;if(d.note){const s=document.createElement('span');s.className='note';s.textContent=d.note;nm.append(s)}
+ r.play.onclick=()=>cur?.r===r?stop():play(r);r.b.forEach((b,i)=>b.onclick=()=>{side(r,i);if(cur?.r!==r)play(r)});
+ r.bar.onclick=e=>{const q=r.bar.getBoundingClientRect(),f=(e.clientX-q.left)/q.width;play(r,f*(cur?.r===r?cur.len:d.kind==='band'?17:10.5))};
+ const [rate,say]=['.rate','.say'].map(s=>el.querySelector(s));rate.setAttribute('aria-label','ציון ל'+d.name);say.setAttribute('aria-label','הערה על '+d.name);
+ rate.value=saved[d.name]?.score??'';say.value=saved[d.name]?.note??'';
+ rate.oninput=say.oninput=()=>{saved[d.name]={score:rate.value,note:say.value};keep()};
+ document.getElementById(d.kind).append(el);rows.push(r)});
+paint();
+(function tick(){rows.forEach(r=>r.bar.firstChild.style.setProperty('--p',cur?.r===r?Math.max(0,at()/cur.len*100)+'%':'0%'));requestAnimationFrame(tick)})();
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.code==='Space'){e.preventDefault();cur?stop():play(rows[0])}if(e.code==='KeyX'&&cur)side(cur.r,1-cur.r.side)});
+document.querySelector('.copy').onclick=async()=>{
+ const t=DATA.map(d=>[d,saved[d.name]]).filter(([,v])=>v&&(v.score||v.note)).map(([d,v])=>`${d.name}: ${v.score||'-'}${v.note?' | '+v.note:''}`).join('\n');
+ const m=document.getElementById('msg');if(!t){m.textContent='עוד אין הערות.';return}
+ try{await navigator.clipboard.writeText(t);m.textContent='הועתק. אפשר להדביק בצ׳אט.'}catch{prompt('להעתקה:',t)}};
+</script>
+</body>
+</html>

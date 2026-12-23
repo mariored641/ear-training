@@ -24,6 +24,9 @@ import { templatePresetsByChannel, usesMsBasicGuitars } from '../../lib/template
 import * as SFP                from '../../lib/soundfont/SoundFontPlayer'
 import { getDefaultLibrary } from '../../lib/soundfont/SoundFontRegistry'
 import { getInstrumentMap, registerGenreInstruments } from '../../constants/genreInstrumentMap'
+import { drumKitFor } from '../../constants/drumKits'
+import { trimForStyle } from '../../constants/styleLoudness'
+import { POWER_CHORD_PROGRAMS } from '../../lib/style-engine/powerChords'
 import i18n                    from '../../i18n'
 import { readLastState, useRemember, hasLastState } from '../../utils/lastState'
 import { oldChordToSymbol }   from '../../utils/chordSymbol.js'
@@ -135,6 +138,12 @@ export function channelProgramsForGenre(genreId) {
   }
 }
 
+/** Instruments that a style file names itself. Live playback and the offline exporter must both do this after loading. */
+export function registerStyleInstruments(genreId, style) {
+  if (style.kind === 'generative') registerGenreInstruments(genreId, style.instruments)
+  else if (!hasTrackMix(style) && style.instruments) registerGenreInstruments(genreId, style.instruments, { overDefaults: true })
+}
+
 /** Set of MIDI channels that have notes anywhere in the style (null = unknown → all) */
 export function usedChannelsOfStyle(style) {
   if (hasTrackMix(style)) return new Set(templateChannels(style))
@@ -169,6 +178,22 @@ export function templateSounds(style) {
 }
 
 /**
+ * Channels with an overdriven guitar, for engine.setPowerChordChannels(). The engine joins their power
+ * chords only while the current library has recorded ones (lib/style-engine/powerChords.js).
+ */
+export function powerChordChannels(genreId, style) {
+  const programs = hasTrackMix(style)
+    ? Object.entries(templateSounds(style)).map(([channel, preset]) => [channel, preset.program])
+    : Object.entries(channelProgramsForGenre(genreId))
+  return programs.filter(([, program]) => POWER_CHORD_PROGRAMS.includes(program)).map(([channel]) => Number(channel))
+}
+
+/** Level of a style against the others, dB. The table belongs to the library it was measured with. */
+export function styleTrim(genreId) {
+  return (SFP.getCurrentLibrary() ?? getDefaultLibrary()).master ? trimForStyle(genreId) : 0
+}
+
+/**
  * Presets ({ bank, program }) to load before playing `genreId`.
  * @param {string} genreId
  * @param {object} [style]  the loaded style — narrows the list to used channels
@@ -178,11 +203,11 @@ export function presetsForGenre(genreId, style) {
   if (hasTrackMix(style)) {
     const byChannel = templateSounds(style)
     const unique = new Map(Object.values(byChannel).map(p => [`${p.bank}:${p.program}`, p]))
-    return [SFP.DRUM_KIT, ...unique.values()]
+    return [drumKitFor(genreId), ...unique.values()]
   }
   const used = usedChannelsOfStyle(style)
   const presets = []
-  if (!used || used.has(DRUM_CHANNEL)) presets.push(SFP.DRUM_KIT)
+  if (!used || used.has(DRUM_CHANNEL)) presets.push(drumKitFor(genreId))
   for (const [channel, program] of Object.entries(channelProgramsForGenre(genreId))) {
     if (!used || used.has(Number(channel))) presets.push({ bank: 0, program })
   }
@@ -1174,9 +1199,11 @@ export function useBackingTrackEngine() {
   // If a pack isn't loaded yet, SFP.programChange() fetches it in the background.
   const applyInstrumentOverrides = useCallback((genreId) => {
     if (!SFP.isReady()) return
-    // drums (channel 9) intentionally excluded — the drum channel is already
-    // flagged as percussion and plays the GM bank-128 kit.
     const cached = styleCache.current[genreId]
+    const kit = drumKitFor(genreId)
+    SFP.programChange(DRUM_CHANNEL, kit.program, kit.bank)
+    SFP.setMasterTrim(styleTrim(genreId))
+    engineRef.current?.setPowerChordChannels(powerChordChannels(genreId, cached))
     if (hasTrackMix(cached)) {
       // every track of a template has its own channel and preset
       for (const [channel, { bank, program }] of Object.entries(templateSounds(cached))) {
@@ -1219,8 +1246,7 @@ export function useBackingTrackEngine() {
     if (!style) {
       style = await loadStyleById(genreName)
       if (style.kind === 'template') ensureTemplateDefaults(genreName, style)
-      else if (style.kind === 'generative') registerGenreInstruments(genreName, style.instruments)
-      else if (style.instruments) registerGenreInstruments(genreName, style.instruments, { overDefaults: true })
+      else registerStyleInstruments(genreName, style)
       styleCache.current[genreName] = style
     }
     if (genreName !== genreRef.current) return
@@ -1311,6 +1337,7 @@ export function useBackingTrackEngine() {
         const { gm, channel } = AMBIENT_GENRE_MAP[genreRef.current]
         ambientChannelRef.current = channel
         SFP.programChange(channel, gm)
+        SFP.setMasterTrim(styleTrim(genreRef.current))
         setBeatsPerBar(4)
         beatsPerBarRef.current = 4
         setPlaybackPhase('main')
@@ -1564,7 +1591,7 @@ export function useBackingTrackEngine() {
   // ── Genre change ─────────────────────────────────────────────────────────────
   const setGenre = useCallback((newGenre) => {
     const wasPlaying = isPlayingRef.current
-    if (wasPlaying) stop()
+    if (wasPlaying) stop(true)          // at once: the old style must not go on with the new instruments
 
     setGenreState(newGenre)
     genreRef.current = newGenre
@@ -1846,7 +1873,8 @@ export function useBackingTrackEngine() {
   }, [])
 
   // ── Cleanup ──────────────────────────────────────────────────────────────────
-  useEffect(() => () => stop(), [stop])
+  // Leaving the page ends the music there and then, and leaves a neutral level for the ear-training exercises.
+  useEffect(() => () => { stop(true); SFP.setMasterTrim(0) }, [stop])
 
   // Fretboard look-ahead. Style-engine playback reads the audio clock;
   // ambient pads use the anchor recorded when each chord started.

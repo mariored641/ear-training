@@ -10,6 +10,7 @@ Usage (from custom-soundfont-v1/):
 from __future__ import annotations
 
 import argparse
+import hashlib
 from contextlib import contextmanager
 import json
 import os
@@ -29,6 +30,24 @@ PACKS_DIR = ROOT / "packs"
 MANIFEST_PATH = PACKS_DIR / "manifest.json"
 LOCK_PATH = PACKS_DIR / ".manifest.lock"
 LIBRARY_BUDGET_KB = 10_240.0  # 10 MB total library budget
+
+
+def retained_entries():
+    """Reviewed recordings are masters. Never silently replace them with legacy synthesis."""
+    masters = json.loads((ROOT / "generator" / "masters.json").read_text(encoding="utf-8"))
+    for key, entry in masters.items():
+        bank, program = _parse_key(key)
+        filename = f"{bank:03d}-{program:03d}.sf3"
+        path = PACKS_DIR / filename
+        if entry["file"] != filename or not path.is_file():
+            raise ValueError(f"Missing master {key}: restore {filename} before building")
+        data = path.read_bytes()
+        if len(data) != entry["bytes"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Changed master {key}: review {filename} before updating masters.json")
+        errors = validate_sf3(path)
+        if errors:
+            raise ValueError(f"Invalid master {key}: {errors}")
+    return masters
 
 
 def _preset_sort_key(key: str) -> tuple[int, int]:
@@ -141,6 +160,8 @@ def _print_table(rows: list[dict], manifest: dict | None) -> None:
             status = "FAIL"
         elif kb > bkb:
             status = "OVER"
+        elif r.get("master"):
+            status = "KEPT"
         else:
             status = "OK"
         print(
@@ -148,7 +169,7 @@ def _print_table(rows: list[dict], manifest: dict | None) -> None:
             f"{r['samples']:>4d} {kb:>9.1f} {bkb:>8.0f} {status:<8} {r['ms']:>6.0f}ms"
         )
     print("-" * len(hdr))
-    print(f"Built {sum(1 for r in rows if r['ok'])}/{len(rows)} packs: {run_bytes / 1024.0:.1f} KB")
+    print(f"Ready {sum(1 for r in rows if r['ok'])}/{len(rows)} packs: {run_bytes / 1024.0:.1f} KB")
     if manifest and manifest.get("packs"):
         tot_bytes = sum(int(e.get("bytes", 0)) for e in manifest["packs"].values())
         tot_kb = tot_bytes / 1024.0
@@ -171,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     registry, import_errors = discover_instruments()
+    masters = retained_entries()
     has_errors = bool(import_errors)
     for err in import_errors:
         print(f"[ERROR] {err}", file=sys.stderr)
@@ -178,6 +200,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.list:
         for k in sorted(registry.keys(), key=_preset_sort_key):
             fam, spec = registry[k]
+            if k in masters:
+                print(f"{k:<8} {masters[k]['name']:<24} family={fam:<12} master: {masters[k]['method']}")
+                continue
             print(f"{k:<8} {spec.name:<24} family={fam:<12} budget={spec.budget_kb:.0f}KB  {spec.method}")
         return 1 if has_errors else 0
 
@@ -214,6 +239,12 @@ def main(argv: list[str] | None = None) -> int:
 
     for key in selected:
         fam, spec = registry[key]
+        if key in masters:
+            entry = masters[key]
+            rows.append({"key": key, "name": entry["name"], "family": fam,
+                         "samples": entry["samples"], "bytes": entry["bytes"],
+                         "budget_kb": entry["budget_kb"], "ok": True, "ms": 0, "master": True})
+            continue
         t0 = time.perf_counter()
         try:
             bank, prog = _parse_key(key)
@@ -273,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
                 "ms": ms,
             })
 
-    manifest = merge_manifest(built_entries) if built_entries else None
+    manifest = merge_manifest({**built_entries, **masters})
     _print_table(rows, manifest)
     return 1 if has_errors else 0
 

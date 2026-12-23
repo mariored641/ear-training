@@ -106,6 +106,7 @@ export default function MixerIntegrityTab() {
       const ctx      = SFP.getAudioContext()
       const analyser = SFP.getAnalyser()
       if (!ctx || !analyser) throw new Error('AudioContext or Analyser unavailable')
+      SFP.setMasterEnabled(false)          // the master bus compresses: measure the mixer itself
 
       setIsoPhase('measuring per-channel RMS')
 
@@ -175,6 +176,7 @@ export default function MixerIntegrityTab() {
       console.error('[MixerIntegrityTab isolation] error', err)
       setIsoPhase('error: ' + (err?.message || String(err)))
     } finally {
+      SFP.setMasterEnabled(true)
       setIsoRunning(false)
     }
   }, [])

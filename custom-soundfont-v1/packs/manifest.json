@@ -1,471 +1,441 @@
 {
   "version": "custom-soundfont-v1",
-  "source": "custom-soundfont-v1",
+  "source": "custom-soundfont-v1/recorded",
   "packs": {
     "0:0": {
       "file": "000-000.sf3",
-      "name": "Acoustic Grand Piano",
-      "bytes": 898424,
-      "quality": 4.25,
-      "family": "pianos",
-      "method": "3-layer stiff-string trichord additive + two-stage decay + stereo spruce soundboard IR",
-      "samples": 74,
-      "budget_kb": 1150,
-      "replaces": [
-        "0:0"
+      "bytes": 2209602,
+      "name": "Studio Grand",
+      "family": "piano",
+      "role": "piano",
+      "method": "Steinway B, three dynamics, each matched to how a grand opens up with force",
+      "made": "CC0 recording",
+      "sources": [
+        "vcsl"
       ],
-      "added": false,
-      "role": "piano"
+      "edition": "2026-12-23"
     },
     "0:2": {
       "file": "000-002.sf3",
-      "name": "Electric Grand CP80",
       "bytes": 389856,
-      "quality": 3.8,
+      "name": "Electric Grand CP80",
       "family": "pianos",
+      "role": "piano",
       "method": "3-layer short-scale stiff-string additive + piezo pickup EQ + soft preamp drive + stereo chorus",
-      "samples": 35,
-      "budget_kb": 420,
-      "replaces": [
-        "0:2"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
+    },
+    "0:3": {
+      "file": "000-003.sf3",
+      "bytes": 1626790,
+      "name": "Upright Piano",
+      "family": "piano",
+      "role": "piano",
+      "method": "Knight upright, two dynamics, felt-like damper release",
+      "made": "CC0 recording",
+      "sources": [
+        "pianos"
       ],
-      "added": false,
-      "role": "piano"
+      "edition": "2026-12-23"
     },
     "0:4": {
       "file": "000-004.sf3",
-      "name": "Electric Piano 1",
-      "bytes": 332278,
-      "quality": 5.4,
+      "bytes": 788894,
+      "name": "Tine Electric Piano",
       "family": "keys",
-      "method": "3-layer tonebar + inharmonic tine + asymmetric magnetic pickup nonlinearity",
-      "samples": 24,
-      "budget_kb": 330,
-      "replaces": [
-        "0:4"
-      ],
-      "added": false,
-      "role": "keys"
+      "role": "keys",
+      "method": "Tine and tone bar in front of a magnetic pickup",
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-23"
     },
     "0:5": {
       "file": "000-005.sf3",
-      "name": "Electric Piano 2",
       "bytes": 205674,
-      "quality": 5.4,
+      "name": "Electric Piano 2",
       "family": "keys",
+      "role": "keys",
       "method": "3-layer steel reed + solder mode + capacitive electrostatic pickup bark",
-      "samples": 21,
-      "budget_kb": 220,
-      "replaces": [],
-      "added": true,
-      "role": "keys"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:7": {
       "file": "000-007.sf3",
-      "name": "Clavinet",
       "bytes": 156242,
-      "quality": 5.0,
+      "name": "Clavinet",
       "family": "keys",
+      "role": "keys",
       "method": "3-layer tangent-struck string + dual-pickup comb + damper click",
-      "samples": 18,
-      "budget_kb": 170,
-      "replaces": [],
-      "added": true,
-      "role": "keys"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:11": {
       "file": "000-011.sf3",
-      "name": "Vibraphone",
       "bytes": 105982,
-      "quality": 5.2,
+      "name": "Vibraphone",
       "family": "keys",
+      "role": "keys",
       "method": "2-layer 1:4:10 undercut bar + yarn mallet + exact periodic 4.7 Hz tremolo",
-      "samples": 16,
-      "budget_kb": 110,
-      "replaces": [],
-      "added": true,
-      "role": "keys"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:14": {
       "file": "000-014.sf3",
-      "name": "Tubular Bells",
       "bytes": 85364,
-      "quality": 4.1,
+      "name": "Tubular Bells",
       "family": "keys",
+      "role": "keys",
       "method": "2-layer chime strike-note cylinder cluster + rawhide mallet",
-      "samples": 8,
-      "budget_kb": 110,
-      "replaces": [
-        "0:14"
-      ],
-      "added": false,
-      "role": "keys"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:16": {
       "file": "000-016.sf3",
+      "bytes": 429454,
       "name": "Drawbar Organ",
-      "bytes": 107336,
-      "quality": 5.5,
       "family": "keys",
-      "method": "888000000 tonewheels + key click + slow periodic stereo Leslie",
-      "samples": 12,
-      "budget_kb": 110,
-      "replaces": [],
-      "added": true,
-      "role": "keys"
+      "role": "keys",
+      "method": "Tonewheels, contact clicks, scanner chorus, slow rotary speaker",
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-23"
     },
     "0:18": {
       "file": "000-018.sf3",
+      "bytes": 498964,
       "name": "Rock Organ",
-      "bytes": 114686,
-      "quality": 4.4,
       "family": "keys",
-      "method": "Full drawbars + 3rd percussion + tube overdrive + fast periodic Leslie",
-      "samples": 12,
-      "budget_kb": 130,
-      "replaces": [],
-      "added": true,
-      "role": "keys"
+      "role": "keys",
+      "method": "Tonewheels through a driven, fast rotary speaker",
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-23"
     },
     "0:24": {
       "file": "000-024.sf3",
+      "bytes": 435768,
       "name": "Nylon Guitar",
-      "bytes": 318904,
-      "quality": 3.4,
-      "family": "guitars_acoustic",
-      "method": "frequency-dependent string loss + cedar modal body IR + 2-vel finger/nail",
-      "samples": 18,
-      "budget_kb": 330,
-      "replaces": [],
-      "added": false,
-      "role": "guitar"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Classical guitar, finger and soft pick",
+      "made": "CC0 recording",
+      "sources": [
+        "meta-nylon"
+      ],
+      "edition": "2026-12-23"
     },
     "0:25": {
       "file": "000-025.sf3",
+      "bytes": 1203238,
       "name": "Steel Acoustic Guitar",
-      "bytes": 518658,
-      "quality": 4.0,
-      "family": "guitars_acoustic",
-      "method": "frequency-dependent string loss + dreadnought modal body IR + 2-vel finger/pick",
-      "samples": 20,
-      "budget_kb": 520,
-      "replaces": [],
-      "added": false,
-      "role": "guitar"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Strummed steel-string, every fret, two takes left and right like a doubled part",
+      "made": "CC0 recording",
+      "sources": [
+        "meta-steel"
+      ],
+      "edition": "2026-12-23"
     },
     "0:26": {
       "file": "000-026.sf3",
+      "bytes": 405278,
       "name": "Jazz Guitar",
-      "bytes": 167246,
-      "quality": 5.3,
-      "family": "guitars_electric",
-      "method": "2-vel dual-polarization waveguide + neck humbucker comb/RLC + archtop body IR + warm clean tube + 12in cab EQ",
-      "samples": 16,
-      "budget_kb": 230,
-      "replaces": [
-        "1:26"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Archtop pickup through our small amplifier model, plus its microphone",
+      "made": "CC0 recording",
+      "sources": [
+        "archtop"
       ],
-      "added": false,
-      "role": "hollowbody archtop jazz guitar (neck humbucker, flatwounds, tone rolled off)"
+      "edition": "2026-12-23"
     },
     "0:27": {
       "file": "000-027.sf3",
+      "bytes": 582794,
       "name": "Clean Guitar",
-      "bytes": 239632,
-      "quality": 5.3,
-      "family": "guitars_electric",
-      "method": "2-vel dual-polarization waveguide + single-coil RLC + clean tube amp/sag + 12in open-back cab + stereo chorus",
-      "samples": 18,
-      "budget_kb": 380,
-      "replaces": [
-        "1:27"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Hollow body through our open-back amplifier model",
+      "made": "CC0 recording",
+      "sources": [
+        "hollow"
       ],
-      "added": false,
-      "role": "Strat/Tele clean electric guitar into clean tube amp with subtle stereo width"
+      "edition": "2026-12-23"
     },
     "0:28": {
       "file": "000-028.sf3",
+      "bytes": 187504,
       "name": "Muted Guitar",
-      "bytes": 115650,
-      "quality": 4.1,
-      "family": "guitars_electric",
-      "method": "2-vel heavily damped waveguide + palm chuck transient + single-coil pickup + punchy clean cab",
-      "samples": 18,
-      "budget_kb": 120,
-      "replaces": [
-        "1:28"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Damped strings, four takes per note",
+      "made": "CC0 recording",
+      "sources": [
+        "hollow",
+        "emily"
       ],
-      "added": false,
-      "role": "tight percussive palm-muted guitar for funk, reggae skank, and pop"
+      "edition": "2026-12-23"
     },
     "0:29": {
       "file": "000-029.sf3",
+      "bytes": 689482,
       "name": "Overdrive Guitar",
-      "bytes": 518122,
-      "quality": 1.98,
-      "family": "guitars_electric",
-      "method": "3-vel dispersive strings + fret contact + PAF RLC + 8x circuit-staged 12AX7 tube amp + 4x12 Greenback/SM57+R121 IR",
-      "samples": 21,
-      "budget_kb": 550,
-      "replaces": [
-        "1:29"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Direct guitar through our British amplifier model; whole power chords on keys 88-111",
+      "made": "CC0 recording",
+      "sources": [
+        "fsbs-direct"
       ],
-      "added": false,
-      "role": "dynamic edge-of-breakup to singing crunch overdrive guitar"
+      "edition": "2026-12-23"
     },
     "0:30": {
       "file": "000-030.sf3",
+      "bytes": 996388,
       "name": "Distortion Guitar",
-      "bytes": 514136,
-      "quality": 2.05,
-      "family": "guitars_electric",
-      "method": "3-vel dispersive strings + fret contact + hot bridge RLC + 8x circuit-staged high-gain tube amp + 4x12 V30/SM57+R121 IR",
-      "samples": 21,
-      "budget_kb": 550,
-      "replaces": [
-        "1:30"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Direct guitar through our high-gain amplifier model; whole power chords on keys 88-111",
+      "made": "CC0 recording",
+      "sources": [
+        "fsbs-direct"
       ],
-      "added": true,
-      "role": "high-gain tight low-end distortion guitar with saturated singing sustain"
+      "edition": "2026-12-23"
     },
     "0:32": {
       "file": "000-032.sf3",
-      "name": "Acoustic Bass",
-      "bytes": 240028,
-      "quality": 6.0,
+      "bytes": 830760,
+      "name": "Upright Bass",
       "family": "bass",
-      "method": "3-layer dual-polarisation stiff waveguide + contrabass wood body IR + fingerboard growl bloom",
-      "samples": 32,
-      "budget_kb": 350.0,
-      "replaces": [
-        "0:32"
+      "role": "bass",
+      "method": "1958 double bass, four finger dynamics, up to three takes",
+      "made": "CC0 recording",
+      "sources": [
+        "upright"
       ],
-      "added": false,
-      "role": "bass"
+      "edition": "2026-12-23"
     },
     "0:33": {
       "file": "000-033.sf3",
+      "bytes": 297252,
       "name": "Finger Bass",
-      "bytes": 219492,
-      "quality": 6.0,
       "family": "bass",
-      "method": "3-layer dual-polarisation waveguide + split-coil P/J pickup comb + B-15 tube/cab model",
-      "samples": 29,
-      "budget_kb": 250.0,
-      "replaces": [
-        "0:33"
+      "role": "bass",
+      "method": "Jazz bass, tube DI and miked amplifier, every fret",
+      "made": "CC0 recording",
+      "sources": [
+        "meta-bass"
       ],
-      "added": false,
-      "role": "bass"
+      "edition": "2026-12-23"
     },
     "0:34": {
       "file": "000-034.sf3",
+      "bytes": 316920,
       "name": "Pick Bass",
-      "bytes": 221650,
-      "quality": 6.0,
       "family": "bass",
-      "method": "3-layer plectrum transient waveguide + dual pickup comb + SVT drive + 8x10 cab",
-      "samples": 29,
-      "budget_kb": 250.0,
-      "replaces": [
-        "0:34"
+      "role": "bass",
+      "method": "The same bass played with a pick",
+      "made": "CC0 recording",
+      "sources": [
+        "meta-bass"
       ],
-      "added": false,
-      "role": "bass"
+      "edition": "2026-12-23"
     },
     "0:35": {
       "file": "000-035.sf3",
-      "name": "Fretless Bass",
       "bytes": 158894,
-      "quality": 5.8,
+      "name": "Fretless Bass",
       "family": "bass",
+      "role": "bass",
       "method": "2-layer epoxy-board mwah harmonic swell waveguide + J-pickup formant + delayed vibrato",
-      "samples": 20,
-      "budget_kb": 180.0,
-      "replaces": [],
-      "added": true,
-      "role": "bass"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:36": {
       "file": "000-036.sf3",
-      "name": "Slap Bass 1",
       "bytes": 200876,
-      "quality": 4.7,
+      "name": "Slap Bass 1",
       "family": "bass",
+      "role": "bass",
       "method": "3-layer thumb/clank/pop waveguide + steel fret-bounce modal clank + active funk EQ",
-      "samples": 26,
-      "budget_kb": 200.0,
-      "replaces": [
-        "0:36"
-      ],
-      "added": false,
-      "role": "bass"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:38": {
       "file": "000-038.sf3",
-      "name": "Synth Bass 1",
       "bytes": 59002,
-      "quality": 4.5,
+      "name": "Synth Bass 1",
       "family": "bass",
+      "role": "bass",
       "method": "band-limited saw/pulse oscillators + time-varying 4-pole resonant ladder filter + tube saturation",
-      "samples": 7,
-      "budget_kb": 60.0,
-      "replaces": [],
-      "added": true,
-      "role": "bass"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:48": {
       "file": "000-048.sf3",
-      "name": "String Ensemble",
-      "bytes": 556266,
-      "quality": 3.8,
-      "family": "ensemble",
-      "method": "28-player bowed Helmholtz ensemble + violin/viola/cello body resonances",
-      "samples": 16,
-      "budget_kb": 560.0,
-      "replaces": [
-        "0:48"
+      "bytes": 1039732,
+      "name": "String Section",
+      "family": "pad",
+      "role": "pad",
+      "method": "Violin and cello sections in our hall",
+      "made": "CC0 recording",
+      "sources": [
+        "vsco"
       ],
-      "added": false,
-      "role": "pad"
+      "edition": "2026-12-23"
     },
     "0:50": {
       "file": "000-050.sf3",
-      "name": "Synth Strings 1",
-      "bytes": 169848,
-      "quality": 3.1,
-      "family": "ensemble",
-      "method": "divide-down saw+PWM string machine + stereo multi-phase BBD ensemble chorus",
-      "samples": 10,
-      "budget_kb": 180.0,
-      "replaces": [
-        "0:50"
-      ],
-      "added": false,
-      "role": "pad"
+      "bytes": 755474,
+      "name": "String Machine",
+      "family": "pad",
+      "role": "pad",
+      "method": "Drifting oscillators through a three-phase ensemble",
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-23"
     },
     "0:52": {
       "file": "000-052.sf3",
-      "name": "Choir Aahs",
       "bytes": 384746,
-      "quality": 2.6,
+      "name": "Choir Aahs",
       "family": "ensemble",
+      "role": "pad",
       "method": "20-voice SATB LF-glottal choir + fixed-Hz per-singer Klatt formants",
-      "samples": 14,
-      "budget_kb": 380.0,
-      "replaces": [
-        "0:52"
-      ],
-      "added": false,
-      "role": "pad"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "0:61": {
       "file": "000-061.sf3",
+      "bytes": 485196,
       "name": "Brass Section",
-      "bytes": 269116,
-      "quality": 3.0,
       "family": "ensemble",
-      "method": "2-vel-layer nonlinear FM shock-wave horn section + bell radiation & tongue accent",
-      "samples": 24,
-      "budget_kb": 280.0,
-      "replaces": [],
-      "added": true,
-      "role": "pad"
+      "role": "pad",
+      "method": "VSCO 2 CE trumpet and tenor trombone, two layers",
+      "made": "CC0 recording",
+      "sources": [
+        "vsco"
+      ],
+      "edition": "2026-12-22"
     },
     "0:89": {
       "file": "000-089.sf3",
+      "bytes": 415380,
       "name": "Warm Pad",
-      "bytes": 130406,
-      "quality": 3.6,
-      "family": "ensemble",
-      "method": "20-voice detuned analog cushion pad + steep resonant low-pass",
-      "samples": 8,
-      "budget_kb": 130.0,
-      "replaces": [
-        "0:89"
-      ],
-      "added": false,
-      "role": "pad"
+      "family": "pad",
+      "role": "pad",
+      "method": "Ten detuned oscillators, sub, ensemble and hall",
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-23"
     },
     "0:105": {
       "file": "000-105.sf3",
+      "bytes": 250820,
       "name": "Banjo",
-      "bytes": 129648,
-      "quality": 2.8,
-      "family": "guitars_acoustic",
-      "method": "stiff dual-polarisation waveguide + stretched membrane body IR + 2-vel pick",
-      "samples": 12,
-      "budget_kb": 130,
-      "replaces": [],
-      "added": true,
-      "role": "guitar"
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Steel strings, our bridge and drum-head model, a real metal pick",
+      "made": "CC0 recording",
+      "sources": [
+        "meta-steel",
+        "banjo-pick"
+      ],
+      "edition": "2026-12-23"
     },
     "128:0": {
       "file": "128-000.sf3",
-      "name": "Standard Kit",
-      "bytes": 691918,
-      "quality": 3.2,
-      "family": "drumkits",
-      "method": "3D studio room + OH/bleed, 2-stage sub kicks, staggered snare wires, nonlinear B20 bronze cymbals",
-      "samples": 62,
-      "budget_kb": 800,
-      "replaces": [
-        "128:0"
+      "bytes": 1484378,
+      "name": "Studio Kit",
+      "family": "drums",
+      "role": "drums",
+      "method": "Boston studio kit, more kick and close snare, woody cross-stick, every General MIDI key",
+      "made": "CC0 recording",
+      "sources": [
+        "jazzkit",
+        "rockkit",
+        "vcsl"
       ],
-      "added": false,
-      "role": "drums"
+      "edition": "2026-12-23"
     },
     "128:16": {
       "file": "128-016.sf3",
-      "name": "Power Kit",
-      "bytes": 493092,
-      "quality": 2.9,
-      "family": "drumkits",
-      "method": "24\" sub kick, fat deep-shell snare + stereo live room, booming toms, bright B20 crashes",
-      "samples": 50,
-      "budget_kb": 520,
-      "replaces": [],
-      "added": true,
-      "role": "drums"
+      "bytes": 1463734,
+      "name": "Rock Kit",
+      "family": "drums",
+      "role": "drums",
+      "method": "24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals",
+      "made": "CC0 recording",
+      "sources": [
+        "rockkit",
+        "jazzkit",
+        "vcsl"
+      ],
+      "edition": "2026-12-23"
     },
     "128:24": {
       "file": "128-024.sf3",
-      "name": "Electronic Kit",
       "bytes": 391474,
-      "quality": 2.9,
+      "name": "Electronic Kit",
       "family": "drumkits",
+      "role": "drums",
       "method": "clean modern 808/909 kicks & toms, bridged-T + clap snares, stereo studio polish, 6-osc metallic hats",
-      "samples": 51,
-      "budget_kb": 520,
-      "replaces": [],
-      "added": true,
-      "role": "drums"
+      "made": "our synthesis",
+      "sources": [],
+      "edition": "2026-12-20"
     },
     "128:32": {
       "file": "128-032.sf3",
+      "bytes": 1401476,
       "name": "Jazz Kit",
-      "bytes": 506852,
-      "quality": 2.9,
-      "family": "drumkits",
-      "method": "open 18\" bop kick, high-tuned ringing snare, dark complex K-ride, overhead-led jazz studio room",
-      "samples": 52,
-      "budget_kb": 520,
-      "replaces": [],
-      "added": true,
-      "role": "drums"
+      "family": "drums",
+      "role": "drums",
+      "method": "Boston studio jazz kit, sticks, up to 23 snare takes",
+      "made": "CC0 recording",
+      "sources": [
+        "jazzkit",
+        "vcsl"
+      ],
+      "edition": "2026-12-23"
     },
     "128:40": {
       "file": "128-040.sf3",
+      "bytes": 1371518,
       "name": "Brush Kit",
-      "bytes": 433596,
-      "quality": 2.9,
-      "family": "drumkits",
-      "method": "coupled skin/bristle circular sweeps & 3-vel slaps, feathered kick, wire-brushed bronze cymbals",
-      "samples": 49,
-      "budget_kb": 520,
-      "replaces": [],
-      "added": true,
-      "role": "drums"
+      "family": "drums",
+      "role": "drums",
+      "method": "Brushes: taps, slaps and real circular stirs",
+      "made": "CC0 recording",
+      "sources": [
+        "brushkit",
+        "jazzkit",
+        "vcsl"
+      ],
+      "edition": "2026-12-23"
+    },
+    "128:48": {
+      "file": "128-048.sf3",
+      "bytes": 2008128,
+      "name": "Latin Kit",
+      "family": "drums",
+      "role": "drums",
+      "method": "Light kit, full percussion, hand technique on congas and bongos",
+      "made": "CC0 recording",
+      "sources": [
+        "jazzkit",
+        "vcsl"
+      ],
+      "edition": "2026-12-23"
     }
   }
 }

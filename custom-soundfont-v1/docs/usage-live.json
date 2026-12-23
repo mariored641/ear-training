@@ -1,0 +1,3632 @@
+{
+ "bars": 32,
+ "presets": {
+  "0": {
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "jazz_bebop",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_samba",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_salsa",
+    "latin_chacha",
+    "blues_chicago",
+    "blues_twelve",
+    "rock_power_ballad",
+    "rock_southern",
+    "country_western",
+    "country_nashville",
+    "country_highway",
+    "gen_jazz_swing",
+    "gen_bossa",
+    "gen_pop_ballad"
+   ],
+   "notes": 8649,
+   "key": [
+    31,
+    43,
+    62,
+    105,
+    121
+   ],
+   "vel": [
+    8,
+    28,
+    57,
+    71,
+    86,
+    117,
+    127
+   ],
+   "len": [
+    0.06,
+    0.14,
+    1.6
+   ]
+  },
+  "4": {
+   "styles": [
+    "jazz_cool",
+    "reggae",
+    "blues_minor",
+    "gen_funk"
+   ],
+   "notes": 1102,
+   "key": [
+    36,
+    38,
+    64,
+    76,
+    76
+   ],
+   "vel": [
+    18,
+    41,
+    60,
+    68,
+    74,
+    85,
+    96
+   ],
+   "len": [
+    0.06,
+    0.7,
+    1.88
+   ]
+  },
+  "18": {
+   "styles": [
+    "blues_twelve",
+    "blues_british",
+    "rock_classic"
+   ],
+   "notes": 483,
+   "key": [
+    55,
+    55,
+    62,
+    67,
+    67
+   ],
+   "vel": [
+    52,
+    64,
+    73,
+    77,
+    81,
+    86,
+    90
+   ],
+   "len": [
+    0.19,
+    1.07,
+    4.01
+   ]
+  },
+  "24": {
+   "styles": [
+    "jazz_gypsy",
+    "latin_bossa",
+    "latin_samba",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_chacha",
+    "gen_bossa"
+   ],
+   "notes": 3479,
+   "key": [
+    52,
+    53,
+    64,
+    79,
+    79
+   ],
+   "vel": [
+    12,
+    41,
+    54,
+    62,
+    71,
+    87,
+    110
+   ],
+   "len": [
+    0.04,
+    0.08,
+    0.52
+   ]
+  },
+  "25": {
+   "styles": [
+    "rock_southern",
+    "country_freight",
+    "country_bluegrass",
+    "country_nashville",
+    "country_highway",
+    "gen_pop_ballad"
+   ],
+   "notes": 2645,
+   "key": [
+    40,
+    43,
+    59,
+    74,
+    76
+   ],
+   "vel": [
+    43,
+    63,
+    77,
+    83,
+    91,
+    101,
+    115
+   ],
+   "len": [
+    0.05,
+    0.12,
+    1.17
+   ]
+  },
+  "26": {
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "jazz_gypsy",
+    "country_western",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1715,
+   "key": [
+    52,
+    53,
+    61,
+    76,
+    84
+   ],
+   "vel": [
+    11,
+    26,
+    40,
+    65,
+    82,
+    93,
+    104
+   ],
+   "len": [
+    0.01,
+    0.16,
+    1.7
+   ]
+  },
+  "27": {
+   "styles": [
+    "jazz_gospel",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_minor",
+    "rock_power_ballad",
+    "rock_classic",
+    "country_freight",
+    "country_western",
+    "country_nashville",
+    "country_highway",
+    "gen_funk",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 3028,
+   "key": [
+    40,
+    44,
+    60,
+    71,
+    79
+   ],
+   "vel": [
+    26,
+    40,
+    70,
+    78,
+    88,
+    110,
+    122
+   ],
+   "len": [
+    0.01,
+    0.15,
+    1.18
+   ]
+  },
+  "28": {
+   "styles": [
+    "reggae",
+    "blues_texas",
+    "country_freight",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1150,
+   "key": [
+    40,
+    40,
+    60,
+    72,
+    72
+   ],
+   "vel": [
+    46,
+    63,
+    77,
+    85,
+    102,
+    117,
+    122
+   ],
+   "len": [
+    0.04,
+    0.12,
+    0.13
+   ]
+  },
+  "29": {
+   "styles": [
+    "blues_texas",
+    "blues_british",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 2310,
+   "key": [
+    40,
+    40,
+    57,
+    67,
+    72
+   ],
+   "vel": [
+    46,
+    62,
+    77,
+    86,
+    93,
+    101,
+    109
+   ],
+   "len": [
+    0.08,
+    0.22,
+    1.31
+   ]
+  },
+  "30": {
+   "styles": [
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_gallop"
+   ],
+   "notes": 1012,
+   "key": [
+    40,
+    40,
+    50,
+    62,
+    62
+   ],
+   "vel": [
+    72,
+    79,
+    85,
+    91,
+    98,
+    105,
+    113
+   ],
+   "len": [
+    0.03,
+    0.16,
+    1.6
+   ]
+  },
+  "32": {
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "jazz_bebop",
+    "jazz_gypsy",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_samba",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_salsa",
+    "latin_chacha",
+    "country_freight",
+    "country_western",
+    "country_bluegrass",
+    "gen_jazz_swing",
+    "gen_bossa"
+   ],
+   "notes": 2601,
+   "key": [
+    26,
+    28,
+    36,
+    48,
+    95
+   ],
+   "vel": [
+    17,
+    50,
+    65,
+    82,
+    99,
+    114,
+    127
+   ],
+   "len": [
+    0.04,
+    0.28,
+    0.72
+   ]
+  },
+  "33": {
+   "styles": [
+    "reggae",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_minor",
+    "rock_power_ballad",
+    "rock_southern",
+    "country_nashville",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1420,
+   "key": [
+    24,
+    26,
+    38,
+    50,
+    55
+   ],
+   "vel": [
+    34,
+    80,
+    91,
+    96,
+    100,
+    106,
+    120
+   ],
+   "len": [
+    0.12,
+    0.35,
+    1.62
+   ]
+  },
+  "34": {
+   "styles": [
+    "blues_texas",
+    "blues_british",
+    "rock_strip",
+    "rock_classic",
+    "rock_gallop",
+    "country_highway"
+   ],
+   "notes": 1341,
+   "key": [
+    28,
+    28,
+    37,
+    50,
+    50
+   ],
+   "vel": [
+    81,
+    86,
+    91,
+    95,
+    99,
+    105,
+    110
+   ],
+   "len": [
+    0.08,
+    0.19,
+    0.63
+   ]
+  },
+  "48": {
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "latin_bossa",
+    "latin_samba",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_chacha",
+    "blues_minor",
+    "rock_power_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 1085,
+   "key": [
+    38,
+    53,
+    64,
+    77,
+    84
+   ],
+   "vel": [
+    1,
+    23,
+    44,
+    65,
+    82,
+    113,
+    127
+   ],
+   "len": [
+    0.08,
+    1.4,
+    3.23
+   ]
+  },
+  "50": {
+   "styles": [
+    "jazz_swing"
+   ],
+   "notes": 108,
+   "key": [
+    55,
+    55,
+    62,
+    72,
+    72
+   ],
+   "vel": [
+    11,
+    51,
+    79,
+    85,
+    90,
+    95,
+    100
+   ],
+   "len": [
+    0.08,
+    0.08,
+    0.21
+   ]
+  },
+  "52": {
+   "styles": [
+    "jazz_gospel"
+   ],
+   "notes": 178,
+   "key": [
+    57,
+    57,
+    63,
+    68,
+    79
+   ],
+   "vel": [
+    39,
+    42,
+    45,
+    49,
+    54,
+    56,
+    56
+   ],
+   "len": [
+    0.53,
+    1.08,
+    2.18
+   ]
+  },
+  "89": {
+   "styles": [
+    "jazz_gospel",
+    "tpl_dreamy_d_mixo"
+   ],
+   "notes": 173,
+   "key": [
+    38,
+    38,
+    70,
+    79,
+    79
+   ],
+   "vel": [
+    45,
+    48,
+    63,
+    103,
+    108,
+    114,
+    114
+   ],
+   "len": [
+    0.17,
+    1.02,
+    5.14
+   ]
+  },
+  "105": {
+   "styles": [
+    "country_bluegrass"
+   ],
+   "notes": 227,
+   "key": [
+    59,
+    59,
+    67,
+    76,
+    76
+   ],
+   "vel": [
+    77,
+    82,
+    88,
+    92,
+    96,
+    104,
+    110
+   ],
+   "len": [
+    0.14,
+    0.15,
+    0.15
+   ]
+  }
+ },
+ "drums": {
+  "19": {
+   "hits": 32,
+   "styles": [
+    "jazz_swing"
+   ],
+   "vel": [
+    84,
+    84,
+    90,
+    96,
+    96
+   ]
+  },
+  "22": {
+   "hits": 226,
+   "styles": [
+    "latin_mambo",
+    "latin_chacha"
+   ],
+   "vel": [
+    45,
+    57,
+    71,
+    90,
+    92
+   ]
+  },
+  "23": {
+   "hits": 230,
+   "styles": [
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_chacha"
+   ],
+   "vel": [
+    30,
+    38,
+    85,
+    117,
+    123
+   ]
+  },
+  "24": {
+   "hits": 168,
+   "styles": [
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_chacha"
+   ],
+   "vel": [
+    32,
+    45,
+    94,
+    106,
+    111
+   ]
+  },
+  "25": {
+   "hits": 410,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "jazz_gypsy",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_chacha"
+   ],
+   "vel": [
+    14,
+    21,
+    58,
+    127,
+    127
+   ]
+  },
+  "26": {
+   "hits": 224,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "latin_54",
+    "latin_chacha"
+   ],
+   "vel": [
+    21,
+    28,
+    47,
+    105,
+    109
+   ]
+  },
+  "27": {
+   "hits": 154,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "jazz_gypsy",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_chacha"
+   ],
+   "vel": [
+    26,
+    31,
+    62,
+    106,
+    127
+   ]
+  },
+  "28": {
+   "hits": 235,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "jazz_gypsy",
+    "latin_54",
+    "latin_mambo"
+   ],
+   "vel": [
+    22,
+    26,
+    52,
+    112,
+    113
+   ]
+  },
+  "29": {
+   "hits": 5,
+   "styles": [
+    "latin_samba"
+   ],
+   "vel": [
+    37,
+    37,
+    43,
+    71,
+    71
+   ]
+  },
+  "31": {
+   "hits": 217,
+   "styles": [
+    "jazz_cool",
+    "latin_samba",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_chacha"
+   ],
+   "vel": [
+    13,
+    24,
+    68,
+    117,
+    122
+   ]
+  },
+  "33": {
+   "hits": 806,
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "jazz_bebop",
+    "jazz_gypsy",
+    "latin_bossa",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_salsa"
+   ],
+   "vel": [
+    9,
+    30,
+    66,
+    112,
+    116
+   ]
+  },
+  "35": {
+   "hits": 582,
+   "styles": [
+    "jazz_swing",
+    "jazz_gospel",
+    "latin_samba",
+    "latin_mambo"
+   ],
+   "vel": [
+    34,
+    39,
+    89,
+    112,
+    118
+   ]
+  },
+  "36": {
+   "hits": 2802,
+   "styles": [
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_salsa",
+    "reggae",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_freight",
+    "country_western",
+    "country_nashville",
+    "country_highway",
+    "gen_jazz_swing",
+    "gen_bossa",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    17,
+    63,
+    95,
+    111,
+    122
+   ]
+  },
+  "37": {
+   "hits": 622,
+   "styles": [
+    "jazz_cool",
+    "latin_bossa",
+    "latin_samba",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "reggae",
+    "blues_minor",
+    "country_freight",
+    "country_western",
+    "country_nashville",
+    "gen_bossa",
+    "gen_pop_ballad"
+   ],
+   "vel": [
+    14,
+    21,
+    77,
+    95,
+    118
+   ]
+  },
+  "38": {
+   "hits": 2371,
+   "styles": [
+    "jazz_waltz",
+    "jazz_bebop",
+    "jazz_gypsy",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_salsa",
+    "reggae",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_freight",
+    "country_western",
+    "country_nashville",
+    "country_highway",
+    "gen_jazz_swing",
+    "gen_bossa",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    9,
+    21,
+    81,
+    112,
+    127
+   ]
+  },
+  "39": {
+   "hits": 98,
+   "styles": [
+    "jazz_gospel",
+    "latin_mambo"
+   ],
+   "vel": [
+    68,
+    68,
+    75,
+    82,
+    84
+   ]
+  },
+  "40": {
+   "hits": 240,
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "jazz_gypsy",
+    "latin_samba",
+    "latin_54",
+    "latin_mambo",
+    "latin_samba2"
+   ],
+   "vel": [
+    12,
+    43,
+    96,
+    116,
+    118
+   ]
+  },
+  "41": {
+   "hits": 5,
+   "styles": [
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "gen_funk"
+   ],
+   "vel": [
+    46,
+    46,
+    51,
+    91,
+    91
+   ]
+  },
+  "42": {
+   "hits": 6052,
+   "styles": [
+    "jazz_bebop",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_samba",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "latin_salsa",
+    "reggae",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_freight",
+    "country_nashville",
+    "country_highway",
+    "gen_bossa",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    9,
+    37,
+    65,
+    100,
+    127
+   ]
+  },
+  "43": {
+   "hits": 140,
+   "styles": [
+    "jazz_gospel",
+    "latin_samba",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_mambo",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_highway",
+    "gen_bossa",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    34,
+    44,
+    101,
+    117,
+    118
+   ]
+  },
+  "44": {
+   "hits": 623,
+   "styles": [
+    "jazz_swing",
+    "jazz_cool",
+    "jazz_waltz",
+    "jazz_bebop",
+    "jazz_gypsy",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_samba2",
+    "gen_jazz_swing"
+   ],
+   "vel": [
+    0,
+    16,
+    53,
+    74,
+    93
+   ]
+  },
+  "45": {
+   "hits": 15,
+   "styles": [
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_54",
+    "latin_samba2",
+    "gen_funk",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    18,
+    18,
+    76,
+    104,
+    104
+   ]
+  },
+  "46": {
+   "hits": 362,
+   "styles": [
+    "jazz_bebop",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_samba",
+    "latin_fastbossa",
+    "latin_mambo",
+    "latin_samba2",
+    "reggae",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_highway",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    22,
+    34,
+    69,
+    88,
+    106
+   ]
+  },
+  "47": {
+   "hits": 42,
+   "styles": [
+    "latin_bossa",
+    "latin_samba",
+    "latin_54",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_gallop",
+    "country_nashville",
+    "country_highway",
+    "gen_funk",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    45,
+    69,
+    98,
+    105,
+    107
+   ]
+  },
+  "48": {
+   "hits": 2,
+   "styles": [
+    "latin_mambo"
+   ],
+   "vel": [
+    114,
+    114,
+    118,
+    118,
+    118
+   ]
+  },
+  "49": {
+   "hits": 127,
+   "styles": [
+    "jazz_cool",
+    "jazz_bebop",
+    "jazz_gospel",
+    "latin_bossa",
+    "latin_samba",
+    "latin_samba2",
+    "latin_chacha",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_highway",
+    "gen_jazz_swing",
+    "gen_bossa",
+    "gen_funk",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    42,
+    58,
+    98,
+    104,
+    105
+   ]
+  },
+  "50": {
+   "hits": 27,
+   "styles": [
+    "blues_twelve",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    92,
+    92,
+    100,
+    106,
+    107
+   ]
+  },
+  "51": {
+   "hits": 1241,
+   "styles": [
+    "jazz_cool",
+    "latin_bossa",
+    "latin_samba",
+    "latin_54",
+    "latin_fastbossa",
+    "blues_chicago",
+    "blues_twelve",
+    "blues_texas",
+    "blues_minor",
+    "blues_british",
+    "rock_power_ballad",
+    "rock_strip",
+    "rock_classic",
+    "rock_southern",
+    "rock_gallop",
+    "country_western",
+    "country_nashville",
+    "country_highway",
+    "gen_jazz_swing",
+    "gen_bossa",
+    "gen_pop_ballad",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    3,
+    46,
+    71,
+    91,
+    105
+   ]
+  },
+  "52": {
+   "hits": 5,
+   "styles": [
+    "jazz_bebop"
+   ],
+   "vel": [
+    31,
+    31,
+    43,
+    45,
+    45
+   ]
+  },
+  "53": {
+   "hits": 166,
+   "styles": [
+    "jazz_waltz",
+    "jazz_bebop",
+    "latin_chacha"
+   ],
+   "vel": [
+    12,
+    26,
+    62,
+    82,
+    113
+   ]
+  },
+  "54": {
+   "hits": 361,
+   "styles": [
+    "jazz_gospel",
+    "latin_mambo",
+    "latin_samba2",
+    "reggae"
+   ],
+   "vel": [
+    7,
+    12,
+    52,
+    88,
+    123
+   ]
+  },
+  "55": {
+   "hits": 5,
+   "styles": [
+    "latin_salsa"
+   ],
+   "vel": [
+    112,
+    112,
+    116,
+    121,
+    121
+   ]
+  },
+  "56": {
+   "hits": 346,
+   "styles": [
+    "latin_salsa",
+    "latin_chacha"
+   ],
+   "vel": [
+    45,
+    64,
+    94,
+    120,
+    126
+   ]
+  },
+  "57": {
+   "hits": 17,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "gen_funk",
+    "tpl_dreamy_d_mixo"
+   ],
+   "vel": [
+    31,
+    31,
+    81,
+    104,
+    104
+   ]
+  },
+  "59": {
+   "hits": 171,
+   "styles": [
+    "jazz_swing",
+    "jazz_waltz",
+    "jazz_bebop",
+    "latin_54",
+    "latin_fastbossa",
+    "latin_chacha"
+   ],
+   "vel": [
+    13,
+    22,
+    47,
+    79,
+    121
+   ]
+  },
+  "60": {
+   "hits": 98,
+   "styles": [
+    "latin_mambo",
+    "latin_samba2",
+    "latin_salsa"
+   ],
+   "vel": [
+    70,
+    74,
+    88,
+    112,
+    117
+   ]
+  },
+  "61": {
+   "hits": 159,
+   "styles": [
+    "latin_samba2",
+    "latin_salsa"
+   ],
+   "vel": [
+    47,
+    58,
+    83,
+    96,
+    98
+   ]
+  },
+  "62": {
+   "hits": 447,
+   "styles": [
+    "latin_samba2",
+    "latin_salsa"
+   ],
+   "vel": [
+    70,
+    77,
+    93,
+    114,
+    127
+   ]
+  },
+  "64": {
+   "hits": 220,
+   "styles": [
+    "latin_salsa",
+    "latin_chacha"
+   ],
+   "vel": [
+    61,
+    68,
+    94,
+    109,
+    116
+   ]
+  },
+  "65": {
+   "hits": 111,
+   "styles": [
+    "latin_salsa",
+    "latin_chacha"
+   ],
+   "vel": [
+    28,
+    47,
+    96,
+    126,
+    127
+   ]
+  },
+  "66": {
+   "hits": 39,
+   "styles": [
+    "latin_salsa",
+    "latin_chacha"
+   ],
+   "vel": [
+    66,
+    76,
+    98,
+    113,
+    120
+   ]
+  },
+  "67": {
+   "hits": 2,
+   "styles": [
+    "latin_samba"
+   ],
+   "vel": [
+    38,
+    38,
+    46,
+    46,
+    46
+   ]
+  },
+  "68": {
+   "hits": 71,
+   "styles": [
+    "latin_samba",
+    "latin_salsa"
+   ],
+   "vel": [
+    25,
+    43,
+    111,
+    122,
+    122
+   ]
+  },
+  "69": {
+   "hits": 307,
+   "styles": [
+    "latin_bossa",
+    "latin_samba2",
+    "reggae"
+   ],
+   "vel": [
+    9,
+    12,
+    46,
+    103,
+    127
+   ]
+  },
+  "70": {
+   "hits": 447,
+   "styles": [
+    "latin_bossa",
+    "latin_samba2",
+    "gen_bossa"
+   ],
+   "vel": [
+    8,
+    17,
+    42,
+    96,
+    127
+   ]
+  },
+  "73": {
+   "hits": 545,
+   "styles": [
+    "jazz_cool",
+    "latin_fastbossa",
+    "latin_chacha"
+   ],
+   "vel": [
+    16,
+    22,
+    36,
+    101,
+    106
+   ]
+  },
+  "75": {
+   "hits": 151,
+   "styles": [
+    "latin_salsa"
+   ],
+   "vel": [
+    106,
+    108,
+    119,
+    127,
+    127
+   ]
+  },
+  "76": {
+   "hits": 40,
+   "styles": [
+    "latin_chacha"
+   ],
+   "vel": [
+    41,
+    47,
+    79,
+    91,
+    91
+   ]
+  },
+  "77": {
+   "hits": 3,
+   "styles": [
+    "latin_chacha"
+   ],
+   "vel": [
+    38,
+    38,
+    44,
+    49,
+    49
+   ]
+  },
+  "80": {
+   "hits": 131,
+   "styles": [
+    "latin_samba"
+   ],
+   "vel": [
+    14,
+    14,
+    34,
+    46,
+    46
+   ]
+  },
+  "81": {
+   "hits": 132,
+   "styles": [
+    "latin_bossa",
+    "latin_samba"
+   ],
+   "vel": [
+    4,
+    4,
+    34,
+    46,
+    46
+   ]
+  },
+  "82": {
+   "hits": 517,
+   "styles": [
+    "latin_samba"
+   ],
+   "vel": [
+    23,
+    24,
+    46,
+    68,
+    69
+   ]
+  }
+ },
+ "styles": {
+  "jazz_swing": {
+   "category": "jazz",
+   "tempo": 184,
+   "presets": {
+    "0": 58,
+    "26": 300,
+    "32": 69,
+    "48": 125,
+    "50": 108
+   },
+   "drums": {
+    "19": [
+     32,
+     84,
+     96
+    ],
+    "25": [
+     183,
+     21,
+     127
+    ],
+    "26": [
+     64,
+     48,
+     60
+    ],
+    "27": [
+     2,
+     37,
+     59
+    ],
+    "28": [
+     30,
+     39,
+     51
+    ],
+    "33": [
+     35,
+     45,
+     78
+    ],
+    "35": [
+     32,
+     77,
+     89
+    ],
+    "40": [
+     14,
+     25,
+     83
+    ],
+    "44": [
+     64,
+     62,
+     80
+    ],
+    "57": [
+     1,
+     46,
+     46
+    ],
+    "59": [
+     1,
+     67,
+     67
+    ]
+   }
+  },
+  "jazz_cool": {
+   "category": "jazz",
+   "tempo": 126,
+   "presets": {
+    "4": 270,
+    "26": 300,
+    "32": 126,
+    "48": 77
+   },
+   "drums": {
+    "31": [
+     4,
+     13,
+     17
+    ],
+    "33": [
+     41,
+     34,
+     88
+    ],
+    "37": [
+     15,
+     64,
+     76
+    ],
+    "40": [
+     5,
+     12,
+     52
+    ],
+    "44": [
+     97,
+     24,
+     59
+    ],
+    "49": [
+     2,
+     54,
+     61
+    ],
+    "51": [
+     118,
+     24,
+     56
+    ],
+    "73": [
+     33,
+     54,
+     66
+    ]
+   }
+  },
+  "jazz_waltz": {
+   "category": "jazz",
+   "tempo": 86,
+   "presets": {
+    "0": 166,
+    "26": 195,
+    "32": 63,
+    "48": 44
+   },
+   "drums": {
+    "25": [
+     58,
+     14,
+     72
+    ],
+    "26": [
+     65,
+     21,
+     53
+    ],
+    "27": [
+     6,
+     45,
+     76
+    ],
+    "28": [
+     32,
+     23,
+     35
+    ],
+    "33": [
+     39,
+     28,
+     64
+    ],
+    "38": [
+     1,
+     45,
+     45
+    ],
+    "40": [
+     3,
+     64,
+     85
+    ],
+    "44": [
+     64,
+     17,
+     43
+    ],
+    "53": [
+     12,
+     12,
+     36
+    ],
+    "57": [
+     2,
+     31,
+     42
+    ],
+    "59": [
+     21,
+     30,
+     42
+    ]
+   }
+  },
+  "jazz_bebop": {
+   "category": "jazz",
+   "tempo": 240,
+   "presets": {
+    "0": 320,
+    "32": 136
+   },
+   "drums": {
+    "33": [
+     11,
+     35,
+     84
+    ],
+    "38": [
+     30,
+     12,
+     94
+    ],
+    "42": [
+     26,
+     66,
+     90
+    ],
+    "44": [
+     31,
+     55,
+     77
+    ],
+    "46": [
+     68,
+     22,
+     76
+    ],
+    "49": [
+     1,
+     42,
+     42
+    ],
+    "52": [
+     5,
+     31,
+     45
+    ],
+    "53": [
+     1,
+     84,
+     84
+    ],
+    "59": [
+     93,
+     13,
+     121
+    ]
+   }
+  },
+  "jazz_gypsy": {
+   "category": "jazz",
+   "tempo": 232,
+   "presets": {
+    "24": 362,
+    "26": 452,
+    "32": 67
+   },
+   "drums": {
+    "25": [
+     1,
+     84,
+     84
+    ],
+    "27": [
+     96,
+     26,
+     115
+    ],
+    "28": [
+     37,
+     26,
+     46
+    ],
+    "33": [
+     98,
+     9,
+     54
+    ],
+    "38": [
+     11,
+     50,
+     93
+    ],
+    "40": [
+     12,
+     37,
+     73
+    ],
+    "44": [
+     65,
+     31,
+     57
+    ]
+   }
+  },
+  "jazz_gospel": {
+   "category": "jazz",
+   "tempo": 110,
+   "presets": {
+    "0": 553,
+    "27": 362,
+    "32": 182,
+    "52": 178,
+    "89": 117
+   },
+   "drums": {
+    "35": [
+     131,
+     34,
+     96
+    ],
+    "38": [
+     196,
+     9,
+     114
+    ],
+    "39": [
+     1,
+     84,
+     84
+    ],
+    "42": [
+     218,
+     12,
+     84
+    ],
+    "43": [
+     2,
+     86,
+     118
+    ],
+    "44": [
+     30,
+     0,
+     7
+    ],
+    "45": [
+     3,
+     36,
+     59
+    ],
+    "46": [
+     35,
+     27,
+     55
+    ],
+    "49": [
+     3,
+     54,
+     63
+    ],
+    "54": [
+     163,
+     7,
+     77
+    ]
+   }
+  },
+  "latin_bossa": {
+   "category": "latin",
+   "tempo": 168,
+   "presets": {
+    "0": 441,
+    "24": 391,
+    "32": 131,
+    "48": 72
+   },
+   "drums": {
+    "33": [
+     129,
+     30,
+     78
+    ],
+    "37": [
+     134,
+     14,
+     96
+    ],
+    "38": [
+     2,
+     44,
+     75
+    ],
+    "42": [
+     199,
+     24,
+     96
+    ],
+    "44": [
+     1,
+     5,
+     5
+    ],
+    "45": [
+     1,
+     76,
+     76
+    ],
+    "46": [
+     54,
+     32,
+     66
+    ],
+    "47": [
+     2,
+     45,
+     69
+    ],
+    "49": [
+     2,
+     55,
+     66
+    ],
+    "51": [
+     2,
+     24,
+     96
+    ],
+    "69": [
+     2,
+     16,
+     44
+    ],
+    "70": [
+     128,
+     20,
+     78
+    ],
+    "81": [
+     2,
+     16,
+     41
+    ]
+   }
+  },
+  "latin_samba": {
+   "category": "latin",
+   "tempo": 96,
+   "presets": {
+    "0": 731,
+    "24": 319,
+    "32": 206,
+    "48": 108
+   },
+   "drums": {
+    "29": [
+     5,
+     37,
+     71
+    ],
+    "31": [
+     70,
+     24,
+     83
+    ],
+    "35": [
+     258,
+     57,
+     99
+    ],
+    "37": [
+     107,
+     42,
+     74
+    ],
+    "40": [
+     7,
+     42,
+     76
+    ],
+    "42": [
+     476,
+     44,
+     86
+    ],
+    "43": [
+     32,
+     44,
+     56
+    ],
+    "46": [
+     32,
+     44,
+     56
+    ],
+    "47": [
+     1,
+     66,
+     66
+    ],
+    "49": [
+     2,
+     58,
+     65
+    ],
+    "51": [
+     3,
+     25,
+     72
+    ],
+    "67": [
+     2,
+     38,
+     46
+    ],
+    "68": [
+     5,
+     25,
+     48
+    ],
+    "80": [
+     131,
+     14,
+     46
+    ],
+    "81": [
+     130,
+     4,
+     46
+    ],
+    "82": [
+     517,
+     23,
+     69
+    ]
+   }
+  },
+  "latin_54": {
+   "category": "latin",
+   "tempo": 168,
+   "presets": {
+    "0": 433,
+    "32": 127
+   },
+   "drums": {
+    "25": [
+     82,
+     39,
+     127
+    ],
+    "26": [
+     64,
+     35,
+     47
+    ],
+    "27": [
+     11,
+     62,
+     127
+    ],
+    "28": [
+     71,
+     22,
+     64
+    ],
+    "31": [
+     34,
+     16,
+     87
+    ],
+    "33": [
+     99,
+     30,
+     83
+    ],
+    "40": [
+     2,
+     94,
+     95
+    ],
+    "43": [
+     1,
+     34,
+     34
+    ],
+    "44": [
+     86,
+     44,
+     63
+    ],
+    "45": [
+     4,
+     18,
+     83
+    ],
+    "47": [
+     2,
+     82,
+     85
+    ],
+    "51": [
+     56,
+     3,
+     60
+    ],
+    "59": [
+     50,
+     19,
+     53
+    ]
+   }
+  },
+  "latin_fastbossa": {
+   "category": "latin",
+   "tempo": 175,
+   "presets": {
+    "0": 325,
+    "24": 245,
+    "32": 111,
+    "48": 63
+   },
+   "drums": {
+    "23": [
+     48,
+     30,
+     63
+    ],
+    "24": [
+     16,
+     44,
+     56
+    ],
+    "25": [
+     64,
+     30,
+     127
+    ],
+    "27": [
+     32,
+     52,
+     70
+    ],
+    "31": [
+     1,
+     74,
+     74
+    ],
+    "33": [
+     114,
+     32,
+     86
+    ],
+    "36": [
+     2,
+     37,
+     70
+    ],
+    "37": [
+     41,
+     62,
+     100
+    ],
+    "38": [
+     1,
+     94,
+     94
+    ],
+    "41": [
+     1,
+     49,
+     49
+    ],
+    "42": [
+     124,
+     40,
+     73
+    ],
+    "43": [
+     1,
+     50,
+     50
+    ],
+    "44": [
+     31,
+     25,
+     39
+    ],
+    "46": [
+     2,
+     55,
+     55
+    ],
+    "51": [
+     1,
+     59,
+     59
+    ],
+    "59": [
+     3,
+     25,
+     57
+    ],
+    "73": [
+     261,
+     16,
+     102
+    ]
+   }
+  },
+  "latin_mambo": {
+   "category": "latin",
+   "tempo": 104,
+   "presets": {
+    "0": 1460,
+    "24": 576,
+    "32": 164,
+    "48": 56
+   },
+   "drums": {
+    "22": [
+     194,
+     57,
+     92
+    ],
+    "23": [
+     129,
+     74,
+     107
+    ],
+    "24": [
+     96,
+     88,
+     106
+    ],
+    "28": [
+     65,
+     101,
+     113
+    ],
+    "31": [
+     32,
+     93,
+     105
+    ],
+    "35": [
+     161,
+     87,
+     118
+    ],
+    "36": [
+     49,
+     82,
+     96
+    ],
+    "37": [
+     16,
+     82,
+     94
+    ],
+    "38": [
+     129,
+     72,
+     95
+    ],
+    "39": [
+     97,
+     68,
+     82
+    ],
+    "40": [
+     180,
+     73,
+     118
+    ],
+    "41": [
+     1,
+     78,
+     78
+    ],
+    "42": [
+     509,
+     65,
+     120
+    ],
+    "43": [
+     49,
+     74,
+     117
+    ],
+    "46": [
+     1,
+     106,
+     106
+    ],
+    "48": [
+     2,
+     114,
+     118
+    ],
+    "54": [
+     6,
+     109,
+     118
+    ],
+    "60": [
+     1,
+     92,
+     92
+    ]
+   }
+  },
+  "latin_samba2": {
+   "category": "latin",
+   "tempo": 110,
+   "presets": {
+    "0": 628,
+    "24": 744,
+    "32": 208,
+    "48": 4
+   },
+   "drums": {
+    "36": [
+     156,
+     44,
+     101
+    ],
+    "37": [
+     2,
+     53,
+     94
+    ],
+    "40": [
+     17,
+     60,
+     81
+    ],
+    "41": [
+     2,
+     46,
+     51
+    ],
+    "42": [
+     304,
+     9,
+     118
+    ],
+    "44": [
+     90,
+     16,
+     93
+    ],
+    "45": [
+     2,
+     39,
+     45
+    ],
+    "46": [
+     13,
+     52,
+     101
+    ],
+    "49": [
+     2,
+     56,
+     57
+    ],
+    "54": [
+     4,
+     18,
+     99
+    ],
+    "60": [
+     7,
+     70,
+     80
+    ],
+    "61": [
+     9,
+     47,
+     70
+    ],
+    "62": [
+     105,
+     77,
+     126
+    ],
+    "69": [
+     240,
+     9,
+     127
+    ],
+    "70": [
+     199,
+     25,
+     127
+    ]
+   }
+  },
+  "latin_salsa": {
+   "category": "latin",
+   "tempo": 92,
+   "presets": {
+    "0": 1287,
+    "32": 192
+   },
+   "drums": {
+    "33": [
+     240,
+     52,
+     116
+    ],
+    "36": [
+     67,
+     84,
+     120
+    ],
+    "38": [
+     7,
+     88,
+     120
+    ],
+    "42": [
+     345,
+     58,
+     127
+    ],
+    "55": [
+     5,
+     112,
+     121
+    ],
+    "56": [
+     192,
+     58,
+     116
+    ],
+    "60": [
+     90,
+     74,
+     117
+    ],
+    "61": [
+     150,
+     58,
+     98
+    ],
+    "62": [
+     342,
+     70,
+     127
+    ],
+    "64": [
+     165,
+     74,
+     116
+    ],
+    "65": [
+     59,
+     72,
+     127
+    ],
+    "66": [
+     37,
+     76,
+     120
+    ],
+    "68": [
+     66,
+     104,
+     122
+    ],
+    "75": [
+     151,
+     106,
+     127
+    ]
+   }
+  },
+  "latin_chacha": {
+   "category": "latin",
+   "tempo": 132,
+   "presets": {
+    "0": 275,
+    "24": 450,
+    "32": 178,
+    "48": 277
+   },
+   "drums": {
+    "22": [
+     32,
+     45,
+     92
+    ],
+    "23": [
+     53,
+     53,
+     123
+    ],
+    "24": [
+     56,
+     32,
+     111
+    ],
+    "25": [
+     22,
+     121,
+     127
+    ],
+    "26": [
+     31,
+     34,
+     109
+    ],
+    "27": [
+     7,
+     92,
+     107
+    ],
+    "31": [
+     76,
+     22,
+     122
+    ],
+    "49": [
+     1,
+     72,
+     72
+    ],
+    "53": [
+     153,
+     42,
+     113
+    ],
+    "56": [
+     154,
+     45,
+     126
+    ],
+    "59": [
+     3,
+     37,
+     47
+    ],
+    "64": [
+     55,
+     61,
+     82
+    ],
+    "65": [
+     52,
+     28,
+     110
+    ],
+    "66": [
+     2,
+     66,
+     107
+    ],
+    "73": [
+     251,
+     16,
+     106
+    ],
+    "76": [
+     40,
+     41,
+     91
+    ],
+    "77": [
+     3,
+     38,
+     49
+    ]
+   }
+  },
+  "reggae": {
+   "category": "latin",
+   "tempo": 84,
+   "presets": {
+    "4": 363,
+    "28": 645,
+    "33": 172
+   },
+   "drums": {
+    "36": [
+     111,
+     78,
+     122
+    ],
+    "37": [
+     40,
+     58,
+     118
+    ],
+    "38": [
+     63,
+     38,
+     127
+    ],
+    "42": [
+     267,
+     38,
+     98
+    ],
+    "46": [
+     16,
+     84,
+     102
+    ],
+    "54": [
+     188,
+     34,
+     123
+    ],
+    "69": [
+     65,
+     42,
+     64
+    ]
+   }
+  },
+  "blues_chicago": {
+   "category": "blues",
+   "tempo": 106,
+   "presets": {
+    "0": 222,
+    "27": 491,
+    "33": 136
+   },
+   "drums": {
+    "36": [
+     126,
+     81,
+     113
+    ],
+    "38": [
+     109,
+     38,
+     110
+    ],
+    "42": [
+     187,
+     51,
+     86
+    ],
+    "43": [
+     2,
+     96,
+     101
+    ],
+    "46": [
+     14,
+     70,
+     82
+    ],
+    "49": [
+     7,
+     82,
+     104
+    ],
+    "51": [
+     28,
+     63,
+     90
+    ]
+   }
+  },
+  "blues_twelve": {
+   "category": "blues",
+   "tempo": 58,
+   "presets": {
+    "0": 381,
+    "18": 114,
+    "27": 207,
+    "33": 154
+   },
+   "drums": {
+    "36": [
+     122,
+     84,
+     114
+    ],
+    "38": [
+     79,
+     40,
+     109
+    ],
+    "42": [
+     283,
+     51,
+     88
+    ],
+    "43": [
+     4,
+     101,
+     110
+    ],
+    "46": [
+     14,
+     70,
+     84
+    ],
+    "47": [
+     2,
+     97,
+     107
+    ],
+    "49": [
+     7,
+     83,
+     102
+    ],
+    "50": [
+     2,
+     96,
+     96
+    ],
+    "51": [
+     60,
+     61,
+     92
+    ]
+   }
+  },
+  "blues_texas": {
+   "category": "blues",
+   "tempo": 136,
+   "presets": {
+    "28": 124,
+    "29": 613,
+    "34": 245
+   },
+   "drums": {
+    "36": [
+     163,
+     81,
+     110
+    ],
+    "38": [
+     213,
+     38,
+     109
+    ],
+    "42": [
+     187,
+     53,
+     86
+    ],
+    "43": [
+     2,
+     101,
+     101
+    ],
+    "46": [
+     14,
+     71,
+     78
+    ],
+    "47": [
+     2,
+     93,
+     99
+    ],
+    "49": [
+     7,
+     84,
+     105
+    ],
+    "51": [
+     39,
+     62,
+     91
+    ]
+   }
+  },
+  "blues_minor": {
+   "category": "blues",
+   "tempo": 78,
+   "presets": {
+    "4": 239,
+    "27": 312,
+    "33": 134,
+    "48": 69
+   },
+   "drums": {
+    "36": [
+     101,
+     84,
+     115
+    ],
+    "37": [
+     50,
+     79,
+     93
+    ],
+    "38": [
+     45,
+     39,
+     108
+    ],
+    "42": [
+     227,
+     51,
+     85
+    ],
+    "47": [
+     2,
+     102,
+     102
+    ],
+    "49": [
+     7,
+     85,
+     100
+    ],
+    "51": [
+     44,
+     62,
+     94
+    ]
+   }
+  },
+  "blues_british": {
+   "category": "blues",
+   "tempo": 92,
+   "presets": {
+    "18": 207,
+    "29": 286,
+    "34": 181
+   },
+   "drums": {
+    "36": [
+     153,
+     82,
+     112
+    ],
+    "38": [
+     95,
+     38,
+     109
+    ],
+    "42": [
+     187,
+     51,
+     87
+    ],
+    "43": [
+     2,
+     98,
+     103
+    ],
+    "46": [
+     14,
+     71,
+     83
+    ],
+    "47": [
+     2,
+     97,
+     98
+    ],
+    "49": [
+     7,
+     76,
+     105
+    ],
+    "51": [
+     39,
+     62,
+     92
+    ]
+   }
+  },
+  "rock_power_ballad": {
+   "category": "rock",
+   "tempo": 72,
+   "presets": {
+    "0": 214,
+    "27": 212,
+    "30": 105,
+    "33": 142,
+    "48": 81
+   },
+   "drums": {
+    "36": [
+     135,
+     82,
+     112
+    ],
+    "38": [
+     101,
+     37,
+     109
+    ],
+    "42": [
+     148,
+     51,
+     86
+    ],
+    "43": [
+     4,
+     100,
+     103
+    ],
+    "46": [
+     8,
+     73,
+     85
+    ],
+    "47": [
+     4,
+     94,
+     97
+    ],
+    "49": [
+     10,
+     85,
+     104
+    ],
+    "50": [
+     4,
+     97,
+     107
+    ],
+    "51": [
+     68,
+     62,
+     92
+    ]
+   }
+  },
+  "rock_strip": {
+   "category": "rock",
+   "tempo": 128,
+   "presets": {
+    "29": 312,
+    "30": 395,
+    "34": 227
+   },
+   "drums": {
+    "36": [
+     166,
+     81,
+     113
+    ],
+    "38": [
+     101,
+     38,
+     112
+    ],
+    "42": [
+     134,
+     52,
+     88
+    ],
+    "43": [
+     4,
+     101,
+     105
+    ],
+    "46": [
+     31,
+     69,
+     82
+    ],
+    "47": [
+     4,
+     94,
+     100
+    ],
+    "49": [
+     10,
+     79,
+     104
+    ],
+    "50": [
+     4,
+     97,
+     106
+    ],
+    "51": [
+     59,
+     62,
+     94
+    ]
+   }
+  },
+  "rock_classic": {
+   "category": "rock",
+   "tempo": 108,
+   "presets": {
+    "18": 162,
+    "27": 429,
+    "29": 294,
+    "34": 175
+   },
+   "drums": {
+    "36": [
+     129,
+     85,
+     113
+    ],
+    "38": [
+     97,
+     40,
+     111
+    ],
+    "42": [
+     148,
+     51,
+     87
+    ],
+    "43": [
+     4,
+     97,
+     103
+    ],
+    "46": [
+     8,
+     72,
+     82
+    ],
+    "47": [
+     4,
+     96,
+     106
+    ],
+    "49": [
+     10,
+     82,
+     105
+    ],
+    "50": [
+     4,
+     102,
+     103
+    ],
+    "51": [
+     68,
+     61,
+     93
+    ]
+   }
+  },
+  "rock_southern": {
+   "category": "rock",
+   "tempo": 96,
+   "presets": {
+    "0": 138,
+    "25": 559,
+    "29": 181,
+    "33": 166
+   },
+   "drums": {
+    "36": [
+     135,
+     83,
+     114
+    ],
+    "38": [
+     117,
+     38,
+     109
+    ],
+    "42": [
+     192,
+     51,
+     87
+    ],
+    "43": [
+     4,
+     99,
+     108
+    ],
+    "46": [
+     8,
+     69,
+     82
+    ],
+    "49": [
+     10,
+     81,
+     104
+    ],
+    "50": [
+     4,
+     92,
+     99
+    ],
+    "51": [
+     77,
+     62,
+     93
+    ]
+   }
+  },
+  "rock_gallop": {
+   "category": "rock",
+   "tempo": 152,
+   "presets": {
+    "29": 279,
+    "30": 512,
+    "34": 366
+   },
+   "drums": {
+    "36": [
+     225,
+     81,
+     113
+    ],
+    "38": [
+     66,
+     57,
+     109
+    ],
+    "42": [
+     150,
+     51,
+     87
+    ],
+    "43": [
+     4,
+     98,
+     102
+    ],
+    "46": [
+     6,
+     76,
+     80
+    ],
+    "47": [
+     4,
+     99,
+     102
+    ],
+    "49": [
+     10,
+     84,
+     100
+    ],
+    "50": [
+     8,
+     92,
+     105
+    ],
+    "51": [
+     68,
+     60,
+     95
+    ]
+   }
+  },
+  "country_freight": {
+   "category": "country",
+   "tempo": 94,
+   "presets": {
+    "25": 486,
+    "27": 74,
+    "28": 237,
+    "32": 155
+   },
+   "drums": {
+    "36": [
+     126,
+     81,
+     112
+    ],
+    "37": [
+     2,
+     82,
+     82
+    ],
+    "38": [
+     488,
+     37,
+     108
+    ],
+    "42": [
+     108,
+     51,
+     68
+    ]
+   }
+  },
+  "country_western": {
+   "category": "country",
+   "tempo": 144,
+   "presets": {
+    "0": 195,
+    "26": 393,
+    "27": 70,
+    "32": 130
+   },
+   "drums": {
+    "36": [
+     64,
+     82,
+     97
+    ],
+    "37": [
+     51,
+     80,
+     93
+    ],
+    "38": [
+     33,
+     42,
+     107
+    ],
+    "51": [
+     162,
+     59,
+     94
+    ]
+   }
+  },
+  "country_bluegrass": {
+   "category": "country",
+   "tempo": 164,
+   "presets": {
+    "25": 481,
+    "32": 111,
+    "105": 227
+   },
+   "drums": {}
+  },
+  "country_nashville": {
+   "category": "country",
+   "tempo": 72,
+   "presets": {
+    "0": 142,
+    "25": 273,
+    "27": 51,
+    "33": 105
+   },
+   "drums": {
+    "36": [
+     72,
+     82,
+     110
+    ],
+    "37": [
+     50,
+     78,
+     94
+    ],
+    "38": [
+     17,
+     55,
+     108
+    ],
+    "42": [
+     142,
+     52,
+     86
+    ],
+    "47": [
+     4,
+     97,
+     101
+    ],
+    "51": [
+     72,
+     60,
+     93
+    ]
+   }
+  },
+  "country_highway": {
+   "category": "country",
+   "tempo": 98,
+   "presets": {
+    "0": 81,
+    "25": 689,
+    "27": 198,
+    "34": 147
+   },
+   "drums": {
+    "36": [
+     134,
+     84,
+     114
+    ],
+    "38": [
+     101,
+     39,
+     111
+    ],
+    "42": [
+     170,
+     51,
+     86
+    ],
+    "43": [
+     4,
+     100,
+     106
+    ],
+    "46": [
+     8,
+     71,
+     80
+    ],
+    "47": [
+     4,
+     100,
+     105
+    ],
+    "49": [
+     9,
+     77,
+     103
+    ],
+    "51": [
+     68,
+     61,
+     93
+    ]
+   }
+  },
+  "gen_jazz_swing": {
+   "category": "generative",
+   "tempo": 140,
+   "presets": {
+    "0": 224,
+    "32": 132
+   },
+   "drums": {
+    "36": [
+     99,
+     17,
+     90
+    ],
+    "38": [
+     50,
+     20,
+     113
+    ],
+    "44": [
+     64,
+     47,
+     77
+    ],
+    "49": [
+     3,
+     86,
+     90
+    ],
+    "51": [
+     196,
+     44,
+     105
+    ]
+   }
+  },
+  "gen_bossa": {
+   "category": "generative",
+   "tempo": 132,
+   "presets": {
+    "0": 22,
+    "24": 392,
+    "32": 113
+   },
+   "drums": {
+    "36": [
+     120,
+     47,
+     96
+    ],
+    "37": [
+     85,
+     44,
+     88
+    ],
+    "38": [
+     5,
+     56,
+     76
+    ],
+    "42": [
+     253,
+     31,
+     73
+    ],
+    "43": [
+     5,
+     66,
+     85
+    ],
+    "49": [
+     4,
+     64,
+     75
+    ],
+    "51": [
+     1,
+     40,
+     40
+    ],
+    "70": [
+     120,
+     8,
+     65
+    ]
+   }
+  },
+  "gen_funk": {
+   "category": "generative",
+   "tempo": 100,
+   "presets": {
+    "4": 230,
+    "27": 483,
+    "33": 207
+   },
+   "drums": {
+    "36": [
+     122,
+     81,
+     114
+    ],
+    "38": [
+     107,
+     19,
+     126
+    ],
+    "41": [
+     1,
+     91,
+     91
+    ],
+    "42": [
+     460,
+     38,
+     96
+    ],
+    "43": [
+     11,
+     86,
+     112
+    ],
+    "45": [
+     1,
+     80,
+     80
+    ],
+    "46": [
+     4,
+     76,
+     88
+    ],
+    "47": [
+     2,
+     94,
+     96
+    ],
+    "49": [
+     4,
+     100,
+     104
+    ],
+    "57": [
+     2,
+     86,
+     104
+    ]
+   }
+  },
+  "gen_pop_ballad": {
+   "category": "generative",
+   "tempo": 76,
+   "presets": {
+    "0": 353,
+    "25": 157,
+    "33": 69
+   },
+   "drums": {
+    "36": [
+     77,
+     59,
+     107
+    ],
+    "37": [
+     29,
+     62,
+     81
+    ],
+    "38": [
+     41,
+     35,
+     120
+    ],
+    "42": [
+     246,
+     26,
+     77
+    ],
+    "43": [
+     2,
+     66,
+     84
+    ],
+    "46": [
+     4,
+     65,
+     78
+    ],
+    "49": [
+     3,
+     71,
+     101
+    ],
+    "51": [
+     1,
+     43,
+     43
+    ]
+   }
+  },
+  "tpl_dreamy_d_mixo": {
+   "category": "template",
+   "tempo": 89,
+   "presets": {
+    "26": 75,
+    "27": 139,
+    "28": 144,
+    "29": 345,
+    "33": 135,
+    "48": 109,
+    "89": 56
+   },
+   "drums": {
+    "36": [
+     148,
+     93,
+     110
+    ],
+    "38": [
+     66,
+     100,
+     119
+    ],
+    "42": [
+     362,
+     44,
+     85
+    ],
+    "43": [
+     3,
+     100,
+     100
+    ],
+    "45": [
+     4,
+     99,
+     104
+    ],
+    "46": [
+     8,
+     69,
+     85
+    ],
+    "47": [
+     3,
+     96,
+     100
+    ],
+    "49": [
+     6,
+     101,
+     105
+    ],
+    "50": [
+     1,
+     101,
+     101
+    ],
+    "51": [
+     11,
+     81,
+     85
+    ],
+    "57": [
+     12,
+     77,
+     103
+    ]
+   }
+  }
+ }
+}

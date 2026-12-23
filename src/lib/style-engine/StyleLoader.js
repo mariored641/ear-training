@@ -12,6 +12,7 @@
  */
 
 import { bandStyle } from '../band/styles.js'
+import { remapLatinKit } from './latinKit.js'
 
 const INDEX_URL = '/styles-native/index.json'
 
@@ -107,5 +108,5 @@ export async function loadStyleById(id) {
   const entry = idx.styles.find(s => s.id === id)
   if (!entry) throw new Error(`Unknown style id: ${id}`)
   const style = await loadStyleByPath(entry.path)
-  return { ...style, id }
+  return remapLatinKit({ ...style, id })
 }
