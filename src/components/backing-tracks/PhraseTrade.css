@@ -1,4 +1,4 @@
-.pt-root { padding: 8px 14px; border-top: 1px solid rgba(184, 146, 61, 0.18); }
+.pt-root { padding: 8px 14px; border-bottom: 1px solid rgba(184, 146, 61, 0.18); }
 .pt-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .pt-switch { min-height: 36px; font-size: 14px; }
 .pt-switch.active { background: rgba(31, 125, 104, 0.4); border-color: #7fd6bf; color: #c9f5e8; }
@@ -8,7 +8,7 @@
 .pt-count { display: inline-flex; gap: 4px; }
 .pt-count i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
 .pt-count i.done { background: currentColor; }
-.pt-paper { margin-top: 8px; padding: 4px 6px; background: var(--paper-cream); border-radius: 5px; box-shadow: inset 0 0 14px rgba(90, 60, 20, 0.35); }
+.pt-paper { margin: 8px auto 0; padding: 4px 6px; background: var(--paper-cream); border-radius: 5px; box-shadow: inset 0 0 14px rgba(90, 60, 20, 0.35); }
 .pt-tab { display: block; width: 100%; max-width: 860px; margin: 0 auto; height: auto; }
 .pt-string { stroke: #8a7350; stroke-width: 0.8; }
 .pt-bar { stroke: #4a3820; stroke-width: 1.4; }

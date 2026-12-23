@@ -15,7 +15,8 @@ const pcsOf = c => c.tones.map(t => mod12(c.root + t))
 
 /**
  * @param {{ symbols: string[], key: {root:string,type:string}, family: string, scale?: number[]|null }} o
- *        scale: pitch classes the student chose on the neck (null = follow the key).
+ *        scale: pitch classes the student chose on the neck, or { follow: intervals } for a scale that
+ *        moves with the chord root (null = follow the key).
  */
 export function tonality({ symbols, key, family, scale = null }) {
   const chords = symbols.map(parseChord)
@@ -46,7 +47,7 @@ export function tonality({ symbols, key, family, scale = null }) {
   })
   // Minor-pentatonic root of the working scale: the tonic in minor, the relative minor in major.
   const pentRoot = mode === 'major' ? mod12(tonic + 9) : tonic
-  return { tonic, mode, pcs: new Set(pcs), pentRoot, student: scale?.length ? new Set(scale) : null }
+  return { tonic, mode, pcs: new Set(pcs), pentRoot, student: scale?.follow ? { follow: scale.follow } : scale?.length ? new Set(scale) : null }
 }
 
 /** Chord scale inside the key: chord tones plus the key notes that do not fight an altered chord tone. */
@@ -72,7 +73,7 @@ const BLUES = {
  * @param {'minor'|'major'|'mix'} flavour  blues colour of this phrase
  */
 export function palette(chord, ton, family, flavour = 'minor') {
-  const set = ton.student ? new Set(ton.student)
+  const set = ton.student ? new Set(ton.student.follow ? ton.student.follow.map(i => mod12(chord.root + i)) : ton.student)
     : ton.mode === 'blues' ? new Set(BLUES[flavour].map(i => mod12(ton.tonic + i)))
     : chordScale(chord, ton)
   const kinds = new Array(12).fill('chrom')

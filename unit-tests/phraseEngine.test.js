@@ -132,3 +132,11 @@ test('swing moves eighths and leaves triplets alone', () => {
   assert.equal(tickToBeat(6, 2 / 3, 2), 2 / 3)
   assert.equal(tickToBeat(4, 2 / 3, 3), 1 / 3)
 })
+
+test('a scale that follows the chord root moves with the chords', () => {
+  const mixo = [0, 2, 4, 5, 7, 9, 10]
+  const ton = tonality({ symbols: ['A7', 'D7'], key: { root: 'A', type: 'major' }, family: 'blues', scale: { follow: mixo } })
+  assert.equal(palette(parseChord('D7'), ton, 'blues')[1], 'chrom')     // C# is not in D mixolydian
+  assert.equal(palette(parseChord('A7'), ton, 'blues')[1], 'guide')
+  for (const p of play(CASES.blues, 6, 2, { scale: { follow: mixo } })) assert.ok(p.notes.length)
+})

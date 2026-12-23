@@ -322,10 +322,12 @@ export default function LiveFretboard({
         fretTo: !positionsMode && hasRange ? fretRangeEnd : null,
         strings: activeStrings ? [...activeStrings] : null,
       },
-      scale: usesKeyScale || polyActive || globalRoot === 'auto' ? null : [...scaleNotes].map(noteToPc),
+      // 'auto' root: the scale moves with the chords, so it is passed as intervals from the chord root.
+      scale: usesKeyScale || polyActive ? null
+        : globalRoot === 'auto' ? { follow: ALL_SCALES_MAP[scaleId].intervals } : [...scaleNotes].map(noteToPc),
       pentatonic: emphasis === 'pentatonic',
     });
-  }, [setTradeNeck, shape, positionsMode, hasRange, fretRangeStart, fretRangeEnd, activeStrings, usesKeyScale, polyActive, globalRoot, scaleNotes, emphasis]);
+  }, [setTradeNeck, shape, positionsMode, hasRange, fretRangeStart, fretRangeEnd, activeStrings, usesKeyScale, polyActive, globalRoot, scaleId, scaleNotes, emphasis]);
   const tradeView = usePhraseView(trade);
   const tradeCells = useMemo(() => (trade ? phraseCells(tradeView, trade.mode) : null), [tradeView, trade?.mode]);
 
@@ -363,6 +365,8 @@ export default function LiveFretboard({
             currentBar={currentBar}
             isPlaying={isPlaying}
           />
+
+          {trade && <PhraseTrade trade={trade} view={tradeView} isPlaying={isPlaying} beatsPerBar={beatsPerBar} />}
 
           {/* Neck mode: positions (one position in the key) ↔ the whole neck */}
           <div className="lf-neck-mode" role="group" aria-label={t('backing.neckMode.label')} data-testid="lf-neck-mode">
@@ -435,8 +439,6 @@ export default function LiveFretboard({
             markedCells={tradeCells}
           />
           </div>
-
-          {trade && <PhraseTrade trade={trade} view={tradeView} isPlaying={isPlaying} beatsPerBar={beatsPerBar} />}
 
           {/* Controls bar */}
           <div className="lf-controls">

@@ -102,6 +102,7 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
     </div>
   )
   const showTab = enabled && phrase
+  const [open, setOpen] = useState(false)          // while playing the settings fold away and the tab takes their place
   return (
     <section className={`pt-root${enabled ? ' on' : ''}`} data-testid="phrase-trade">
       <div className="pt-top">
@@ -115,10 +116,13 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
             {view && <bdi dir="ltr" className="pt-count">{Array.from({ length: view.turnBeats }, (_, i) => <i key={i} className={i <= Math.floor(view.beat) ? 'done' : ''} />)}</bdi>}
           </span>
         )}
+        {enabled && isPlaying && (
+          <button type="button" className="lf-poly-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{tr('settings')} {open ? '▴' : '▾'}</button>
+        )}
         {!enabled && <span className="lf-range-hint">{tr('hint')}</span>}
       </div>
-      {showTab && <div className="pt-paper" dir="ltr" data-testid="phrase-tab"><Tab phrase={phrase} view={view} bpb={beatsPerBar} /></div>}
-      {enabled && (
+      {showTab && <div className="pt-paper" dir="ltr" style={{ maxWidth: phrase.beats <= beatsPerBar ? 460 : 860 }} data-testid="phrase-tab"><Tab phrase={phrase} view={view} bpb={beatsPerBar} /></div>}
+      {enabled && (!isPlaying || open) && (
         <div className="pt-settings">
           {seg(tr('mode'), mode, setMode, [['trade', tr('modeTrade')], ['echo', tr('modeEcho')]])}
           {seg(tr('bars'), bars, setBars, [[1, '1'], [2, '2'], [4, '4']])}
