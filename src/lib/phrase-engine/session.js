@@ -9,7 +9,7 @@ import { Rng, rngFor } from '../gen-engine/rng.js'
 import { tonality } from './harmony.js'
 import { areaCells, handArea } from './neck.js'
 import { TPB } from './rhythm.js'
-import { phrase } from './compose.js'
+import { phrase, phraseKey } from './compose.js'
 import { fingerprint } from './critic.js'
 import { MOOD_IDS } from './profiles.js'
 
@@ -46,6 +46,7 @@ export class PhraseSession {
     this.seed = seed
     this.turn = 0
     this.prints = []
+    this.said = new Set()
     this.figures = []
     this.motif = null
     this.near = null
@@ -81,7 +82,7 @@ export class PhraseSession {
       bpb: o.beatsPerBar,
       lane: laneAt(this.chart, fromBeat, beats),
       lane2: o.echo ? laneAt(this.chart, fromBeat + beats, beats) : null,
-      memory: { prints: this.prints, figures: this.figures, motif: this.motif, motifChance: turn % 4 === 0 ? 0.05 : 0.28 },
+      memory: { said: this.said, prints: this.prints, figures: this.figures, motif: this.motif, motifChance: turn % 4 === 0 ? 0.05 : 0.28 },
     }, new Rng(rng.int(1, 2 ** 31 - 1)))
     if (!result) return null
     this.open = finish === 'open'
@@ -92,6 +93,7 @@ export class PhraseSession {
   }
 
   remember({ notes, figures = [] }) {
+    this.said.add(phraseKey(notes))
     this.prints = [...this.prints, fingerprint(notes)].slice(-REMEMBER)
     this.figures = [...this.figures, ...figures].slice(-7)
     const first = notes.filter(n => n.seg === notes[0].seg).slice(0, 8)

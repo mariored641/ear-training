@@ -11,12 +11,12 @@ import { styleProfile } from '../../lib/phrase-engine/profiles.js'
 import { leadPreset } from '../../lib/phrase-engine/voices.js'
 
 const STORE = 'phrase-trade'
-const io = {
-  noteOn: SFP.noteOn,
+const ioFor = punch => ({
+  noteOn: (ch, midi, vel) => SFP.noteOn(ch, midi, Math.min(127, Math.round(vel * punch))),
   noteOff: SFP.noteOff,
   bend: SFP.pitchBend,
   bendRange: SFP.setPitchBendRange,
-}
+})
 
 export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerBar, tempo, isPlaying, getTransportPosition }) {
   const [enabled, setEnabled] = useState(false)                 // never restored: a track must not start talking by itself
@@ -46,20 +46,20 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   useEffect(() => {
     if (!enabled || !isPlaying) return undefined
     let live = true
-    const trader = new PhraseTrader({ getTransportPosition, io, onChange: p => live && setPhrase(p) })
+    const trader = new PhraseTrader({ getTransportPosition, io: ioFor(preset.punch), onChange: p => live && setPhrase(p) })
     traderRef.current = trader
     trader.set(settings)
     for (const ch of LEAD_CHANNELS) {
       SFP.programChange(ch, preset.program, preset.bank)
-      SFP.setChannelVolume(ch, preset.volume * volume)
+      SFP.setChannelVolume(ch, Math.min(1, preset.volume * volume))
     }
     trader.start()
     return () => { live = false; trader.stop(); traderRef.current = null; setPhrase(null) }
     // settings and volume are applied live below
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, isPlaying, getTransportPosition, preset.program, preset.bank])
+  }, [enabled, isPlaying, getTransportPosition, preset.program, preset.bank, preset.punch])
   useEffect(() => { traderRef.current?.set(settings) }, [settings])
-  useEffect(() => { for (const ch of LEAD_CHANNELS) SFP.setChannelVolume(ch, preset.volume * volume) }, [volume, preset.volume])
+  useEffect(() => { for (const ch of LEAD_CHANNELS) SFP.setChannelVolume(ch, Math.min(1, preset.volume * volume)) }, [volume, preset.volume])
 
   const getView = useCallback(() => traderRef.current?.view() ?? null, [])
   return {

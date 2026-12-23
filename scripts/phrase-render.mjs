@@ -38,6 +38,7 @@ const startBeat = perf.bars.find(b => b.loopBeat === 0)
 const t0 = startBeat.time, spb = 60 / c.tempo
 const events = [], wheel = [], text = []
 const VOICE_CH = [13, 14, 15]
+const lead = leadPreset(c)
 for (let i = 0; i < turns; i++) {
   const p = session.next({ fromBeat: (i * stride) % session.chart.beats, beats })
   if (!p) continue
@@ -47,19 +48,19 @@ for (let i = 0; i < turns; i++) {
   for (const e of perform(p.notes, { tempo: c.tempo, swing: c.swing, seed: seed * 100 + i })) {
     const t = t0 + (i * stride + e.at) * spb, ch = VOICE_CH[e.voice]
     if (e.type === 'bend') wheel.push({ t, ch, semis: e.semis })
-    else if (e.type === 'on') { const ev = { ch, pitch: e.midi, vel: e.vel, on: t, off: t + 4 }; events.push(ev); open.set(`${ch}:${e.midi}`, ev) }
+    else if (e.type === 'on') { const ev = { ch, pitch: e.midi, vel: Math.min(127, Math.round(e.vel * lead.punch)), on: t, off: t + 4 }; events.push(ev); open.set(`${ch}:${e.midi}`, ev) }
     else { const ev = open.get(`${ch}:${e.midi}`); if (ev) ev.off = t }
   }
 }
 const end = t0 + turns * stride * spb
 const band = flag('solo') ? [] : perf.events.filter(e => e.on < end)
-const lead = leadPreset(c), presets = Object.fromEntries(VOICE_CH.map(ch => [ch, { bank: 0, program: lead.program }]))
+const leadVol = Math.min(1, lead.volume), presets = Object.fromEntries(VOICE_CH.map(ch => [ch, { bank: 0, program: lead.program }]))
 const out = opt('out', path.join('listening', 'phrases', `${name}_s${seed}`))
 fs.mkdirSync(path.dirname(out), { recursive: true })
 const bandControls = Object.fromEntries((style.tracks ?? []).filter(t => t.channel !== 9 && t.pan).map(t => [t.channel, { 10: t.pan }]))
 const wav = await performanceToWav({ events: [...band, ...events], wheel, duration: end }, {
   custom: true, programs: programsFor(style, c.id), presets, bendRange: BEND_RANGE,
-  volumes: { 0: 0.55, 1: 0.7, 2: 0.55, 3: 0.4, 4: 0.5, 5: 0.5, 9: 0.65, 13: lead.volume, 14: lead.volume, 15: lead.volume },
+  volumes: { 0: 0.55, 1: 0.7, 2: 0.55, 3: 0.4, 4: 0.5, 5: 0.5, 9: 0.65, 13: leadVol, 14: leadVol, 15: leadVol },
   controls: bandControls,
 })
 fs.writeFileSync(`${out}.wav`, wav)

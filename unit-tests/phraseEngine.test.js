@@ -54,13 +54,13 @@ test('phrases rest on the harmony: strong beats and endings', () => {
   }
 })
 
-test('sixty phrases, no phrase twice, and seeds differ', () => {
+test('two hundred phrases, never the same one twice, and seeds differ', () => {
   for (const name of ['blues', 'jazz', 'rock', 'small']) {
-    const ps = play(CASES[name], 60)
+    const ps = play(CASES[name], 200)
     const keys = ps.map(p => p.notes.map(n => `${n.t}:${n.m}`).join())
-    assert.ok(new Set(keys).size >= 59, name)
-    const close = ps.filter((p, i) => ps.slice(0, i).some(q => similarity(fingerprint(p.notes), fingerprint(q.notes)) > 0.6)).length
-    assert.ok(close <= 9, `${name}: ${close} near-copies`)
+    assert.ok(new Set(keys).size === 200, name)
+    const close = ps.filter((p, i) => ps.slice(Math.max(0, i - 20), i).some(q => similarity(fingerprint(p.notes), fingerprint(q.notes)) > 0.6)).length
+    assert.ok(close <= 10, `${name}: ${close} near-copies`)
   }
   const a = play(CASES.blues, 1, 1)[0].notes.map(n => n.m).join(), b = play(CASES.blues, 1, 2)[0].notes.map(n => n.m).join()
   assert.notEqual(a, b)
@@ -98,6 +98,8 @@ test('tonality: blues tonic, modal rock, stale key', () => {
   assert.ok(rock.pcs.has(7) && !rock.pcs.has(8), 'G natural over a bVII chart')
   const stale = tonality({ symbols: ['Ebmaj7', 'Cm7', 'Fm7', 'Bb7'], key: { root: 'C', type: 'major' }, family: 'jazz' })
   assert.equal(stale.tonic, 3)
+  const dorian = tonality({ symbols: ['Em7', 'A7'], key: { root: 'E', type: 'minor' }, family: 'funk' })
+  assert.ok(dorian.tonic === 4 && dorian.pcs.has(1) && !dorian.pcs.has(8), 'Em7 A7 is E dorian')
 })
 
 test('the major third of the key is not played over the IV chord of a blues', () => {

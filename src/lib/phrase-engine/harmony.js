@@ -35,7 +35,8 @@ export function tonality({ symbols, key, family, scale = null }) {
       return all.filter(p => set.has(p)).length / all.length
     }
     const est = estimateKey(chords)
-    if (fit(est.tonic, est.mode) - fit(tonic, mode) > 0.12) { tonic = est.tonic; mode = est.mode }
+    // (Em7 A7 in E minor is dorian, not a wrong key: one foreign note is no reason to move the tonic.)
+    if (fit(tonic, mode) < 0.8 && fit(est.tonic, est.mode) - fit(tonic, mode) > 0.12) { tonic = est.tonic; mode = est.mode }
   }
 
   // Bend the key scale to the chart: A G D in "A major" is played with a G natural.

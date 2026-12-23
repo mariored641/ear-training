@@ -184,6 +184,7 @@ Production: https://ear-training-rose.vercel.app
   - Scale selector: כל הסולמות מ-allScalesData
   - Polyscale mode: סולם + שורש נפרד לכל אקורד בפרוגרשן
   - משתמש ב-`AllScalesFretboard` מחטיבת הפוזיציות (ייבוא, לא שכפול)
+- **משפטים (Trade phrases)**: מאלתר שמלחין משפטים ומחליף תורות עם התלמיד, בתוך הפוזיציה והסולם שלו. מנוע: `src/lib/phrase-engine/`. לפני שינוי לקרוא `docs/phrase-engine.md`.
 - **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי

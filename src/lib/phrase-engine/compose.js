@@ -7,7 +7,7 @@
 import { mod12 } from '../gen-engine/theory.js'
 import { palette } from './harmony.js'
 import { pitchMap } from './neck.js'
-import { TPB, sentenceRhythm, closeRhythm, turnForm } from './rhythm.js'
+import { TPB, sameSizeRhythm, sentenceRhythm, closeRhythm, turnForm } from './rhythm.js'
 import { VOCABULARY } from './vocabulary.js'
 import { FAMILIES, MOODS, LEVELS } from './profiles.js'
 import { samplePath } from './line.js'
@@ -114,6 +114,35 @@ function chooseFigure({ o, lane, kindsOf, map, seg, flavour, targetAt, maxDensit
     if (midis) return { fig, at, midis }
   }
   return null
+}
+
+/** A triplet figure over a straight groove: short-short-long instead of three equal notes. */
+function straighten(notes, ticks) {
+  const at = t => { const b = Math.floor(t / TPB), f = t % TPB; return b * TPB + (f === 4 ? 3 : f === 8 ? 6 : f) }
+  const moved = notes.map(n => ({ ...n, t: at(n.t) }))
+  return moved.map((n, i) => {
+    const next = moved[i + 1]?.t ?? ticks
+    return { ...n, d: notes[i].t + notes[i].d >= (notes[i + 1]?.t ?? ticks) ? next - n.t : Math.max(3, Math.min(n.d, next - n.t)) }
+  })
+}
+
+/** Nobody plays a figure the same way twice: another rhythm, a note left out, the tail left to the line. */
+function retell({ fig, midis }, kindAt, rng) {
+  let notes = fig.notes.map((n, i) => ({ ...n, m: midis[i], art: fig.a[i], x: fig.x[i] }))
+  if (rng.chance(0.3)) {
+    const other = sameSizeRhythm(notes.length, fig.ticks, fig.g, rng)
+    if (other) notes = notes.map((n, i) => ({ ...n, t: other[i].t, d: other[i].d }))
+  }
+  const tied = n => ['r', 'h', 'p', 's'].includes(n?.art)
+  if (notes.length >= 5 && rng.chance(0.3)) {
+    const k = rng.int(1, notes.length - 2), a = notes[k - 1], b = notes[k + 1]
+    if (!tied(b) && Math.abs(b.m - a.m) <= 5 && !['chrom', 'avoid'].includes(kindAt(a))) { a.d = b.t - a.t; notes.splice(k, 1) }
+  }
+  if (notes.length >= 5 && !fig.resolves && rng.chance(0.25)) {
+    const last = notes[notes.length - 2]
+    if (!['chrom', 'avoid'].includes(kindAt(last)) && !['b1', 'b2'].includes(last.art)) notes.pop()
+  }
+  return notes
 }
 
 /** Chromatic and enclosing approaches into the strong targets of a free line. */
@@ -225,10 +254,11 @@ function draft(o, rng, flavour) {
         .map(n => ({ ...n, t: seg.start + from + n.t })))
       if (figure) {
         used.add(figure.fig.id)
-        const { fig, at, midis } = figure
-        const body = fig.notes.map((n, i) => ({
-          t: seg.start + at + n.t, d: n.d, g: fig.g, fixed: midis[i], art: fig.a[i], x: fig.x[i], fig: fig.id,
-        }))
+        const { fig, at } = figure
+        const straight = o.feel === 'straight' && fig.g === 3 && rng.chance(0.7)
+        const told = retell(figure, n => kindsOf(chordAt(o.lane, seg.start + at + n.t), o.lane)[mod12(n.m)], rng)
+        const body = (straight ? straighten(told, fig.ticks) : told)
+          .map(n => ({ t: seg.start + at + n.t, d: n.d, g: straight ? 4 : fig.g, fixed: n.m, art: n.art, x: n.x, fig: fig.id }))
         notes = [...free(0, at), ...body, ...free(at + fig.ticks, seg.ticks - at - fig.ticks)]
       } else notes = free(0, seg.ticks)
     }
@@ -287,6 +317,9 @@ function draft(o, rng, flavour) {
   return notes && { form: form.id, flavour, notes, density, figures: [...new Set(out.map(n => n.fig).filter(Boolean))] }
 }
 
+/** Identity of a phrase: same notes at the same places. */
+export const phraseKey = notes => notes.map(n => `${n.t}:${n.m}`).join()
+
 /**
  * @param {object} o
  *   cells      hand area for this phrase (neck.js)
@@ -295,7 +328,7 @@ function draft(o, rng, flavour) {
  *   lane2      same for the bars where the student repeats it (echo mode) — strong notes must fit both
  *   beats, bpb, family, feel, tempo, level 1–3, mood, energy 0–1, finish 'open' | 'close'
  *   voice 'guitar' | 'sax', pentatonic boolean
- *   memory     { motif, motifChance, figures, prints }
+ *   memory     { motif, motifChance, figures, prints, said: Set of phraseKey() — never repeated }
  * @returns {{ notes: object[], beats, form, flavour, finish, mood, score }|null}
  */
 export function phrase(o, rng, { drafts = 14 } = {}) {
@@ -304,9 +337,9 @@ export function phrase(o, rng, { drafts = 14 } = {}) {
   const flavours = o.ton.mode === 'blues' ? [{ v: 'minor', w: 1 }, { v: 'major', w: 0.7 }, { v: 'mix', w: 1.1 }] : [{ v: 'minor', w: 1 }]
   const flavour = o.flavour ?? rng.weighted(flavours).v
   const made = []
-  for (let k = 0; k < drafts; k++) {
+  for (let k = 0; k < drafts * 3 && made.length < drafts; k++) {
     const d = draft(ctx, rng, flavour)
-    if (d) made.push({ ...d, ...critique(d.notes, { ...ctx, density: d.density }) })
+    if (d && !o.memory?.said?.has(phraseKey(d.notes))) made.push({ ...d, ...critique(d.notes, { ...ctx, density: d.density }) })
   }
   if (!made.length) return null
   // Not always the top one: a player who only plays the "best" line plays the same line.

@@ -84,6 +84,12 @@ export function sentenceRhythm({ ticks, family, feel, density, maxDensity, long,
   return out
 }
 
+/** Another rhythm with the same number of attacks in the same space, for retelling a figure. */
+export function sameSizeRhythm(count, ticks, grid, rng) {
+  const pool = CELLS.filter(c => c.ticks === ticks && c.grid === grid && c.notes.length === count && !c.long)
+  return pool.length ? rng.pick(pool).notes : null
+}
+
 /** How the sentence ends: rung out, on the beat, or cut short after it. */
 export function closeRhythm(notes, ticks, { rng, long }) {
   if (!notes.length) return notes

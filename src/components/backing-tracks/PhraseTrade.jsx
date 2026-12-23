@@ -22,7 +22,7 @@ export function usePhraseView(trade) {
   return view
 }
 
-const NOW = '#0b8f72', REST = '#c98a2b'
+const NOW = 'var(--phrase-now, #0b8f72)', REST = 'var(--phrase-rest, #c98a2b)'
 
 /** Cells of the phrase for the neck: the sounding note is bright, the rest of the line is quiet. */
 export function phraseCells(view, mode) {
