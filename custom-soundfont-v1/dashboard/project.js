@@ -38,8 +38,8 @@ function realism(st) {
   const r = st?.realism
   if (!r) return el('div', { className: 'real muted', textContent: 'לא נמדד' })
   return el('div', { className: 'real', title: `${r.judge ?? ''} · ${r.date ?? ''}` },
-    el('span', {}, `שלנו ${r.ours} · ייחוס ${r.ref}`, r.prev != null ? el('span', { className: 'muted' }, ` (היה ${r.prev})`) : null),
-    el('div', { className: 'meter' }, el('i', { style: `width:${r.ours * 10}%` }), el('u', { style: `left:${r.ref * 10}%` })))
+    el('span', {}, `שלנו ${r.ours}${r.ref != null ? ` · ייחוס ${r.ref}` : ''}`, r.prev != null ? el('span', { className: 'muted' }, ` (היה ${r.prev})`) : null),
+    el('div', { className: 'meter' }, el('i', { style: `width:${r.ours * 10}%` }), r.ref != null ? el('u', { style: `left:${r.ref * 10}%` }) : null))
 }
 function ownerCell(key) {
   const r = P.project.ratings[key]

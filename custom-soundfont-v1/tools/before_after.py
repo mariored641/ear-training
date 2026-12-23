@@ -2,8 +2,9 @@
 
     python tools/before_after.py            -> listening/before-after.html (one file, plays anywhere, also on a phone)
 
-"Before" for the bands is .work/prod (what the live app played until this edition). "Before" for single instruments is the
-version the owner rated on 22.12.2026. Ratings stay in the browser; a button copies them as text.
+"Before" for the bands is the live app: its packs (.work/prod/packs) and its own arrangements (.work/live, made by running
+tools/stems.mjs there with CSF_REPO_ROOT at a checkout of main). "Before" for single instruments is the version the owner
+rated on 22.12.2026. Ratings stay in the browser; a button copies them as text.
 """
 import base64, json, subprocess, sys
 from pathlib import Path
@@ -23,6 +24,7 @@ BANDS = [('jazz_swing', "סווינג ג'אז", 4), ('jazz_bebop', 'ביבופ',
 SINGLE = [(24, 'גיטרה קלאסית', 9, 'latin_bossa', None), (25, 'אקוסטית', 10, 'country_highway', None), (26, "גיטרת ג'אז", 7, 'jazz_swing', None), (27, 'קלין', 8, 'country_highway', None),
           (28, 'מיוט', 9, 'reggae', None), (29, 'אוברדרייב', 8, 'rock_southern', None), (30, 'דיסטורשן', 7, 'rock_strip', None), (105, "בנג'ו", 10, 'country_bluegrass', None)]
 SECS = 17
+LIVE = '../live/.work/stems/'                  # as seen from .work/stems, where play-stems.mjs looks
 
 
 def mp3(path, t0, secs, level=-16.0):
@@ -53,8 +55,12 @@ def main():
     for s, name, t0 in BANDS:
         n = TMP / f'{s}-new.wav'; o = TMP / f'{s}-old.wav'
         jobs.append(dict(stem=s, packs=['packs'], kit=f'128:{KIT_OF.get(s, 0)}', power=[29, 30], reverb=REVERB, master=dict(trimDb=trims.get(s, 0), warmDb=warmth(s)), seconds=t0 + SECS + 1, out=str(n)))
-        jobs.append(dict(stem=s, packs=['.work/prod/packs'], kit='128:0', reverb=[.4, .4, .5, .3], programs={'0': 0} if s in ('blues_chicago', 'blues_twelve', 'country_western') else {}, seconds=t0 + SECS + 1, out=str(o)))
+        jobs.append(dict(stem=LIVE + s, packs=['.work/prod/packs'], kit='128:0', reverb=[.4, .4, .5, .3], seconds=t0 + SECS + 1, out=str(o)))
         rows.append(('band', name, '', o, n, t0, SECS))
+    n, o = TMP / 'xs-new.wav', TMP / 'xs-old.wav'
+    jobs.append(dict(stem='gen_pop_ballad', packs=['packs'], solo=[9], kit='128:0', reverb=REVERB, seconds=18, out=str(n)))
+    jobs.append(dict(stem=LIVE + 'gen_pop_ballad', packs=['.work/prod/packs'], solo=[9], kit='128:0', reverb=[.4, .4, .5, .3], seconds=18, out=str(o)))
+    rows.append(('one', 'תופים בבלדת פופ', 'המכה על דופן הסנר', o, n, 4, 12))
     for p, name, score, s, ch in SINGLE:
         st = json.loads((ROOT / f'.work/stems/{s}.json').read_text())
         c = ch or next(int(c) for c, v in st['channels'].items() if v.get('program') == p)

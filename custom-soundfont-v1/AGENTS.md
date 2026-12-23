@@ -26,6 +26,7 @@ Our own SF3 instrument library for a backing-track app. Target: it must sound li
     tools/stems.mjs             what every catalogue style really plays; play-stems.mjs plays it with any packs
     tools/duel.py, listen.py    blind listening with an audio model
     tools/loudness.py           equal loudness for all styles, through the app's master bus
+    tools/body.py, mono.py      key by key: is the note thin, does it cancel on a phone speaker
     generator/sf3.py            SF3 model + writer + validator
     generator/dsp.py            shared synthesis helpers
     generator/build.py          CLI: build packs + manifest
