@@ -2,11 +2,12 @@
 
     python recorded/build.py                    # everything listed here -> .work/next
     python recorded/build.py 0:32 128:0         # some packs
-    python recorded/build.py --level 0:32       # build, measure against the approved balance, store the trim, rebuild
+    python recorded/build.py --level 0:32       # build, measure against the installed pack, store the trim, rebuild
     python recorded/build.py --install          # .work/next -> packs/, manifest.json (shipping step, after listening)
 
-Balance: every instrument sits HEADROOM dB below where it sat in the 2026-12-22 edition, measured on the parts the app really
-plays (recorded/calibrate.py). The app's master bus gives the level back without clipping. Trims live in recorded/levels.json.
+Balance: --level puts a rebuilt instrument exactly where the installed one sits, measured on the parts the app really plays
+(recorded/calibrate.py). tools/roles.py shows every part's place in the mix. The whole library sits HEADROOM dB below full level,
+and the app's master bus gives that back without clipping. Trims live in recorded/levels.json.
 """
 import argparse, hashlib, json, os, re, sys, time
 from pathlib import Path
@@ -115,7 +116,8 @@ def level(key):
     from recorded.calibrate import integrated, parts
     from recorded.play import render_many
     twin = SIBLING.get(key)
-    ref = OLD / ('128-000.sf3' if key.startswith('128') else file_of(twin or key))
+    # Sit where the installed edition sits. Its balance was checked part by part against the live app (tools/roles.py).
+    ref = PACKS / file_of(twin or key)
     for _ in range(2):
         if twin:
             new, todo = str(build(key)), parts(int(twin.split(':')[1]), limit=8)
@@ -126,7 +128,7 @@ def level(key):
         if key.startswith('128'):
             kit = int(key.split(':')[1])
             res = {s: v for s, v in res.items() if KIT_OF.get(s, 0) == kit} or res
-        d = float(np.median([b - a for a, b in res.values()])) - HEADROOM
+        d = float(np.median([b - a for a, b in res.values()]))
         print(f'        {key} off by {-d:+.1f} dB over {len(res)} parts', flush=True)
         if abs(d) < .3:
             break

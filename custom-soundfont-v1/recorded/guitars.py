@@ -687,7 +687,7 @@ def _driven(p):
                     reverb=0 if p==29 else .016,attack=.00065,
                     vel_to_cutoff_cents=-1500,cutoff_hz=13500)
         offset = (POWER_GAIN[p]-4.65 if power else 0)-WORKING[p]
-        offset += (-3.65 if power else 6.35) if p==30 else (-3.7 if power else .2)
+        offset += (-3.65 if power else 6.35) if p==30 else (-2.2 if power else .2)
         if upper:
             # Unmuted single notes outside the low-string passage keep
             # the original drive response, release and velocity law.

@@ -10,7 +10,7 @@ The sound library of the backing tracks. Every instrument is ours: built from CC
 
     export PYTHONUTF8=1                             # Windows
     python recorded/fetch.py                        # CC0 recordings -> .cache/sources (about 9 GB, licence checked, pinned)
-    python recorded/build.py --level                # all packs -> .work/next, each levelled against the approved balance
+    python recorded/build.py --level                # all packs -> .work/next, each levelled against the installed one
     python recorded/build.py --level 0:32 128:0     # or just some
     python recorded/build.py --install              # .work/next -> packs/ + manifest.json
     node tools/stems.mjs                            # what every catalogue style plays, with the app's own engine
