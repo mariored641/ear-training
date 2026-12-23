@@ -1,0 +1,63 @@
+{
+ "source": "custom-soundfont-v1/recorded/exercises.py",
+ "licence": "our own sounds, from CC0 recordings",
+ "files": {
+  "piano": [
+   "C2",
+   "E2",
+   "Gs2",
+   "C3",
+   "E3",
+   "Gs3",
+   "C4",
+   "E4",
+   "Gs4",
+   "C5",
+   "E5",
+   "Gs5",
+   "C6",
+   "E6"
+  ],
+  "guitar": [
+   "E2",
+   "A2",
+   "D3",
+   "F3",
+   "G3",
+   "As3",
+   "C4",
+   "D4",
+   "E4",
+   "G4",
+   "B4",
+   "Ds5",
+   "G5"
+  ],
+  "bass": [
+   "A1",
+   "C2",
+   "Ds2",
+   "Fs2",
+   "A2",
+   "C3",
+   "Ds3",
+   "Fs3",
+   "A3",
+   "C4"
+  ],
+  "drums": [
+   "kick",
+   "snare",
+   "hat",
+   "openHat",
+   "ride",
+   "rim",
+   "tom",
+   "floorTom",
+   "clap",
+   "shaker",
+   "cowbell",
+   "clave"
+  ]
+ }
+}

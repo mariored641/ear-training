@@ -1,9 +1,10 @@
 import * as Tone from 'tone';
 import { RhythmScheduler } from './RhythmScheduler.js';
-import { VEL } from './drumModel.js';
+import { LANE_ORDER, VEL } from './drumModel.js';
+import { fromOnset } from './fromOnset.js';
+import { drumUrl } from '../../constants/ownSamples.js';
 
-// Kick, snare and closed hat are samples; the rest are synthesised on the fly.
-const SAMPLES = { kick: 'kick', snare: 'snare', hat: 'hihat' };
+// Every lane is a recorded hit of the studio kit; the synth below stands in for one that did not load.
 const VELOCITY_GAIN = { [VEL.ghost]: 0.22, [VEL.normal]: 0.6, [VEL.accent]: 1 };
 const METAL = [263, 400, 421, 474, 587, 845];
 const MAX_VOICES = 256;
@@ -40,12 +41,12 @@ class DrumPlayer {
       });
     }
     // A missing sample must not block playback: the synth stands in for it.
-    this.samples ??= Promise.all(Object.entries(SAMPLES).map(async ([lane, file]) => {
+    this.samples ??= Promise.all(LANE_ORDER.map(async lane => {
       try {
-        const audio = await Tone.ToneAudioBuffer.fromUrl(`/audio/drum-kit/${file}.mp3`);
-        this.buffers[lane] = audio.get();
+        const audio = await Tone.ToneAudioBuffer.fromUrl(drumUrl(lane));
+        this.buffers[lane] = fromOnset(audio.get(), this.context);
       } catch (error) {
-        console.warn(`Drum sample ${file} failed to load`, error);
+        console.warn(`Drum sample ${lane} failed to load`, error);
       }
     }));
     await this.samples;
@@ -197,6 +198,7 @@ class DrumPlayer {
       this.openHat.amp.gain.setTargetAtTime(0, voice.start, 0.012);
     }
     if (this.buffers[lane]) {
+      if (lane === 'openHat') this.openHat = voice;
       voice.amp.gain.setValueAtTime(level, voice.start);
       const src = this.context.createBufferSource();
       src.buffer = this.buffers[lane];

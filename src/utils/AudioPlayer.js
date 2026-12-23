@@ -1,23 +1,31 @@
 import * as Tone from 'tone';
+import { GUITAR, PIANO } from '../constants/ownSamples';
+import { startAudio } from './startAudio';
 
 /**
  * Centralized audio management using Tone.js with high-quality samples
- * Uses gleitz/midi-js-soundfonts for realistic piano and guitar sounds
+ * Piano and guitar are our own recordings, served by the app (constants/ownSamples.js)
  */
 class AudioPlayer {
   constructor() {
     this.sampler = null;
     this.initialized = false;
+    this.starting = null; // the promise of init(), shared by everybody who calls it
     this.currentInstrument = 'piano'; // 'piano' or 'guitar'
     this.isLoading = false;
   }
 
-  async init() {
-    if (this.initialized) return;
-
-    await Tone.start();
-    await this.createSampler(this.currentInstrument);
-    this.initialized = true;
+  /** Everybody who asks while it is still loading waits for the same start. */
+  init() {
+    this.starting ??= (async () => {
+      await startAudio();
+      await this.createSampler(this.currentInstrument);
+      this.initialized = true;
+    })().catch(error => {
+      this.starting = null;
+      throw error;
+    });
+    return this.starting;
   }
 
   /**
@@ -32,35 +40,10 @@ class AudioPlayer {
 
     this.isLoading = true;
 
-    // Using Tone.js official Salamander piano samples
-    let baseInstrumentUrl, samples;
-
-    if (instrument === 'guitar') {
-      // For guitar, using gleitz soundfonts
-      baseInstrumentUrl = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/';
-      samples = {
-        'E2': 'E2.mp3',
-        'A2': 'A2.mp3',
-        'D3': 'D3.mp3',
-        'G3': 'G3.mp3',
-        'B3': 'B3.mp3',
-        'E4': 'E4.mp3'
-      };
-    } else {
-      // Using Tone.js Salamander piano samples (known to work)
-      baseInstrumentUrl = 'https://tonejs.github.io/audio/salamander/';
-      samples = {
-        C3: 'C3.mp3',
-        C4: 'C4.mp3',
-        C5: 'C5.mp3'
-      };
-    }
-
     return new Promise((resolve, reject) => {
       try {
         this.sampler = new Tone.Sampler({
-          urls: samples,
-          baseUrl: baseInstrumentUrl,
+          ...(instrument === 'guitar' ? GUITAR : PIANO),
           onload: () => {
             this.isLoading = false;
             console.log(`${instrument} samples loaded successfully`);
@@ -203,6 +186,7 @@ class AudioPlayer {
       this.sampler.dispose();
       this.sampler = null;
       this.initialized = false;
+    this.starting = null;
     }
   }
 }

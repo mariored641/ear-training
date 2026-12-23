@@ -42,7 +42,7 @@ export default function CallAndResponse({ settings, onActiveChange }) {
   // Sound choice / bass note: reload sound; engine will pick it up on next beat.
   useEffect(() => {
     if (appState !== S.IDLE) {
-      rhythmAudio.loadSound(soundChoice, bassNote);
+      rhythmAudio.loadSound(soundChoice);
     }
   }, [soundChoice, bassNote, appState]);
 

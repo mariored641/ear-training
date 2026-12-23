@@ -184,30 +184,17 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /^https:\/\/tonejs\.github\.io\/audio\/.*/i,
+            // Piano, guitar, bass and drums of the exercises: once heard, they also work offline.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/audio/own-v1/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'audio-samples-tonejs',
+              cacheName: 'own-samples-v1',
               expiration: {
-                maxEntries: 100,
+                maxEntries: 80,
                 maxAgeSeconds: 60 * 60 * 24 * 365
               },
               cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/gleitz\.github\.io\/midi-js-soundfonts\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'audio-samples-gleitz',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 365
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
+                statuses: [200]
               }
             }
           },

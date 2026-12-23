@@ -106,10 +106,11 @@ const ExerciseG1 = () => {
 
   const loadMelody = useCallback(async (qNum = 1, autoplay = true) => {
     try {
-      await AudioPlayer.setInstrument('guitar');
+      // The melody first: after a refresh the guitar only loads at the first touch, which may be the play button itself.
       const settings = buildSettings();
       const melody = getMelody(settings.source, settings, qNum - 1);
       melodyRef.current = melody;
+      await AudioPlayer.setInstrument('guitar');
       setSessionState(prev => ({ ...prev, currentMelody: melody, currentNoteIndex: 0, markedNotes: [], highlightedNote: null, noteAttempts: {} }));
       if (autoplay) setTimeout(() => {
         if (!isPlayingRef.current && melodyRef.current) {

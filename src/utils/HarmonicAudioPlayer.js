@@ -1,6 +1,8 @@
 import * as Tone from 'tone';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS, getInversion, getChordWithTensions } from '../constants/harmonicDefaults';
 import { getCadence } from '../constants/cadenceDefinitions';
+import { GUITAR, PIANO } from '../constants/ownSamples';
+import { startAudio } from './startAudio';
 
 function resolveChordNotes(chord) {
   if (Array.isArray(chord)) return chord;
@@ -18,24 +20,30 @@ function resolveChordNotes(chord) {
 class HarmonicAudioPlayer {
   constructor() {
     this.initialized = false;
+    this.starting = null; // the promise of init(), shared by everybody who calls it
     this.instrument = 'piano';
     this.sampler = null; // For chords and single notes (4A, 4C)
     this.melodySampler = null; // For melody notes (4B)
     this.pianoSampler = null; // Always available for chords
   }
 
-  async init() {
-    if (this.initialized) return;
+  /** Everybody who asks while it is still loading waits for the same start. */
+  init() {
+    this.starting ??= (async () => {
+      await startAudio();
 
-    await Tone.start();
+      // Load piano sampler for chords (always available)
+      await this.loadPianoSampler();
 
-    // Load piano sampler for chords (always available)
-    await this.loadPianoSampler();
+      // Load main instrument
+      await this.loadInstrument(this.instrument);
 
-    // Load main instrument
-    await this.loadInstrument(this.instrument);
-
-    this.initialized = true;
+      this.initialized = true;
+    })().catch(error => {
+      this.starting = null;
+      throw error;
+    });
+    return this.starting;
   }
 
   async loadPianoSampler() {
@@ -44,13 +52,7 @@ class HarmonicAudioPlayer {
     }
 
     this.pianoSampler = new Tone.Sampler({
-      urls: {
-        C4: 'C4.mp3',
-        'D#4': 'Ds4.mp3',
-        'F#4': 'Fs4.mp3',
-        A4: 'A4.mp3',
-      },
-      baseUrl: 'https://tonejs.github.io/audio/salamander/',
+      ...PIANO,
       release: 1
     }).toDestination();
 
@@ -79,13 +81,7 @@ class HarmonicAudioPlayer {
       console.log('[HarmonicAudioPlayer] Creating piano sampler');
       // Piano sampler with good harmonic clarity
       this.sampler = new Tone.Sampler({
-        urls: {
-          C4: 'C4.mp3',
-          'D#4': 'Ds4.mp3',
-          'F#4': 'Fs4.mp3',
-          A4: 'A4.mp3',
-        },
-        baseUrl: 'https://tonejs.github.io/audio/salamander/',
+        ...PIANO,
         release: 1
       }).toDestination();
 
@@ -93,17 +89,9 @@ class HarmonicAudioPlayer {
       console.log('[HarmonicAudioPlayer] Piano sampler loaded');
     } else if (instrument === 'guitar') {
       console.log('[HarmonicAudioPlayer] Creating guitar sampler');
-      // Guitar sampler - using gleitz soundfonts (acoustic nylon guitar)
+      // Nylon guitar
       this.sampler = new Tone.Sampler({
-        urls: {
-          'E2': 'E2.mp3',
-          'A2': 'A2.mp3',
-          'D3': 'D3.mp3',
-          'G3': 'G3.mp3',
-          'B3': 'B3.mp3',
-          'E4': 'E4.mp3'
-        },
-        baseUrl: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/',
+        ...GUITAR,
         release: 1
       }).toDestination();
 
@@ -366,6 +354,7 @@ class HarmonicAudioPlayer {
     }
     this.melodySampler = null;
     this.initialized = false;
+    this.starting = null;
   }
 }
 

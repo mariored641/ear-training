@@ -10,11 +10,7 @@
  */
 
 import * as Tone from 'tone';
-
-const GLEITZ_BASE =
-  'https://gleitz.github.io/midi-js-soundfonts/MusyngKite/electric_bass_finger-mp3';
-const TONEJS_DRUMS =
-  'https://tonejs.github.io/audio/drum-samples/acoustic-kit';
+import { BASS, drumUrl } from '../constants/ownSamples';
 
 class RhythmTrainingAudio {
   constructor() {
@@ -24,7 +20,6 @@ class RhythmTrainingAudio {
     this._bass = null;
     this._snare = null;
     this._kick = null;
-    this._currentBassNote = null;
     this._currentSound = null;
   }
 
@@ -42,11 +37,8 @@ class RhythmTrainingAudio {
   }
 
   // ── Load pattern sounds ────────────────────────────────────────
-  async loadSound(soundChoice, bassNote = 'A') {
-    if (
-      soundChoice === this._currentSound &&
-      (soundChoice !== 'bass' || bassNote === this._currentBassNote)
-    ) return;
+  async loadSound(soundChoice) {
+    if (soundChoice === this._currentSound) return;
 
     this._disposePatternSounds();
     this._currentSound = soundChoice;
@@ -64,28 +56,14 @@ class RhythmTrainingAudio {
     }
 
     if (soundChoice === 'bass') {
-      this._currentBassNote = bassNote;
-      const enharmonic = {
-        'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb',
-      };
-      const toUrl = (note) => {
-        const base = note.slice(0, -1);
-        const oct  = note.slice(-1);
-        return `${GLEITZ_BASE}/${(enharmonic[base] || base)}${oct}.mp3`;
-      };
-      const oct2 = `${bassNote}2`;
-      const oct3 = `${bassNote}3`;
-      this._bass = new Tone.Sampler({
-        urls: { [oct2]: toUrl(oct2), [oct3]: toUrl(oct3) },
-        release: 1,
-      }).toDestination();
+      this._bass = new Tone.Sampler({ ...BASS, release: 1 }).toDestination();
       this._bass.volume.value = -2;
       await Tone.loaded();
     }
 
     if (soundChoice === 'drums') {
-      this._snare = new Tone.Player({ url: `${TONEJS_DRUMS}/snare.mp3`, volume: -2 }).toDestination();
-      this._kick  = new Tone.Player({ url: `${TONEJS_DRUMS}/kick.mp3`,  volume: -4 }).toDestination();
+      this._snare = new Tone.Player({ url: drumUrl('snare'), volume: -2 }).toDestination();
+      this._kick  = new Tone.Player({ url: drumUrl('kick'),  volume: -4 }).toDestination();
       await Tone.loaded();
     }
   }
@@ -96,7 +74,6 @@ class RhythmTrainingAudio {
     if (this._snare)     { this._snare.dispose();     this._snare = null; }
     if (this._kick)      { this._kick.dispose();      this._kick = null; }
     this._currentSound = null;
-    this._currentBassNote = null;
   }
 
   // ── Low-level sound triggers ───────────────────────────────────
@@ -158,7 +135,7 @@ class RhythmTrainingAudio {
     onBeat, onWaiting, onRecording, onComplete,
   }) {
     await this.init();
-    await this.loadSound(soundChoice, bassNote);
+    await this.loadSound(soundChoice);
 
     Tone.Transport.stop();
     Tone.Transport.cancel();
@@ -304,7 +281,7 @@ class RhythmTrainingAudio {
   // ── Ensure Transport is running (for Call & Response start) ───
   async startTransport(bpm, soundChoice, bassNote) {
     await this.init();
-    await this.loadSound(soundChoice, bassNote);
+    await this.loadSound(soundChoice);
     Tone.Transport.stop();
     Tone.Transport.cancel();
     Tone.Transport.bpm.value = bpm;

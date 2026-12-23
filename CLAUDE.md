@@ -231,11 +231,13 @@ Production: https://ear-training-rose.vercel.app
 
 | חטיבה | Player | סמפלים |
 |---|---|---|
-| שמיעה מוזיקלית — מלודי/סולפז'/גיטרה | `utils/AudioPlayer.js` | Salamander piano + gleitz guitar |
-| שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | Salamander piano + gleitz guitar |
+| שמיעה מוזיקלית — מלודי/סולפז'/גיטרה | `utils/AudioPlayer.js` | פסנתר וגיטרה שלנו (`constants/ownSamples.js`) |
+| שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | פסנתר וגיטרה שלנו (`constants/ownSamples.js`) |
 | קצב | `utils/RhythmAudioPlayer.js` | Tone.js synths (click/woodblock) |
-| הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock / bass / drums |
+| הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock (סינתזה) / בס ותופים שלנו |
 | באקינג טראקס + ריאקטיבי | `lib/style-engine/BackingTrackEngine.js` + `lib/soundfont/SoundFontPlayer.js` | Custom SF3 packs (FluidSynth WASM + libsndfile) |
+
+**צלילי התרגילים** (`public/audio/own-v1`, ‏1.1MB): 14 תווי פסנתר, 13 גיטרה, 10 בס ו־12 תופים, מנוגנים מהספרייה שלנו ב־`python custom-soundfont-v1/recorded/exercises.py`. שום צליל לא נטען מאתר אחר (`unit-tests/ownSamples.test.js` בודק). שינוי צליל = שם תיקייה חדש, כי הדפדפן שומר את הקבצים לשנה. הפעלת אודיו רק דרך `utils/startAudio.js`: אחרי רענון הדפדפן חוסם קול עד הנגיעה הראשונה.
 
 ---
 
