@@ -456,6 +456,9 @@ export async function ensurePresets(presets, onProgress) {
   if (isPackLibrary(_currentLibrary)) await loadPacks(_currentLibrary, presets, onProgress)
 }
 
+/** Output level of the synth, before the master bus. */
+export const SYNTH_GAIN = 1.5
+
 /** Files of the instruments that may stay loaded, in bytes. Decoded, an instrument takes some twelve times its file. */
 const KEEP_LOADED = 15e6
 
@@ -602,6 +605,10 @@ function ensureSynth(onProgress) {
       _audioNode = _synth.createAudioNode(_audioCtx, 1024)
       _useWorklet = false
     }
+
+    // The level every library and the master bus were set for. The synth's own default is a third of it, so whoever
+    // forgot to set it played 6 to 9 dB softer, but only until a backing track had run.
+    _synth.setGain(SYNTH_GAIN)
 
     // 4. synth → master bus → analyser (crackling detection, capture) → speakers
     _analyser = _audioCtx.createAnalyser()
@@ -911,6 +918,15 @@ export function setChannelVolume(channel, gain) {
   if (!_synth) return
   const cc7 = Math.max(0, Math.min(127, Math.round(gain * 127)))
   _synth.midiControl(channel, 7, cc7)
+}
+
+/**
+ * Make a channel ready for one held sound: its level, in the centre, in the usual room. A band style that ran before
+ * leaves its own volume, pan and sends behind.
+ */
+export function plainChannel(channel, volume) {
+  setChannelVolume(channel, volume)
+  for (const [cc, value] of [[10, 64], [91, 40], [93, 0]]) midiControl(channel, cc, value)
 }
 
 // ---- Crackling Detection ----

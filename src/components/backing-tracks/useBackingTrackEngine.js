@@ -1312,11 +1312,8 @@ export function useBackingTrackEngine() {
         ambientChannelRef.current = channel
         SFP.programChange(channel, gm)
         SFP.setMasterStyle(styleMaster(genreRef.current))
-        // Level and place in the room as for every other style. Without this a pad chosen first came out 12 dB too soft,
-        // and one chosen after a band inherited that band's volume and pan on its channel.
-        SFP.setGain(1.5)
-        SFP.setChannelVolume(channel, AMBIENT_VOLUME)
-        for (const [cc, value] of [[10, 64], [91, 40], [93, 0]]) SFP.midiControl(channel, cc, value)
+        SFP.setGain(SFP.SYNTH_GAIN)
+        SFP.plainChannel(channel, AMBIENT_VOLUME)
         setBeatsPerBar(4)
         beatsPerBarRef.current = 4
         setPlaybackPhase('main')
@@ -1389,7 +1386,7 @@ export function useBackingTrackEngine() {
 
       engine.setTempo(bpm)
       // Master gain stays at a safe headroom; per-channel volumes are handled below.
-      engine.setGain(1.5)
+      engine.setGain(SFP.SYNTH_GAIN)
       applyAllVolumes(volumesRef.current)
 
       // One chord per bar (or half-bar if beats:2), variable beat duration

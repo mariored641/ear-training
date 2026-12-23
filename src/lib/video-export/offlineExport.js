@@ -26,7 +26,7 @@ import { drawFrame, createAssets } from './renderFrame.js'
 import { sanitizeSettings, RESOLUTIONS } from './exportPlan.js'
 
 export const TAIL_SEC = 1.5          // let the last notes ring out (live exporter waits ~0.9 s)
-const MASTER_GAIN = 1.5              // same as useBackingTrackEngine.play()
+const MASTER_GAIN = SFP.SYNTH_GAIN   // same as useBackingTrackEngine.play()
 
 // Band arrangements use the bar scheduler. Keep its count-in, repetition
 // boundaries, final hit and channel assignments identical to live playback.

@@ -91,6 +91,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
   // ---- end-of-session bell (uses an extra channel) ----
   const playEndBell = useCallback(() => {
     const bellCh = 14;
+    SFP.plainChannel(bellCh, 0.7);
     SFP.programChange(bellCh, END_BELL_PROGRAM);
     const now = SFP.getAudioContext?.()?.currentTime ?? 0;
     SFP.noteOn(bellCh, 76, 80);
@@ -173,9 +174,11 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
     }
     SFP.resumeAudio?.();
     SFP.setMasterStyle();                 // a backing track may have left its own level
+    SFP.setGain(SFP.SYNTH_GAIN);
 
     // 2. apply sound (program change on the chosen channel)
     channelRef.current = soundDef.channel;
+    SFP.plainChannel(soundDef.channel, 0.7);
     SFP.programChange(soundDef.channel, soundDef.gm);
 
     // 3. resolve key for diatonic mode

@@ -86,3 +86,21 @@ test('changing to the guitar while the piano loads really gives the guitar', asy
   await expect.poll(() => [...seen.own].filter(p => p.includes('/guitar/')).length, { timeout: 8000 }).toBeGreaterThan(9)
 })
 
+test('reactive exercise opened first: its chord is as loud as after a backing track', async ({ page }) => {
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () { return window.testAnalyser = create.call(this) }
+  })
+  await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
+  await page.goto('/exercise/R1')
+  await page.getByRole('button', { name: /start|play|begin/i }).first().click()
+  await expect.poll(() => page.evaluate(() => !!window.testAnalyser), { timeout: 15000 }).toBe(true)
+  await page.waitForTimeout(3000)
+  const rms = await page.evaluate(async () => {
+    const block = new Float32Array(window.testAnalyser.fftSize)
+    let sum = 0, n = 0
+    for (let i = 0; i < 50; i++) { window.testAnalyser.getFloatTimeDomainData(block); for (const v of block) { sum += v * v; n++ } await new Promise(r => setTimeout(r, 40)) }
+    return 20 * Math.log10(Math.sqrt(sum / n) + 1e-9)
+  })
+  expect(rms).toBeGreaterThan(-29)              // measured before the fix: -31 when nothing had played, -24 after a band
+})
