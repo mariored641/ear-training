@@ -45,6 +45,7 @@ const browserIO = {
   setChannelVolume: (channel, gain) => SFP.setChannelVolume(channel, gain),
   midiControl:      (channel, cc, value) => SFP.midiControl(channel, cc, value),
   createClock:      () => new BackingTrackClock(SFP.getAudioContext()),
+  hasPowerChords:   () => !!SFP.getCurrentLibrary()?.powerChords,     // asked per note: the A/B lab swaps libraries mid-song
 }
 
 export class BackingTrackEngine extends BackingTrackEngineCore {

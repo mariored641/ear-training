@@ -6,7 +6,7 @@
  *   1. drives the real BackingTrackEngine state machine beat by beat (same intro / main parts /
  *      fills / ending, same note generation) and collects its note events on a timeline;
  *   2. renders the audio with a second, offline FluidSynth that has the same instrument packs,
- *      presets, reverb, master gain and channel volumes as the live player;
+ *      presets, reverb, master bus, master gain and channel volumes as the live player;
  *   3. renders one frame per beat with the same renderFrame/buildScene as the live export
  *      (the picture only changes on beats), each frame held until the next beat.
  * The caller (scripts/batch-export-lesson-videos.mjs) muxes frames + audio with ffmpeg.
@@ -18,8 +18,9 @@ import { PRESETS as HUMAN_PRESETS } from '../style-engine/Humanizer.js'
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import {
   GENRE_CATALOG, templateSounds, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
-  CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
+  powerChordChannels, registerStyleInstruments, styleMaster, CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
 } from '../../components/backing-tracks/useBackingTrackEngine.js'
+import { drumKitFor } from '../../constants/drumKits.js'
 import { buildScene } from './scene.js'
 import { drawFrame, createAssets } from './renderFrame.js'
 import { sanitizeSettings, RESOLUTIONS } from './exportPlan.js'
@@ -35,6 +36,7 @@ function driveBand(engine, tempo, repetitions, maxSec) {
   offline.setTempo(tempo)
   offline.setChordProgression(engine._progression)
   offline.setPlannedPasses(repetitions)
+  if (SFP.getCurrentLibrary()?.powerChords) offline.setPowerChordChannels(engine._powerChannels)
   const beats = []
   let currentBar = 0
   offline.onBeat = ({ beat, loopBeat, pass = 0 }) => {
@@ -118,6 +120,7 @@ export function driveOffline(engine, { tempo, beatsPerBar = 4, repetitions, maxS
 /** Load style, instruments and progression exactly like the app's Play button does. */
 export async function prepareEngine({ genre, tempo, chords }) {
   const style = await loadStyleById(genre)
+  registerStyleInstruments(genre, style)
   const engine = new BackingTrackEngine()
   engine.setStyle(style)
   const human = GENRE_CATALOG.flatMap(c => c.subtypes).find(s => s.id === genre)?.human
@@ -135,6 +138,10 @@ export async function prepareEngine({ genre, tempo, chords }) {
       await SFP.programChange(Number(channel), program)
     }
   }
+  const kit = drumKitFor(genre)
+  await SFP.programChange(9, kit.program, kit.bank)
+  SFP.setMasterStyle(styleMaster(genre))
+  engine.setPowerChordChannels(powerChordChannels(genre, style))
   engine.setTempo(tempo)
   engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar })))
   engine.setSkipIntro(false)
@@ -176,10 +183,11 @@ export async function renderAudio(events, durationSec, sampleRate = 48000, style
   }
   for (const e of sorted) {
     renderTo(Math.min(total, Math.max(0, Math.round(e.t * sampleRate))))
-    if (e.type === 'on') synth.midiNoteOn(e.channel, e.pitch, e.velocity)
-    else synth.midiNoteOff(e.channel, e.pitch)
+    if (e.type === 'on') synth.midiNoteOn(e.channel, SFP.playableKeyNumber(e.channel, e.pitch), e.velocity)
+    else synth.midiNoteOff(e.channel, SFP.playableKeyNumber(e.channel, e.pitch))
   }
   renderTo(total)
+  SFP.masterRecording(left, right, sampleRate)
   try { synth.close() } catch { /* already closed */ }
   return { left, right, sampleRate }
 }

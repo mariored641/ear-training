@@ -23,7 +23,12 @@
  */
 
 import { Synthesizer, AudioWorkletNodeSynthesizer } from 'js-synthesizer'
-import { getDefaultLibrary, isPackLibrary, LEGACY_CACHE_KEYS } from './SoundFontRegistry'
+import {
+  getDefaultLibrary, isPackLibrary, isStalePackKey, presetOrFallback, DEFAULT_REVERB, LEGACY_CACHE_KEYS,
+} from './SoundFontRegistry'
+import { MasterBus } from './masterBus'
+import masterBusUrl from './masterBus.js?url'
+import { HAND_TO_GM } from '../style-engine/latinKit'
 import i18n from '../../i18n/index.js'
 import {
   SoundLoadError, withRetry, withTimeout, fetchBuffer, looksLikeSoundFont,
@@ -87,14 +92,21 @@ async function saveToCache(cacheKey, buffer) {
 }
 
 let _legacyCleanupDone = false
-/** מוחק מה-IndexedDB את ה-SF2 הישן (356MB) שנשמר אצל משתמשים — פעם אחת לסשן */
+/** מוחק מה-IndexedDB את ה-SF2 הישן (356MB) ואת החבילות של מהדורות קודמות של הספרייה — פעם אחת לסשן */
 async function cleanupLegacyCache() {
   if (_legacyCleanupDone) return
   _legacyCleanupDone = true
   try {
     const db = await openIDB()
     const tx = db.transaction(IDB_STORE, 'readwrite')
-    for (const key of LEGACY_CACHE_KEYS) tx.objectStore(IDB_STORE).delete(key)
+    const store = tx.objectStore(IDB_STORE)
+    for (const key of LEGACY_CACHE_KEYS) store.delete(key)
+    // every edition of the library has its own revision in the key: keep only the current one
+    const { cacheKey } = getDefaultLibrary()
+    const stale = key => isStalePackKey(key, cacheKey)
+    const keys = store.getAllKeys()
+    keys.onsuccess = () => keys.result.filter(stale).forEach(key => store.delete(key))
+    Object.keys(localStorage).filter(key => key.startsWith('sfp:manifest:') && stale(key.slice(13) + ':')).forEach(key => localStorage.removeItem(key))
   } catch {
     // not critical
   }
@@ -124,7 +136,7 @@ export const CHANNELS = {
   DRUMS: 9,  // MIDI channel 10 = channel index 9
 }
 
-/** ערכת התופים (GM bank 128) — היחידה שנמצאת ב-packs */
+/** ערכת התופים הרגילה (GM bank 128). לסגנונות יש ערכות משלהם: src/constants/drumKits.js */
 export const DRUM_KIT = Object.freeze({ bank: 128, program: 0 })
 
 /** התוכניות שכל ערוץ מקבל כברירת מחדל */
@@ -154,12 +166,17 @@ let _swapPromise = null
 let _fullSfontId = null
 // pack mode: 'bank:program' → sfontId
 const _packSfonts = new Map()
-const _packLoads = new Map()        // 'bank:program' → Promise<void>
+const _packLoads = new Map()        // 'library|bank:program' → Promise<void>
 const _downloads = new Map()        // cacheKey → Promise<void> (download → IndexedDB)
 let _manifestPromise = null
 let _manifestBaseUrl = null
+let _manifest = null                // the resolved manifest of _manifestBaseUrl
 // desired preset per channel (survives late pack loads / library swaps)
 const _channelPresets = new Map(DEFAULT_CHANNEL_PRESETS)
+
+// ---- Master bus (between the synth and the speakers) ----
+let _master = null                  // { node, set({ on, trimDb, warmDb }) }
+let _masterStyle = { trimDb: 0, warmDb: 0 }
 
 // ---- Crackling detector ----
 let _analyser = null
@@ -244,6 +261,7 @@ const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1)
 function getManifest(library) {
   if (!_manifestPromise || _manifestBaseUrl !== library.baseUrl) {
     _manifestBaseUrl = library.baseUrl
+    _manifest = null
     const url = `${library.baseUrl}/manifest.json`
     const lsKey = `sfp:manifest:${library.cacheKey}`
     // 'no-cache' = revalidate (cheap 304) — the .sf3 files themselves are immutable
@@ -273,8 +291,16 @@ function getManifest(library) {
         _manifestPromise = null
         throw err
       })
+    const { baseUrl } = library
+    _manifestPromise.then(m => { if (_manifestBaseUrl === baseUrl) _manifest = m }, () => {})
   }
   return _manifestPromise
+}
+
+/** 'bank:program' that really plays for a preset: itself, or the closest one this library has. */
+function playableKey(preset, manifest = _manifest) {
+  const key = presetKey(preset)
+  return manifest?.packs ? presetOrFallback(key, k => k in manifest.packs) : key
 }
 
 const packCacheKey = (library, file) => `${library.cacheKey}:${file}`
@@ -336,11 +362,15 @@ async function fetchPackBuffers(library, keys, onProgress, { skipCache = false }
 
 function selectPreset(channel, { bank = 0, program }) {
   if (!_synth) return false
-  let sfontId
-  if (_fullSfontId !== null) sfontId = _fullSfontId
-  else sfontId = _packSfonts.get(presetKey({ bank, program }))
-  if (sfontId === undefined || sfontId === null) return false
-  _synth.midiProgramSelect(channel, sfontId, bank, program)
+  if (_fullSfontId !== null) {
+    if (bank === 128 && program) _synth.midiProgramSelect(channel, _fullSfontId, 128, 0)   // stays, if it has no such kit
+    _synth.midiProgramSelect(channel, _fullSfontId, bank, program)
+    return true
+  }
+  const key = playableKey({ bank, program })
+  const sfontId = _packSfonts.get(key)
+  if (sfontId === undefined) return false
+  _synth.midiProgramSelect(channel, sfontId, ...key.split(':').map(Number))
   return true
 }
 
@@ -353,12 +383,14 @@ function reapplyChannelPresets() {
 
 /** טוען packs לספרייה נתונה (פנימי — לא מחכה ל-_libraryPromise) */
 async function loadPacks(library, presets, onProgress) {
-  const keys = [...new Set((presets || []).map(presetKey))]
+  const manifest = await getManifest(library)
+  const keys = [...new Set((presets || []).map(p => playableKey(p, manifest)))]
   const waits = []
   const toLoad = []
+  const jobKey = key => `${library.id}|${key}`          // a pending load belongs to the library it was asked for
   for (const key of keys) {
-    if (_packSfonts.has(key)) continue
-    if (_packLoads.has(key)) waits.push(_packLoads.get(key))
+    if (_currentLibrary === library && _packSfonts.has(key)) continue
+    if (_packLoads.has(jobKey(key))) waits.push(_packLoads.get(jobKey(key)))
     else toLoad.push(key)
   }
 
@@ -385,12 +417,16 @@ async function loadPacks(library, presets, onProgress) {
             throw new SoundLoadError(`Could not load instrument ${key}`, { cause: err })
           }
         }
+        if (_currentLibrary !== library) {              // swapped while this pack was being decoded
+          _synth.unloadSFontAsync(id).catch(() => {})
+          return
+        }
         _packSfonts.set(key, id)
       }
       reapplyChannelPresets()
     })()
-    const tracked = job.finally(() => { for (const k of toLoad) _packLoads.delete(k) })
-    for (const k of toLoad) _packLoads.set(k, tracked)
+    const tracked = job.finally(() => { for (const k of toLoad) _packLoads.delete(jobKey(k)) })
+    for (const k of toLoad) _packLoads.set(jobKey(k), tracked)
     waits.push(tracked)
   }
 
@@ -418,7 +454,7 @@ export async function ensurePresets(presets, onProgress) {
 export function arePresetsLoaded(presets) {
   if (!_synth) return false
   if (_fullSfontId !== null) return true
-  return (presets || []).every(p => _packSfonts.has(presetKey(p)))
+  return (presets || []).every(p => _packSfonts.has(playableKey(p)))
 }
 
 /**
@@ -431,7 +467,7 @@ export async function prefetchPresets(presets) {
   try {
     const manifest = await getManifest(library)
     await Promise.all((presets || []).map(async (p) => {
-      const pack = manifest.packs[presetKey(p)]
+      const pack = manifest.packs[playableKey(p, manifest)]
       if (!pack) return
       const cacheKey = packCacheKey(library, pack.file)
       if (_downloads.has(cacheKey)) return _downloads.get(cacheKey)
@@ -508,15 +544,7 @@ function ensureSynth(onProgress) {
 
     // 2. AudioContext
     _audioCtx = new AudioContext()
-
-    // Reverb settings for both paths
-    const reverbSettings = {
-      reverbActive: true,
-      reverbRoomSize: 0.4,
-      reverbDamp: 0.4,
-      reverbWidth: 0.5,
-      reverbLevel: 0.3,
-    }
+    const room = getDefaultLibrary().reverb ?? DEFAULT_REVERB
 
     // 3. Try AudioWorklet first (synthesis off main thread = no crackling)
     try {
@@ -525,7 +553,9 @@ function ensureSynth(onProgress) {
       await _audioCtx.audioWorklet.addModule('/js-synthesizer.worklet.min.js')
 
       _synth = new AudioWorkletNodeSynthesizer()
-      _synth.init(_audioCtx.sampleRate, reverbSettings)
+      _synth.init(_audioCtx.sampleRate, {
+        reverbActive: true, reverbRoomSize: room.room, reverbDamp: room.damp, reverbWidth: room.width, reverbLevel: room.level,
+      })
       _audioNode = _synth.createAudioNode(_audioCtx)
       _useWorklet = true
       console.log('[SFP] Using AudioWorklet — synthesis off main thread')
@@ -535,16 +565,16 @@ function ensureSynth(onProgress) {
       _synth = new Synthesizer()
       _synth.init(_audioCtx.sampleRate)
       _audioNode = _synth.createAudioNode(_audioCtx, 1024)
-      _synth.setReverb(0.4, 0.4, 0.5, 0.3)
-      _synth.setReverbOn(true)
       _useWorklet = false
     }
 
-    // 4. Connect through AnalyserNode for crackling detection
+    // 4. synth → master bus → analyser (crackling detection, capture) → speakers
     _analyser = _audioCtx.createAnalyser()
     _analyser.fftSize = 2048
-    _audioNode.connect(_analyser)
+    _master = await createMaster(_audioCtx)
+    _audioNode.connect(_master.node).connect(_analyser)
     _analyser.connect(_audioCtx.destination)
+    applyLibrarySound(_currentLibrary ?? getDefaultLibrary())
 
     _synth.midiSetChannelType(CHANNELS.DRUMS, true)
   })().catch(err => {
@@ -552,6 +582,59 @@ function ensureSynth(onProgress) {
     throw err
   })
   return _synthPromise
+}
+
+/** The mastering chain as an audio node: an AudioWorklet, or the same code in a ScriptProcessor where there is none. */
+async function createMaster(ctx) {
+  try {
+    await ctx.audioWorklet.addModule(masterBusUrl)
+    const node = new AudioWorkletNode(ctx, 'master-bus', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] })
+    return { node, set: message => node.port.postMessage(message) }
+  } catch (err) {
+    console.warn('[SFP] master bus runs on the main thread:', err?.message)
+    const bus = new MasterBus(ctx.sampleRate)
+    const node = ctx.createScriptProcessor(1024, 2, 2)
+    let active = true
+    node.onaudioprocess = ({ inputBuffer, outputBuffer }) => {
+      const l = outputBuffer.getChannelData(0), r = outputBuffer.getChannelData(1)
+      l.set(inputBuffer.getChannelData(0)); r.set(inputBuffer.getChannelData(1))
+      if (active) bus.process(l, r)
+    }
+    return {
+      node,
+      set({ on, trimDb, warmDb }) {
+        if (typeof on === 'boolean') active = on
+        if (Number.isFinite(trimDb)) bus.setTrim(trimDb)
+        if (Number.isFinite(warmDb)) bus.setWarmth(warmDb)
+      },
+    }
+  }
+}
+
+/** Room and mastering that belong to a library. */
+function applyLibrarySound(library) {
+  const reverb = library?.reverb ?? DEFAULT_REVERB
+  if (_useWorklet) {
+    _synth.callFunction('setSynthReverb', reverb).catch(err => console.warn('[SFP] reverb kept as it was:', err?.message))
+  } else {
+    _synth.setReverb(reverb.room, reverb.damp, reverb.width, reverb.level)
+    _synth.setReverbOn(true)
+  }
+  _master?.set({ on: !!library?.master, ..._masterStyle })
+}
+
+/**
+ * Mastering notes of the current style, in dB (src/constants/styleLoudness.js). The level is applied
+ * before the limiter, so a quiet ballad can come up without ever clipping. No argument: neutral.
+ */
+export function setMasterStyle({ trimDb = 0, warmDb = 0 } = {}) {
+  _masterStyle = { trimDb, warmDb }
+  _master?.set(_masterStyle)
+}
+
+/** Mastering on or off, for measurements of the plain synth (MixerIntegrityTab). */
+export function setMasterEnabled(on) {
+  _master?.set({ on: on && !!_currentLibrary?.master })
 }
 
 /** מחליף את הספרייה הפעילה (מניח synth קיים, בלי תחרות — נקרא מתוך init/swap) */
@@ -566,6 +649,7 @@ async function activateLibrary(library, onProgress, presets) {
   }
   _packSfonts.clear()
   _currentLibrary = library
+  applyLibrarySound(library)
 
   if (isPackLibrary(library)) {
     await loadPacks(library, presets || DEFAULT_PRESETS, onProgress)
@@ -686,7 +770,7 @@ export function createCaptureStream() {
 /**
  * A second, offline FluidSynth for faster-than-real-time rendering (lesson video batch export).
  * Mirrors the live synth: same instrument packs (from the local cache), same per-channel presets,
- * same reverb, drums on channel 10. The caller feeds MIDI events and pulls audio with
+ * same reverb, drums on channel 10. Pass the finished recording through masterRecording(). The caller feeds MIDI events and pulls audio with
  * synth.render([left, right]). Pack libraries only (not the full-SF2 A/B lab library).
  */
 export async function createOfflineSynth(sampleRate = 48000) {
@@ -695,17 +779,23 @@ export async function createOfflineSynth(sampleRate = 48000) {
   await Synthesizer.waitForWasmInitialized()
   const synth = new Synthesizer()
   synth.init(sampleRate)
-  synth.setReverb(0.4, 0.4, 0.5, 0.3)
+  const { room, damp, width, level } = _currentLibrary.reverb ?? DEFAULT_REVERB
+  synth.setReverb(room, damp, width, level)
   synth.setReverbOn(true)
   synth.midiSetChannelType(CHANNELS.DRUMS, true)
   const buffers = await fetchPackBuffers(_currentLibrary, [..._packSfonts.keys()])
   const ids = new Map()
   for (const [key, buf] of buffers) ids.set(key, await synth.loadSFont(buf))
   for (const [channel, preset] of _channelPresets) {
-    const id = ids.get(presetKey(preset))
-    if (id !== undefined) synth.midiProgramSelect(channel, id, preset.bank ?? 0, preset.program)
+    const key = playableKey(preset)
+    if (ids.has(key)) synth.midiProgramSelect(channel, ids.get(key), ...key.split(':').map(Number))
   }
   return synth
+}
+
+/** The live master bus on a finished recording, in place and without its look-ahead delay. */
+export function masterRecording(left, right, sampleRate) {
+  if (_currentLibrary?.master) new MasterBus(sampleRate, _masterStyle).render(left, right)
 }
 
 /** Resume AudioContext (נדרש לאחר user interaction) */
@@ -713,16 +803,22 @@ export function resumeAudio() {
   return _audioCtx?.resume()
 }
 
+/** The key that sounds: hand percussion has its own keys only in the custom library (latinKit.js). */
+export function playableKeyNumber(channel, midi) {
+  return channel === CHANNELS.DRUMS && !_currentLibrary?.handPercussion ? HAND_TO_GM[midi] ?? midi : midi
+}
+
 /** Note On */
 export function noteOn(channel, midi, velocity = 100) {
   if (!_synth) return
+  midi = playableKeyNumber(channel, midi)
   _synth.midiNoteOn(channel, midi, velocity)
 }
 
 /** Note Off */
 export function noteOff(channel, midi) {
   if (!_synth) return
-  _synth.midiNoteOff(channel, midi)
+  _synth.midiNoteOff(channel, playableKeyNumber(channel, midi))
 }
 
 /**
@@ -836,6 +932,7 @@ export function destroy() {
     _synth = null
   }
   _audioNode = null
+  _master = null
   _analyser = null
   _fullSfontId = null
   _packSfonts.clear()

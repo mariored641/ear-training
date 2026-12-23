@@ -17,6 +17,7 @@ import json
 import math
 import os
 from pathlib import Path
+import dataclasses
 import struct
 import subprocess
 import threading
@@ -30,14 +31,27 @@ import soundfile as sf
 CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "ogg"
 
 # SF2.01 generator IDs
+GEN_START_OFFSET = 0
+GEN_END_OFFSET = 1
+GEN_START_LOOP_OFFSET = 2
+GEN_END_LOOP_OFFSET = 3
+GEN_START_COARSE = 4
 GEN_VIB_LFO_TO_PITCH = 6
 GEN_INITIAL_FILTER_FC = 8
 GEN_INITIAL_FILTER_Q = 9
-GEN_REVERB_SEND = 15
-GEN_CHORUS_SEND = 16
+GEN_MOD_ENV_TO_FILTER = 11
+GEN_END_COARSE = 12
+GEN_CHORUS_SEND = 15     # these two were swapped until 2026-12-23: every pack that asked for
+GEN_REVERB_SEND = 16     # a room got a chorus instead (the wobble the owner heard on 0:26)
 GEN_PAN = 17
 GEN_DELAY_VIB_LFO = 23
 GEN_FREQ_VIB_LFO = 24
+GEN_ATTACK_MOD_ENV = 26
+GEN_HOLD_MOD_ENV = 27
+GEN_DECAY_MOD_ENV = 28
+GEN_SUSTAIN_MOD_ENV = 29
+GEN_RELEASE_MOD_ENV = 30
+GEN_DELAY_VOL_ENV = 33
 GEN_ATTACK_VOL_ENV = 34
 GEN_HOLD_VOL_ENV = 35
 GEN_DECAY_VOL_ENV = 36
@@ -50,6 +64,8 @@ GEN_VEL_RANGE = 44
 GEN_INITIAL_ATTENUATION = 48
 GEN_COARSE_TUNE = 51
 GEN_FINE_TUNE = 52
+GEN_START_LOOP_COARSE = 45
+GEN_END_LOOP_COARSE = 50
 GEN_SAMPLE_ID = 53
 GEN_SAMPLE_MODES = 54
 GEN_SCALE_TUNING = 56
@@ -61,6 +77,7 @@ GEN_OVERRIDING_ROOT_KEY = 58
 # unipolar (P=0: 0..1), linear (Type=0) => 0x0102
 MOD_SRC_VEL_NEG_LINEAR = 0x0102
 MOD_SRC_NONE = 0x0000
+MOD_SRC_VEL_CONCAVE = 0x0502             # default velocity -> attenuation curve
 # FluidSynth default vel-to-filter uses src1=0x0102, src2=0x0000 (SF2.04) or 0x0D02 (SF2.01).
 # We emit explicit modulators matching FluidSynth 2.4.x (verified via render.mjs).
 MOD_SRC_VEL_SWITCH = 0x0D02
@@ -93,6 +110,7 @@ class Sample:
     root: int                                # MIDI key at which it plays untransposed
     cents: float = 0.0                       # fine tune correction, -50..50
     loop: tuple[int, int] | None = None      # [start, end) in frames
+    quality: float | None = None             # vorbis -q:a for this sample (default: the patch's)
 
 
 @dataclass
@@ -120,6 +138,17 @@ class Zone:
     vib_delay: float = 0.0
     scale_tuning: int = 100                  # 0 = same pitch on every key
     one_shot: bool = False                   # drums: ignore note-off
+    start: int = 0                           # play only [start, end) of the sample: many hits can share one
+    end: int | None = None                   # Ogg stream (each stream costs ~4 KB of codebook headers)
+    delay: float = 0.0                       # seconds before the envelope starts
+    vel_att_cb: float | None = None          # velocity -> level amount; None = the synth default 960 (gain = (v/127)^2)
+    fenv_cents: float = 0.0                  # filter envelope depth (added to cutoff_hz while the envelope is at 1)
+    fenv_attack: float = 0.001
+    fenv_hold: float = 0.0
+    fenv_decay: float = 0.0                  # time to fall all the way
+    fenv_sustain: float = 1.0                # 0..1 of the depth
+    root: int | None = None                  # these two override the sample's own values; merge_streams() sets them
+    loop: tuple[int, int] | None = None      # [start, end) in frames of the sample
 
 
 @dataclass
@@ -130,6 +159,7 @@ class Patch:
     zones: list[Zone]
     quality: float = 4.0                     # vorbis -q:a
     gain_db: float = 0.0                     # master trim, to match REF loudness
+    merge: bool = True                       # all samples of one rate and quality share one Ogg stream
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -298,8 +328,61 @@ def _encode_sample_cached(sample: Sample, quality: float, cache_dir: Path) -> di
 
 # ── SF3 Writer ───────────────────────────────────────────────────────────────
 
+def _q(sample: Sample, patch: Patch) -> float:
+    return patch.quality if sample.quality is None else sample.quality
+
+
+def _common(per_zone: list[list[bytes]]) -> list[bytes]:
+    """Records every zone shares: written once in a global zone (SF2 7.3). Order is kept."""
+    shared = set(per_zone[0]).intersection(*map(set, per_zone[1:])) if len(per_zone) > 1 else set()
+    keep_local = {GEN_KEY_RANGE, GEN_VEL_RANGE, GEN_SAMPLE_ID, GEN_SAMPLE_MODES}
+    return [r for r in per_zone[0] if r in shared and struct.unpack_from("<H", r)[0] not in keep_local]
+
+
+def merge_streams(patch: Patch, gap_s: float = 0.012) -> Patch:
+    """One Ogg stream instead of one per sample. Every stream carries ~4 KB of codebooks, which was up to a quarter of a pack.
+
+    Samples of the same rate and quality are peak-normalised, joined with short gaps and played through start, end and loop
+    offsets. Root key and fine tuning move from the sample header to the zones. The sound does not change.
+    """
+    order: list[Sample] = []
+    seen: set[int] = set()
+    for z in patch.zones:
+        if id(z.sample) not in seen:
+            seen.add(id(z.sample))
+            order.append(z.sample)
+    groups: dict[tuple, list[Sample]] = {}
+    for s in order:
+        groups.setdefault((int(s.rate), _q(s, patch)), []).append(s)
+    place: dict[int, tuple] = {}
+    for n, ((rate, q), members) in enumerate(groups.items()):
+        gap, parts, pos = np.zeros(int(gap_s * rate)), [], 0
+        for s in members:
+            peak = float(np.abs(s.data).max()) or 1.0
+            place[id(s)] = (n, pos, 20.0 * math.log10(peak / 0.97))
+            parts += [np.asarray(s.data, dtype=np.float64) / peak * 0.97, gap]
+            pos += len(s.data) + len(gap)
+        data = np.concatenate(parts)
+        groups[(rate, q)] = Sample(f"stream{n}", data, rate, 60, loop=(8, len(data) - 8), quality=q)
+    streams = list(groups.values())
+    zones = []
+    for z in patch.zones:
+        s = z.sample
+        n, at, g = place[id(s)]
+        loop = z.loop or s.loop
+        zones.append(dataclasses.replace(
+            z, sample=streams[n], start=at + int(z.start), end=at + (len(s.data) if z.end is None else int(z.end)),
+            gain_db=z.gain_db + g, tune_cents=z.tune_cents + round(s.cents), root=s.root if z.root is None else z.root,
+            loop=(at + int(loop[0]), at + int(loop[1])) if loop is not None and not z.one_shot else None))
+    return dataclasses.replace(patch, zones=zones, merge=False)
+
+
 def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
     """Encode a Patch to a self-contained SF3.1 file and return build stats."""
+    if patch.merge and patch.zones:
+        joined = merge_streams(patch)
+        stats = write_sf3(joined, path)
+        return {**stats, "streams": stats["samples"], "samples": len({id(z.sample) for z in patch.zones})}
     if not patch.zones:
         raise ValueError(f"Patch '{patch.name}' has no zones")
     if not (0 <= patch.bank <= 128) or not (0 <= patch.program <= 127):
@@ -329,11 +412,11 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
     # Encode all samples in a thread pool
     max_workers = min(len(sample_order), max(1, min(8, os.cpu_count() or 4)))
     if max_workers == 1:
-        encoded = [_encode_sample_cached(sample_order[0], patch.quality, CACHE_DIR)]
+        encoded = [_encode_sample_cached(sample_order[0], _q(sample_order[0], patch), CACHE_DIR)]
     else:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
             encoded = list(
-                pool.map(lambda s: _encode_sample_cached(s, patch.quality, CACHE_DIR), sample_order)
+                pool.map(lambda s: _encode_sample_cached(s, _q(s, patch), CACHE_DIR), sample_order)
             )
 
     # Compute per-zone attenuation (in actual dB before EMU 0.4 factor).
@@ -420,9 +503,13 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
     igen_recs: list[bytes] = []
     imod_recs: list[bytes] = []
 
+    zone_gens: list[list[bytes]] = []
+    zone_mods: list[list[bytes]] = []
     for z, atten_db in zip(patch.zones, zone_atten_db):
         s_idx = sample_id_map[id(z.sample)]
-        ibag_pairs.append((len(igen_recs), len(imod_recs)))
+        igen_recs, imod_recs = [], []
+        zone_gens.append(igen_recs)
+        zone_mods.append(imod_recs)
 
         # SF2 generator order: keyRange first, velRange second, ..., sampleID last
         if z.key != (0, 127):
@@ -462,6 +549,47 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
                 _mod_rec(MOD_SRC_VEL_NEG_LINEAR, GEN_INITIAL_FILTER_FC, amt, MOD_SRC_NONE, MOD_TRANS_LINEAR)
             )
 
+        # Part of a shared stream
+        frames = encoded[s_idx]["frames"]
+        stop = frames if z.end is None else int(z.end)
+        if not (0 <= z.start < stop <= frames):
+            raise ValueError(f"Zone of '{z.sample.name}': cut [{z.start}, {stop}) outside [0, {frames}]")
+        for offset, fine, coarse in ((int(z.start), GEN_START_OFFSET, GEN_START_COARSE),
+                                     (stop - frames, GEN_END_OFFSET, GEN_END_COARSE)):
+            if offset:
+                hi, lo = divmod(abs(offset), 32768)
+                sign = 1 if offset > 0 else -1
+                if lo:
+                    igen_recs.append(_gen_rec(fine, sign * lo))
+                if hi:
+                    igen_recs.append(_gen_rec(coarse, sign * hi))
+        if z.loop is not None and not z.one_shot:
+            base = z.sample.loop or (0, 0)
+            if not (z.start <= z.loop[0] < z.loop[1] <= stop):
+                raise ValueError(f"Zone of '{z.sample.name}': loop {z.loop} outside its cut [{z.start}, {stop})")
+            for offset, fine, coarse in ((int(z.loop[0]) - base[0], GEN_START_LOOP_OFFSET, GEN_START_LOOP_COARSE),
+                                         (int(z.loop[1]) - base[1], GEN_END_LOOP_OFFSET, GEN_END_LOOP_COARSE)):
+                hi, lo = divmod(abs(offset), 32768)
+                sign = 1 if offset > 0 else -1
+                if lo:
+                    igen_recs.append(_gen_rec(fine, sign * lo))
+                if hi:
+                    igen_recs.append(_gen_rec(coarse, sign * hi))
+
+        if z.vel_att_cb is not None:
+            imod_recs.append(_mod_rec(MOD_SRC_VEL_CONCAVE, GEN_INITIAL_ATTENUATION,
+                                      max(0, min(1440, int(round(z.vel_att_cb))))))
+
+        if z.fenv_cents:
+            igen_recs.append(_gen_rec(GEN_MOD_ENV_TO_FILTER, max(-12000, min(12000, int(round(z.fenv_cents))))))
+            igen_recs.append(_gen_rec(GEN_ATTACK_MOD_ENV, _sec_to_tc(z.fenv_attack)))
+            if z.fenv_hold > 0.0:
+                igen_recs.append(_gen_rec(GEN_HOLD_MOD_ENV, _sec_to_tc(z.fenv_hold, hi=5000)))
+            if z.fenv_decay > 0.0:
+                igen_recs.append(_gen_rec(GEN_DECAY_MOD_ENV, _sec_to_tc(z.fenv_decay)))
+            igen_recs.append(_gen_rec(GEN_SUSTAIN_MOD_ENV, max(0, min(1000, int(round((1.0 - z.fenv_sustain) * 1000))))))
+            igen_recs.append(_gen_rec(GEN_RELEASE_MOD_ENV, _sec_to_tc(max(z.release, 0.05))))
+
         # Effects sends
         if z.reverb > 0.0:
             igen_recs.append(_gen_rec(GEN_REVERB_SEND, max(0, min(1000, int(round(z.reverb * 1000.0))))))
@@ -479,7 +607,9 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
             igen_recs.append(_gen_rec(GEN_FREQ_VIB_LFO, _hz_to_cents(z.vib_hz, lo=-16000, hi=4500)))
             igen_recs.append(_gen_rec(GEN_VIB_LFO_TO_PITCH, max(-12000, min(12000, int(round(z.vib_cents))))))
 
-        # Volume envelope (AHDSR)
+        # Volume envelope (DAHDSR)
+        if z.delay > 0.0:
+            igen_recs.append(_gen_rec(GEN_DELAY_VOL_ENV, _sec_to_tc(z.delay, hi=5000)))
         igen_recs.append(_gen_rec(GEN_ATTACK_VOL_ENV, _sec_to_tc(z.attack, lo=-12000, hi=8000)))
         if z.hold > 0.0:
             igen_recs.append(_gen_rec(GEN_HOLD_VOL_ENV, _sec_to_tc(z.hold, lo=-12000, hi=5000)))
@@ -528,10 +658,11 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
                 igen_recs.append(_gen_rec(GEN_FINE_TUNE, max(-99, min(99, fine))))
 
         # Loop mode
-        if z.sample.loop is not None and not z.one_shot:
-            igen_recs.append(_gen_rec(GEN_SAMPLE_MODES, 1))  # continuous loop
-        else:
-            igen_recs.append(_gen_rec(GEN_SAMPLE_MODES, 0))
+        looped = z.loop is not None or (z.sample.loop is not None and z.root is None and z.end is None)
+        if looped and not z.one_shot:
+            igen_recs.append(_gen_rec(GEN_SAMPLE_MODES, 1))  # continuous loop; no loop is the default
+        if z.root is not None and z.root != z.sample.root:
+            igen_recs.append(_gen_rec(GEN_OVERRIDING_ROOT_KEY, int(z.root)))
 
         # Scale tuning & exclusive class
         if z.scale_tuning != 100:
@@ -542,12 +673,28 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
         # sampleID MUST be last generator in zone
         igen_recs.append(_gen_rec_u16(GEN_SAMPLE_ID, s_idx))
 
+    # Global zone first (everything the zones share), then one bag per zone
+    igen_recs, imod_recs = [], []
+    shared_gens = _common(zone_gens)
+    shared_mods = [m for m in zone_mods[0] if all(m in ms for ms in zone_mods)] if len(zone_mods) > 1 else []
+    if shared_gens or shared_mods:
+        ibag_pairs.append((0, 0))
+        igen_recs += shared_gens
+        imod_recs += shared_mods
+    drop_g, drop_m = set(shared_gens), set(shared_mods)
+    for gens, mods in zip(zone_gens, zone_mods):
+        ibag_pairs.append((len(igen_recs), len(imod_recs)))
+        igen_recs += [g for g in gens if g not in drop_g]
+        imod_recs += [m for m in mods if m not in drop_m]
+
     # Terminal records for inst / ibag / imod / igen
     inst_recs = [
         struct.pack("<20sH", _ascii20(patch.name), 0),
         struct.pack("<20sH", _ascii20("EOI"), len(ibag_pairs)),
     ]
     ibag_pairs.append((len(igen_recs), len(imod_recs)))
+    if len(igen_recs) > 65000 or len(ibag_pairs) > 65000:
+        raise ValueError(f"Patch '{patch.name}': {len(patch.zones)} zones need {len(igen_recs)} generators, SF2 allows 65535")
     igen_recs.append(b"\x00" * 4)
     imod_recs.append(b"\x00" * 10)
 

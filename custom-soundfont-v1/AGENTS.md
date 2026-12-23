@@ -1,18 +1,13 @@
-# custom-soundfont-v1 — contract for everyone (human or agent) working in this folder
+# custom-soundfont-v1: contract for everyone (human or agent) working in this folder
 
-We are building our **own** SF3 instrument library for a backing-track app, synthesised from
-scratch in Python. Target: clean, warm, musical accompaniment in the spirit of iReal Pro, playing
-the same *role* as the previous reference library (`../public/soundfonts/packs-v1`, "REF").
-
-The app now ships packs/ through scripts/custom-soundfont.mjs. See docs/RELEASE-2026-12-20.md. Read feedback/style-notes.json and the ownerNote fields before tuning.
+Our own SF3 instrument library for a backing-track app. Target: it must sound like a good record and stay light, about 5 MB per style. The app ships `packs/` through `../scripts/custom-soundfont.mjs`. Read `docs/PROJECT.md`, `feedback/style-notes.json` and the `ownerNote` fields of `docs/status.json` before tuning: the owner's ears beat every metric.
 
 ## Hard rules
-1. **Ownership.** Every sample is computed by our code: physical modelling, Karplus-Strong /
-   waveguide, modal, additive, FM, subtractive, shaped noise. Never read sample data, loops,
-   partial tables or envelopes out of REF or any other recording/soundfont, and never download
-   sounds. Textbook acoustics (bar mode ratios, inharmonicity formula, body resonances…) is fine.
-   REF may only be *rendered and measured* with `tools/compare.py` (loudness, centroid, octave-band
-   balance, decay time), as a yardstick.
+1. **Ownership (owner's rule, 2026-12-23): 100 % ours, no obligation to anybody.** Only three kinds of material may enter a pack:
+   CC0 / public domain recordings, the owner's own recordings, and our own synthesis. No CC-BY (credit is an obligation), no GPL,
+   no "free for music" licences, no samples or renders of commercial plugins and libraries. New sources go into
+   `recorded/sources.json`, pinned, and `recorded/fetch.py` refuses anything whose licence text is not CC0. Commercial instruments
+   and other soundfonts may only be *listened to and measured* as a yardstick. The owner's private takes are never published.
 2. **Stay in this folder.** Read anything in the repo, write only under `custom-soundfont-v1/`
    (scratch: `custom-soundfont-v1/.work/`, gitignored). No git commands. No new dependencies:
    Python 3.11 + numpy 1.26 + scipy + soundfile, ffmpeg (libvorbis), node + the repo's node_modules.
@@ -23,6 +18,15 @@ The app now ships packs/ through scripts/custom-soundfont.mjs. See docs/RELEASE-
 5. **Honest reports.** Quote numbers you really measured. State what is weak.
 
 ## Layout
+    recorded/                   the current edition: sources, recipes, build and install (start here)
+      sources.json, fetch.py    CC0 recordings, pinned, licence-checked
+      lib.py                    audio tools: eq, comp, limiter, pluck(), reshape_decay(), Reel (many hits in one stream)
+      drums.py melodic.py piano_lab.py guitars.py amp.py synths.py     recipes per family
+      build.py                  registry LIB, --level (balance), --install (packs/ + manifest)
+    tools/stems.mjs             what every catalogue style really plays; play-stems.mjs plays it with any packs
+    tools/duel.py, listen.py    blind listening with an audio model
+    tools/loudness.py           equal loudness for all styles, through the app's master bus
+    tools/body.py, mono.py      key by key: is the note thin, does it cancel on a phone speaker
     generator/sf3.py            SF3 model + writer + validator
     generator/dsp.py            shared synthesis helpers
     generator/build.py          CLI: build packs + manifest
@@ -91,14 +95,21 @@ Each family module exposes `INSTRUMENTS = { "bank:program": Spec(build=<fn () ->
 - Sound first. Think like a sound designer and a musician: pick noise, hammer thump, body resonance,
   string coupling, small pitch/level irregularities and stereo width are what make it feel real.
 
+- Keys 88-111 of the overdrive and distortion guitars (0:29, 0:30) are whole power chords, played by `powerChords.js`.
+  A solo voice on these programs stays at key 87 or below.
+- A sound that is doubled left and right must survive one phone speaker: check it with `tools/mono.py`.
+
 ## Size budget
-Whole library ≤ 10 MB; each Spec has `budget_kb`. Being well below is good, hitting it is not a goal.
+What a visitor downloads for one style: about 5 MB. One melodic instrument 0.2 to 1.5 MB (the grand piano 2.2), one kit 1.5 (Latin 2.0).
+All samples of a pack share one Ogg stream (`merge_streams` in the writer), so the number of samples costs nothing by itself:
+seconds of audio do.
 
 ## Tools
-    python generator/build.py --only 0:33,0:34      # build some packs (validates each)
-    python generator/build.py                       # build all + manifest + size table
-    node   tools/render.mjs --lib ours|ref --preset 0:33 --job job.json --out x.wav
-    node   tools/render.mjs --lib ours|ref --style blues_slow --out x.wav   # a real backing track
+    python recorded/build.py --level 0:33           # build one pack and level it against the approved balance
+    python recorded/build.py --install              # publish .work/next to packs/
+    node   tools/play-stems.mjs jobs.json           # a real style with any packs, kit, room and master bus
+    python tools/duel.py "question" old.wav new.wav # blind, two clips per session
+    python tools/loudness.py --write                # after any change of level, kit or master bus
     python tools/compare.py 0:33                    # metrics OURS vs REF for one preset
 On Windows set PYTHONUTF8=1. Run from `custom-soundfont-v1/`.
 

@@ -138,8 +138,13 @@ Production: https://ear-training-rose.vercel.app
 - **משימות פתוחות של האוצרות** (לפי הסדר): `docs/style-curation.md` → "Round 2". להעיף Chart Pop (קודם למפות 8 טראקי שיעורים), להוריד את הקולות מ-Jazz Swing, לתקן מעבר B→C ב-Slow Blues (C ישר מול A/B/D בטריולות), גרוב גיטרה מתפתח ב-16 Beat Ballad. אחר כך: MIDI ארוך מ-BIAB על CMaj7.
 - לוח האזנה (מקומי, לא בגיט): `node scripts/render-audition.mjs` → `listening/audition/`, שרת: `node scripts/audition-server.mjs` (launch: `audition`, פורט 5199), דירוגים ב-`ratings.json`
 - Audio engine: BackingTrackEngine (FluidSynth WASM + Custom SF3 + native JSON style format)
-- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs` כוללת 33 חבילות SF3 מקוריות. `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite. ברירת המחדל של SoundFontPlayer היא `custom-v1` בבאקינג טראקס ובתרגילים הריאקטיביים. JJazzLab נשמר להשוואה.
-- לפני שינויי סאונד לקרוא `custom-soundfont-v1/docs/PROJECT.md` ו־`docs/RELEASE-2026-12-20.md` באותה תיקייה. הערות מריו ב־`docs/status.json` בשדה `ownerNote`, ב־`feedback/style-notes.json` וב־`feedback/ratings.json` קודמות למדדים. להפעיל `node custom-soundfont-v1/tools/dashboard.mjs` ולפתוח http://localhost:5198 להאזנה להרכבים.
+- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs`: 36 חבילות SF3 (מהדורת 23.12.2026, אושרה על ידי מריו ובאוויר; [מה השתנה ולמה](custom-soundfont-v1/docs/RELEASE-2026-12-23.md)), 100% שלנו: רק הקלטות CC0 וסינתזה עצמית. אסור להכניס CC-BY, ‏GPL או צליל שעבר דרך תוסף מסחרי (`unit-tests/backingSound.test.js` בודק). `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite, אז אחרי התקנת חבילות מפעילים מחדש את שרת הפיתוח. JJazzLab נשמר להשוואה.
+- **הדרך לרמקול:** מנוע ← `lib/style-engine/powerChords.js` (שורש+קווינטה באוברדרייב/דיסטורשן = תו אחד על מקש שורש+48) ← FluidSynth בחלל של הספרייה ← `lib/soundfont/masterBus.js` (AudioWorklet: איזון, קומפרסור, לימיטר ‎-1dBFS) ← analyser. הייצוא לווידאו עובר אותה שרשרת (`SFP.masterRecording`).
+  - `constants/drumKits.js`: ערכת תופים לכל סגנון (bank 128: ‏0 סטודיו, 16 רוק, 32 ג'אז, 40 מברשות, 48 לטיני). `constants/styleLoudness.js`: תיקון עוצמה לכל סגנון (נמדד ב־`python custom-soundfont-v1/tools/loudness.py --write`) וחימום קל ללהקות הגיטרה (`WARM_STYLES`). **סגנון חדש צריך שורה בשניהם.**
+  - `lib/style-engine/latinKit.js`: ארבעה סגנונות ימאהה נכתבו לקיט לטיני וממופים מחדש בטעינה.
+  - ספרייה בלי קיט מסוים או בלי פסנתר עומד (0:3) נופלת לקיט הרגיל ולכנף (`presetOrFallback` ב־SoundFontRegistry).
+  - קול סולו: להישאר עד קלידה 87 ב־0:29 וב־0:30 (‏88–111 הם אקורדי פאוור שלמים). ערוץ 10 (בספירה מ־0) פנוי. כיפוף: RPN 0 דרך `SFP.midiControl`.
+- לפני שינויי סאונד לקרוא `custom-soundfont-v1/docs/PROJECT.md`. אחרי שינוי: `tools/duel.py` (האזנה עיוורת), `tools/body.py` (תו רזה), `tools/mono.py` (מה נעלם בטלפון). הערות מריו ב־`docs/status.json` בשדה `ownerNote`, ב־`feedback/style-notes.json` וב־`feedback/ratings.json` קודמות למדדים. האזנה להרכבים: `node custom-soundfont-v1/tools/dashboard.mjs` ← http://localhost:5198.
 - **ספריית ייחוס ישנה (2026-11)**: ה-SF2 המקורי (356MB!) הוחלף ב-19 קבצי SF3 קטנים (Ogg Vorbis, ‏0.1–3.9MB כל אחד, 23.7MB סה"כ) ב-`public/soundfonts/packs-v1/` + `manifest.json`. נטענים **לפי כלי, רק מה שהז'אנר צריך** (~6–11MB בפעם הראשונה, אח"כ IndexedDB).
   - בנייה: `node scripts/build-soundfont-packs.mjs <JJazzLab-SoundFont.sf2>` (צריך ffmpeg+libvorbis; ה-SF2 ב-GitHub release `assets-v1`). להוספת כלי: להוסיף ל-`PRESETS` בסקריפט. שינוי קידוד קיים → להעלות `PACKS_VERSION` (תיקייה חדשה, cache immutable).
   - הסקריפט מפצה על באג ב-FluidSynth 2.4.6: פענוח SF3 מנרמל כל sample לשיא מלא → מוסיף initialAttenuation לכל zone (מחולק ב-0.4 בגלל EMU_ATTENUATION_FACTOR). אומת: רמות זהות למקור ±0.2dB.
@@ -158,7 +163,7 @@ Production: https://ear-training-rose.vercel.app
   - rock → Electric Bass Pick (34), Overdriven Guitar (29), Electric Grand (2), Power Drums (16)
   - latin/blues/country — overrides דומים לפי קטגוריה + per-id overrides
   - biab ז'אנרים → מחזירים `null` (שומרים programs של ה-.sty המקורי)
-  - ⚠️ drums (channel 9) לא נוגעים — drum kits ב-GM bank 128, לא bank 0
+  - drums (channel 9): bank 128, הקיט נבחר ב-`constants/drumKits.js` ולא במפה הזאת
   - `applyInstrumentOverrides(genreId)` נקרא ב-`play()` אחרי טעינת SF2
 - **Guitar register fix** (`lib/style-engine/Transposer.js`):
   - BYPASS+ROOT_TRANSPOSITION על ערוצי CHORD1/CHORD2: מוריד את noteHighLimit ב-3st לפני clampAll

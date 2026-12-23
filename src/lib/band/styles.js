@@ -82,7 +82,7 @@ export const BAND_STYLES = [
       kit('K. k. K. k.|K. .k K. k.', '... S.. ..g S..|..g S.. ... S.g', 'Hh Hh Hh Hh|Hh Hh Hh Ho|R. Rr R. Rr', 'SgL'),
       bass(33, 80, '1-3- 5-6-|7-6- 5-3-|1-35 6-53|1-3- 5-6a'),
       guitar(2, 27, 86, 36, 91, 'pp qq pp qq|pp qq bb qq|pp qq bp qp|pp qq p- ..'),
-      keys(0, 92, '...u ..C.|.u.. .u..|.u.C .u.C|C-.. .u..'),
+      keys(3, 92, '...u ..C.|.u.. .u..|.u.C .u.C|C-.. .u..'),
     ],
   },
   {
@@ -92,7 +92,7 @@ export const BAND_STYLES = [
       kit('K.. ..k K.. ...|K.. ... K.k ..k|K.k ..k K.. ..k', '... S.. ..g S..|... S.. ... S..', 'Hhh Hhh Hhh Hhh|Hhh Hhh Hhh Hho|Rrr Rrr Rrr Rrr', 'SgHMLL'),
       bass(33, 85, '1-- --5 1-- --3|1-- --3 5-- 6-5|1-- 3-5 6-- 5-3|1-- --3 5-6 7-a'),
       guitar(2, 27, 93, 32, 87, 'C-- ... ..u ...|..u ... C-- ...|C-- ..u ... C-.|C-- ... .u. ...'),
-      keys(0, 83, 'W-- ... .u. .uT|W-- .uT ... u--|W-u .u. C-- .uT|W-- .uT C-- ...'),
+      keys(3, 83, 'W-- ... .u. .uT|W-- .uT ... u--|W-u .u. C-- .uT|W-- .uT C-- ...'),
       part('pad', 3, 18, 83, 86, 76, '... ... C-- ---|C-- --- --- ---|C-- --- C-- ---|C-- --- --- ...', 42),
     ],
   },
@@ -152,19 +152,19 @@ export const BAND_STYLES = [
         'S.g'), pickup: 'i.g', crash: false, volume: 96 },
       bass(32, 78, '1-3- 5-a-|1-F- 3-a-|1-3- 5-7-|1-5- 3-a-|1-3- 5-3a'),
       guitar(2, 26, 73, 35, 85, 'j. j. j. j.|j. j. j. j.|j. j. j. ju|j. j. j. ..'),
-      keys(0, 89, '.u -. .. C.|.. .u -. ..|.u .C .. .u|C- .. .C ..|.. .u -. u.'),
+      keys(3, 89, '.u -. .. C.|.. .u -. ..|.u .C .. .u|C- .. .C ..|.. .u -. u.'),
       reply(27, 104, 92, 85, '.... ....|.... .h e-|.... ....|.h e- ....|.... h-e-'),
     ],
   },
   {
     id: 'country_bluegrass', label: 'Bluegrass Breakdown', tempo: 164, chart: 'G C G D G C D D7',
-    // String band, no drum kit after the count. The high chop is played on
-    // steel strings; the banjo alternates forward and reverse three-finger rolls.
+    // String band, no drum kit after the count. A mandolin chops the off-beats;
+    // the banjo alternates forward and reverse three-finger rolls.
     breakType: 'strip',
     tracks: [
       bass(32, 84, '1--. F--.|1--. F-5a|1--. F-3-|1-.3 5-3a|1--. F-5a'),
       guitar(2, 25, 103, 35, 92, '1. Cu F. C.|1. C. F. Cu|1. Cu F. Cu|1. C. 53 1.|1. Cu F. 35'),
-      { ...guitar(5, 25, 100, 92, 98, '.. J. .. J.|.. J. .. J.|.. J. .. J.|.. J. .. ..'), reverb: 10 },
+      { ...guitar(5, 106, 92, 92, 98, '.. J. .. J.|.. J. .. J.|.. J. .. J.|.. J. .. ..'), reverb: 18 },
       reply(105, 111, 78, 89, 'LMU DMU LM|DUM LMU D.|LMD UMD LU|DUM L-- ..|LMU DML UM'),
     ],
   },
