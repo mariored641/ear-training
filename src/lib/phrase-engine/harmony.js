@@ -25,7 +25,8 @@ export function tonality({ symbols, key, family, scale = null }) {
   const first = chords[0]
   if (family === 'blues' && first) {
     tonic = first.root
-    mode = ['min', 'hdim'].includes(first.quality) ? 'minor' : 'blues'
+    // Blues colours belong over dominants and plain triads; a maj7 vamp wants a major line.
+    mode = ['min', 'hdim'].includes(first.quality) ? 'minor' : first.i7 === 11 ? 'major' : 'blues'
   } else if (chords.length) {
     // A stale key setting (chords edited by hand) must not drag the whole line out of tune.
     const fit = (t, m) => {

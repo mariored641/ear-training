@@ -344,7 +344,7 @@ export default function LiveFretboard({
       )}
 
       {isOpen && (
-        <div className="lf-panel">
+        <div className={`lf-panel${trade?.active && !trade.open ? ' lf-trading' : ''}`}>
 
           {/* Current chord + scale info */}
           <div className="lf-chord-header">

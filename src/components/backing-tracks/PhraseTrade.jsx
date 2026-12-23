@@ -22,31 +22,36 @@ export function usePhraseView(trade) {
   return view
 }
 
+const NOW = '#0b8f72', REST = '#c98a2b'
+
 /** Cells of the phrase for the neck: the sounding note is bright, the rest of the line is quiet. */
 export function phraseCells(view, mode) {
   if (!view?.phrase || (view.who === 'you' && mode !== 'echo')) return null
   const map = new Map()
   const put = (s, f, v) => map.set(`${s}-${f}`, v)
   view.phrase.notes.forEach(n => {
-    put(n.s, n.f, { label: '', color: '#6b4f2a' })
-    if (n.x) put(n.x.s, n.x.f, { label: '', color: '#6b4f2a' })
+    put(n.s, n.f, { label: '', color: REST })
+    if (n.x) put(n.x.s, n.x.f, { label: '', color: REST })
   })
   const now = view.who === 'app' ? view.phrase.notes[view.active] : null
   if (now) {
-    put(now.s, now.f, { label: now.bend ? '↑' : now.vib ? '~' : '●', color: '#1f7d68' })
-    if (now.x) put(now.x.s, now.x.f, { label: '●', color: '#1f7d68' })
+    put(now.s, now.f, { label: now.bend ? '↑' : now.vib ? '~' : '●', color: NOW })
+    if (now.x) put(now.x.s, now.x.f, { label: '●', color: NOW })
   }
   return map
 }
 
 const ROW = 13, TOP = 20, PAD = 16
 
+const NARROW = '(max-width: 600px)'
+
 function Tab({ phrase, view, bpb }) {
   const items = useMemo(() => tabItems(phrase.notes), [phrase])
-  const barsPerRow = 2
+  const narrow = typeof window !== 'undefined' && window.matchMedia(NARROW).matches
+  const barsPerRow = narrow ? 1 : 2
   const rows = Math.ceil(phrase.beats / (bpb * barsPerRow))
   const rowBeats = Math.min(phrase.beats, bpb * barsPerRow)
-  const W = 640, H = TOP + ROW * 5 + 14
+  const W = rowBeats <= bpb ? 340 : 640, H = TOP + ROW * 5 + 8
   const x = beat => PAD + (beat / rowBeats) * (W - PAD - 8) + 8
   return Array.from({ length: rows }, (_, r) => {
     const own = items.filter(n => Math.floor(n.beat / rowBeats) === r)
@@ -89,7 +94,7 @@ function Tab({ phrase, view, bpb }) {
 
 export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
   const { t } = useTranslation()
-  const { enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume, phrase } = trade
+  const { enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume, phrase, open, setOpen } = trade
   const tr = key => t(`backing.trade.${key}`)
   const seg = (label, value, set, options) => (
     <div className="lf-ctrl-group">
@@ -102,7 +107,6 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
     </div>
   )
   const showTab = enabled && phrase
-  const [open, setOpen] = useState(false)          // while playing the settings fold away and the tab takes their place
   return (
     <section className={`pt-root${enabled ? ' on' : ''}`} data-testid="phrase-trade">
       <div className="pt-top">
@@ -121,7 +125,7 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
         )}
         {!enabled && <span className="lf-range-hint">{tr('hint')}</span>}
       </div>
-      {showTab && <div className="pt-paper" dir="ltr" style={{ maxWidth: phrase.beats <= beatsPerBar ? 460 : 860 }} data-testid="phrase-tab"><Tab phrase={phrase} view={view} bpb={beatsPerBar} /></div>}
+      {showTab && <div className="pt-paper" dir="ltr" style={{ maxWidth: phrase.beats <= beatsPerBar ? 420 : 720 }} data-testid="phrase-tab"><Tab phrase={phrase} view={view} bpb={beatsPerBar} /></div>}
       {enabled && (!isPlaying || open) && (
         <div className="pt-settings">
           {seg(tr('mode'), mode, setMode, [['trade', tr('modeTrade')], ['echo', tr('modeEcho')]])}

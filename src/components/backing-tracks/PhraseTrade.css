@@ -25,4 +25,9 @@
 .pt-seg button + button { border-inline-start: 1px solid var(--brass-dark); }
 .pt-seg button.active { background: linear-gradient(180deg, var(--brass-bright), var(--brass) 60%, var(--control-accent-low)); color: var(--wood-darkest); font-weight: 700; }
 .pt-seg button:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: -2px; }
-@media (max-width: 600px) { .pt-fret { font-size: 16px; } .pt-mark { font-size: 12px; } .pt-root { padding: 8px; } }
+@media (max-width: 600px) { .pt-root { padding: 8px; } }
+
+/* While phrases are being traded the neck and the tab matter; the pickers wait behind "settings". */
+.lf-trading .lf-neck-mode, .lf-trading .lf-positions, .lf-trading .lf-controls { display: none; }
+/* The phrase on the neck: the cell colour says "now" or "part of the line". */
+.lf-panel .asf-note.marked { background-image: none; box-shadow: 0 0 0 2px rgba(20, 12, 4, 0.55), 0 0 9px rgba(233, 196, 120, 0.55); }

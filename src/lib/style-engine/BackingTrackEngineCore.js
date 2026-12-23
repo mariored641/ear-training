@@ -1055,6 +1055,14 @@ export class BackingTrackEngineCore {
     if (!this._pendingNotes) return
     this._scheduleBeatNotesGen(beat, audioTime, beatDuration)
 
+    // Where we are in the chart, for getTransportPosition (next-chord blink, phrase trading).
+    const { phase, section, srcBar } = g.meta
+    const inChart = phase !== 'intro' && section?.type !== 'ending' && Number.isInteger(srcBar)
+    this._beatAnchor = {
+      audioTime, beatDuration, phase: inChart ? this._playbackPhase : phase === 'intro' ? 'intro' : 'ending',
+      loopBeat: inChart ? srcBar * this._beatsPerBar + beat : -1,
+    }
+
     // Ritardando: the clock reads its tempo when it schedules the NEXT beat.
     const scale = g.meta?.tempoScale?.[Math.min(beat + 1, this._beatsPerBar - 1)] ?? 1
     if (scale !== g.scale) {
