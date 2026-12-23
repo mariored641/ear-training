@@ -390,7 +390,12 @@ async function loadPacks(library, presets, onProgress) {
   const toLoad = []
   const jobKey = key => `${library.id}|${key}`          // a pending load belongs to the library it was asked for
   for (const key of keys) {
-    if (_currentLibrary === library && _packSfonts.has(key)) continue
+    if (_currentLibrary === library && _packSfonts.has(key)) {
+      const id = _packSfonts.get(key)                    // used again: last in line for freeUnusedPacks()
+      _packSfonts.delete(key)
+      _packSfonts.set(key, id)
+      continue
+    }
     if (_packLoads.has(jobKey(key))) waits.push(_packLoads.get(jobKey(key)))
     else toLoad.push(key)
   }
@@ -449,6 +454,35 @@ export async function ensurePresets(presets, onProgress) {
     return
   }
   if (isPackLibrary(_currentLibrary)) await loadPacks(_currentLibrary, presets, onProgress)
+}
+
+/** Files of the instruments that may stay loaded, in bytes. Decoded, an instrument takes some twelve times its file. */
+const KEEP_LOADED = 15e6
+
+/**
+ * Make room before a style starts. Everything a student ever tried used to stay loaded: 345 MB after all styles, too much
+ * for an older phone. `presets` stay, and so do the instruments used last; the others come back from the device's cache.
+ * Call it only between two songs: FluidSynth ends every sounding voice before it lets an instrument go.
+ */
+export async function freeUnusedPacks(presets) {
+  if (!_synth || !_manifest || !isPackLibrary(_currentLibrary)) return
+  const wanted = new Set((presets || []).map(p => playableKey(p)))
+  const size = key => _manifest.packs[key]?.bytes ?? 0
+  let loaded = [..._packSfonts.keys()].reduce((sum, key) => sum + size(key), 0)
+  const drop = []
+  for (const key of _packSfonts.keys()) {
+    if (loaded <= KEEP_LOADED) break
+    if (wanted.has(key)) continue
+    drop.push([key, _packSfonts.get(key)])
+    loaded -= size(key)
+  }
+  if (!drop.length) return
+  for (let channel = 0; channel < 16; channel++) _synth.midiAllSoundsOff(channel)
+  for (const [key, id] of drop) {
+    _packSfonts.delete(key)
+    await _synth.unloadSFontAsync(id).catch(err => console.warn(`[SFP] could not unload ${key}:`, err?.message))
+  }
+  reapplyChannelPresets()
 }
 
 /** האם כל ה-presets כבר טעונים (בלי לטעון) */

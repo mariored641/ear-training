@@ -249,3 +249,48 @@ test('ambient: a pad chosen first is as loud as one chosen after a band', async 
   expect(first).toBeGreaterThan(-24)
   expect(Math.abs(first - after)).toBeLessThan(1.5)
 })
+
+test('trying style after style does not pile up instruments, and an earlier style still plays when it comes back', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testLoads = { load: 0, unload: 0 }
+    const create = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () { return window.testAnalyser = create.call(this) }
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'loadSFont') window.testLoads.load++
+          if (message?.method === 'unloadSFont') window.testLoads.unload++
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  const play = async label => {
+    await page.locator('.bp-style-name').click()
+    await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(3500)
+    const peak = await page.evaluate(async () => {
+      const block = new Float32Array(window.testAnalyser.fftSize)
+      let peak = 0
+      for (let i = 0; i < 40; i++) { window.testAnalyser.getFloatTimeDomainData(block); for (const v of block) peak = Math.max(peak, Math.abs(v)); await new Promise(r => setTimeout(r, 40)) }
+      return peak
+    })
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
+    for (let i = 0; i < 2 && await stop.isVisible().catch(() => false); i++) { await stop.click().catch(() => {}); await page.waitForTimeout(150) }
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20000 })
+    expect(peak, `${label} sounds`).toBeGreaterThan(0.05)
+  }
+  for (const label of ['Sunset Strip', 'Mambo', 'Bluegrass', 'Bebop', 'Sunset Strip']) await play(label)
+  const { load, unload } = await page.evaluate(() => window.testLoads)
+  console.log('instruments loaded', load, 'and let go', unload)
+  expect(unload).toBeGreaterThan(0)
+  expect(load - unload).toBeLessThan(20)
+})

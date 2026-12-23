@@ -1306,6 +1306,7 @@ export function useBackingTrackEngine() {
     try {
       // ── Ambient pad mode — bypass .sty engine, play chords via SoundFont directly ──
       if (isAmbientGenre(genreRef.current)) {
+        await SFP.freeUnusedPacks(presetsForGenre(genreRef.current))
         await ensureSF2(presetsForGenre(genreRef.current))
         const { gm, channel } = AMBIENT_GENRES[genreRef.current]
         ambientChannelRef.current = channel
@@ -1376,6 +1377,7 @@ export function useBackingTrackEngine() {
 
       await ensureStyle(genreRef.current, { keepTempo: true })
       // Load exactly the instrument packs this style uses (cached after first time)
+      await SFP.freeUnusedPacks(presetsForGenre(genreRef.current, styleCache.current[genreRef.current]))
       await ensureStyleSounds(genreRef.current)
       // SF2 might have just finished loading — re-apply program overrides now
       // that programChange() will actually take effect.
