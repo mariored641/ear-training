@@ -93,13 +93,13 @@
 
 .ast-select optgroup {
   background-color: var(--wood-darkest);
-  color: #b8923d;
+  color: var(--on-wood-accent-3);
   font-weight: 600;
 }
 
 .ast-select option:checked {
   background-color: var(--wood-board);
-  color: #e0cba4;
+  color: var(--control-text);
 }
 
 .ast-select-root {

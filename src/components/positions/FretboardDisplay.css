@@ -75,7 +75,7 @@
   height: 10px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 30%, #ffffff 0%, #e8e8f0 40%, #c8c8d0 100%);
+    var(--neck-dot);
   box-shadow:
     0 0 0 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
     inset 0 -1px 2px rgb(var(--shadow) / calc(0.3 * var(--shadow-k))),
@@ -148,7 +148,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
+  background: var(--neck-string);
   transform: translateY(-0.5px);
   box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
@@ -175,7 +175,7 @@
   left: 20px;
   right: 0;
   height: 1px;
-  background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
+  background: var(--neck-string);
   transform: translateY(-0.5px);
   box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
@@ -187,7 +187,7 @@
   bottom: 0;
   right: 0;
   width: 2px;
-  background: linear-gradient(90deg, rgb(var(--shade) / 0.5) 0%, #d4a574 25%, #f0c98a 50%, #b8923d 75%, rgb(var(--shade) / 0.4) 100%);
+  background: var(--neck-fret);
   box-shadow: 1px 0 2px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
@@ -210,16 +210,16 @@
 }
 
 .fretboard-note.scale-tone {
-  background: radial-gradient(circle at 30% 25%, #f5e6c8 0%, var(--paper-aged) 60%, var(--paper-cream) 100%);
-  color: var(--ink-sepia);
+  background: var(--note-bg);
+  color: var(--note-ink);
   box-shadow:
     inset 0 -2px 3px rgba(120, 70, 30, 0.4),
     0 1px 3px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
 }
 
 .fretboard-note.major-root {
-  background: radial-gradient(circle at 30% 25%, #f0c98a 0%, var(--brass-bright) 50%, var(--brass) 100%);
-  color: var(--control-ink);
+  background: var(--root-bg);
+  color: var(--root-ink);
   width: 32px;
   height: 32px;
   font-size: 14px;
@@ -231,7 +231,7 @@
 }
 
 .fretboard-note.minor-root {
-  background: radial-gradient(circle at 30% 25%, #c44a3a 0%, var(--leather-oxblood) 60%, #4a1a0a 100%);
+  background: radial-gradient(circle at 30% 25%, #c44a3a 0%, #6b2c1a 60%, #4a1a0a 100%);
   color: var(--on-wood);
   width: 32px;
   height: 32px;

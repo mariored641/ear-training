@@ -49,6 +49,12 @@ const COLOR_RAMP = [
   [224, 254, 220, 186], [255, 255, 236, 206],
 ];
 
+// The same desk in maple: even the dark corners stay a warm amber.
+const MAPLE_RAMP = [
+  [0, 146, 92, 44], [16, 184, 130, 74], [48, 212, 163, 104], [96, 230, 190, 135],
+  [144, 241, 211, 163], [192, 248, 224, 182], [255, 253, 236, 204],
+];
+
 // x, y, half-width, half-height, darkness 0-1, has a dark core
 const KNOTS = [
   [1050, 524, 95, 26, 0.85, 1],
@@ -82,21 +88,21 @@ const r1 = (v) => Math.round(v * 10) / 10;
 // Drawn past the edges so the grain's displacement never pulls in emptiness.
 const BLEED = 120;
 
-function rampAt(l) {
+function rampAt(ramp, l) {
   let k = 0;
-  while (k < COLOR_RAMP.length - 2 && l > COLOR_RAMP[k + 1][0]) k++;
-  const [l0, ...c0] = COLOR_RAMP[k];
-  const [l1, ...c1] = COLOR_RAMP[k + 1];
+  while (k < ramp.length - 2 && l > ramp[k + 1][0]) k++;
+  const [l0, ...c0] = ramp[k];
+  const [l1, ...c1] = ramp[k + 1];
   const t = Math.min(1, Math.max(0, (l - l0) / (l1 - l0)));
   return c0.map((c, i) => c + (c1[i] - c) * t);
 }
 
-function colorTables() {
+function colorTables(ramp) {
   const n = 33;
   const ch = [[], [], []];
   for (let i = 0; i < n; i++) {
     const l = Math.min(255, (i / (n - 1)) * 255 / DETAIL_GAIN);
-    rampAt(l).forEach((v, c) => ch[c].push((v / 255).toFixed(3)));
+    rampAt(ramp, l).forEach((v, c) => ch[c].push((v / 255).toFixed(3)));
   }
   return ch.map((t) => t.join(' '));
 }
@@ -164,8 +170,8 @@ function knotLayer() {
   return { defs: defs.join(''), shapes: shapes.join('') };
 }
 
-function grainFilter() {
-  const [tr, tg, tb] = colorTables();
+function grainFilter(ramp) {
+  const [tr, tg, tb] = colorTables(ramp);
   // gray = R of a noise; alpha forced to 1
   const gray = (input, out) =>
     `<feColorMatrix in="${input}" type="matrix" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1" result="${out}"/>`;
@@ -208,10 +214,10 @@ function grainFilter() {
     + `</filter>`;
 }
 
-export function buildWalnutDeskSvg(contrast = 1.7) {
+export function buildWalnutDeskSvg(contrast = 1.7, ramp = COLOR_RAMP) {
   const light = lightLayer();
   const knots = knotLayer();
-  const filter = grainFilter()
+  const filter = grainFilter(ramp)
     .replace(/__S__/g, String(contrast))
     .replace(/__I__/g, (DETAIL_MID - 0.5 * contrast).toFixed(3));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true" focusable="false">`
@@ -224,3 +230,4 @@ export function buildWalnutDeskSvg(contrast = 1.7) {
 }
 
 export const WALNUT_DESK_SVG = buildWalnutDeskSvg();
+export const buildMapleDeskSvg = () => buildWalnutDeskSvg(1.15, MAPLE_RAMP);

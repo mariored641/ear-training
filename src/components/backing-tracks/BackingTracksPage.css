@@ -9,16 +9,15 @@
 /* Workshop theme — variables remap so the rest of the file reads as warm wood/brass.
    Names kept (--accent, --text…) so existing rules keep working without rewrite. */
 .backing-tracks-page {
-  --bg-deep:    #1a130a;            /* wenge shadow */
-  --bg-mid:     #2a1810;            /* dark rosewood */
-  --bg-light:   #5c3a1e;            /* walnut */
-  --accent:     #cd9575;            /* brass-bright */
-  --accent-2:   #e0b66c;            /* brass-glow */
-  --text:       #f0e0c0;            /* paper-cream */
-  --text-dim:   #d9c69a;            /* paper-aged */
-  --text-soft:  rgba(240, 224, 192, 0.78);
-  --glass-bg:   rgba(60, 30, 15, 0.42);
-  --glass-bg-strong: rgba(40, 22, 10, 0.7);
+  --bg-deep:    var(--wood-darkest);
+  --bg-mid:     var(--wood-deep);
+  --bg-light:   var(--wood-mid);
+  --accent:     var(--on-wood-accent-2);
+  --accent-2:   var(--on-wood-accent);
+  --text:       var(--on-wood-hi);
+  --text-dim:   var(--on-wood-dim);
+  --text-soft:  color-mix(in srgb, var(--on-wood-hi) 78%, transparent);
+  --glass-bg-strong: rgb(var(--panel-40-22-10) / 0.7);
   --glass-border: rgba(184, 146, 61, 0.30);
   --danger:     #c0392b;            /* deeper red, oxblood-tinted */
 
@@ -1576,7 +1575,7 @@ body.backing-page-active #root {
 .preset-library-panel.embedded .lib-filter-btn.active {
   background: rgba(255, 152, 0, 0.25);
   border-color: #ff9800;
-  color: #ffcc80;
+  color: var(--on-wood-amber);
 }
 .preset-library-panel.embedded .lib-status,
 .preset-library-panel.embedded .lib-count,
@@ -1604,7 +1603,7 @@ body.backing-page-active #root {
   color: var(--accent);
 }
 .preset-library-panel.embedded .lib-item-ts-warn {
-  color: #ffb74d;
+  color: var(--on-wood-amber);
 }
 .preset-library-panel.embedded .lib-list,
 .my-prog-panel.embedded .my-prog-list {

@@ -45,6 +45,6 @@
 }
 
 .note-selector-button.active.marked {
-  background-color: var(--color-success);
+  background-color: #6ed988;
   color: var(--control-ink);
 }

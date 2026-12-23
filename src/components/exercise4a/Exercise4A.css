@@ -154,7 +154,7 @@
 .summary-title {
   font-size: 48px;
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   margin: 0 0 32px 0;
   text-align: center;
 }
@@ -193,7 +193,7 @@
 .summary-stats .stat-highlight {
   font-size: 24px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
 }
 
 .summary-buttons {

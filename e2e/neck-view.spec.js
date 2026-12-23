@@ -56,7 +56,7 @@ test('the next chord breathes on the timeline and on the neck together', async (
       await new Promise(requestAnimationFrame);
       const pulse = document.querySelector('.ctl-pulse');
       const ring = [...document.querySelectorAll('.asf-note')]
-        .map(n => /rgba\(255, 155, 143, ([\d.]+)\)/.exec(n.style.boxShadow)?.[1]).find(Boolean);
+        .map(n => /255 155 143\) \/ ([\d.]+)\)|rgba\(255, 155, 143, ([\d.]+)\)/.exec(n.style.boxShadow)?.[1]).find(Boolean);
       out.push([pulse ? Number(pulse.style.opacity) : 0, ring ? ring / 0.65 : 0]);
     }
     return out;

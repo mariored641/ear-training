@@ -61,7 +61,7 @@
 }
 
 .quick-ref-close:hover {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   transform: scale(1.1);
 }
 
@@ -101,7 +101,7 @@
 
 .position-cell {
   font-weight: 700;
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   font-size: 18px;
   font-family: var(--font-chord);
 }
@@ -119,7 +119,7 @@
 }
 
 .quick-ref-note strong {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
 }
 
 .color-legend {

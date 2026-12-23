@@ -3,6 +3,10 @@ const en = {
     title: 'Ear Training — Improvisation Within Reach',
     description: 'Ear training and practice tools for music students',
   },
+  theme: {
+    to_light: 'Switch to light wood',
+    to_dark: 'Switch to dark wood',
+  },
   language: {
     label: 'Language',
     english: 'English',

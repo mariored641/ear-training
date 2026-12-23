@@ -40,14 +40,14 @@
 }
 
 .note-button.correct {
-  background-color: var(--color-success);
+  background-color: #6ed988;
   color: var(--control-ink);
   border-color: var(--color-success);
   animation: successPulse 0.5s ease;
 }
 
 .note-button.incorrect {
-  background-color: var(--color-error);
+  background-color: #ff7d6c;
   color: var(--control-ink);
   border-color: var(--color-error);
   animation: shake 0.5s ease;

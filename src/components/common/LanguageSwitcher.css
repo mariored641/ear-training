@@ -1,38 +1,38 @@
-.language-switcher {
+.app-prefs {
   position: fixed;
-  inset-block-start: max(10px, var(--safe-top));
-  inset-inline-end: 12px;
+  inset-block-start: max(8px, var(--safe-top));
+  inset-inline-end: max(8px, var(--safe-right));
   z-index: 1000;
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 7px 11px;
   border: 1px solid var(--brass-dark, #8c6a28);
   border-radius: 999px;
   background: rgb(var(--panel-31-18-12) / 0.88);
-  color: var(--on-wood, var(--on-wood-hi2));
   box-shadow: 0 2px 10px rgb(var(--shadow) / calc(0.35 * var(--shadow-k)));
-  font: 700 13px/1 var(--font-body, sans-serif);
-  cursor: pointer;
   backdrop-filter: blur(8px);
 }
-
-.language-switcher:hover {
-  border-color: var(--brass, #b8923d);
-  background: rgb(var(--panel-55-32-20) / 0.94);
+.app-prefs button {
+  min-width: 33px;
+  height: 34px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--on-wood, #f5e6c8);
+  font: 700 13px/1 'Heebo', sans-serif;
+  cursor: pointer;
+}
+.app-prefs svg { width: 18px; height: 18px; fill: currentColor; }
+.app-prefs button:hover { background: rgba(224, 182, 108, 0.2); }
+.app-prefs button:focus-visible {
+  outline: 2px solid var(--on-wood-accent, #e0b66c);
+  outline-offset: -2px;
 }
 
-.language-switcher:focus-visible {
-  outline: 2px solid var(--brass-glow, #e0b66c);
-  outline-offset: 2px;
-}
-
-@media (max-width: 600px) {
-  .language-switcher {
-    inset-block-start: max(6px, var(--safe-top));
-    inset-inline-end: 8px;
-    min-height: 32px;
-    padding: 5px 8px;
-  }
+/* Room for the pill in page headers that have a control of their own in this corner. */
+@media (max-width: 700px) {
+  .looper-header,
+  .et-header { padding-inline-end: 88px; }
+  .fb-nav-back { margin-inline-end: 72px; }
 }

@@ -488,7 +488,7 @@
   font-size: 48px;
   font-weight: 800;
   font-family: var(--font-display);
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   text-shadow: 0 1px 0 rgba(255, 250, 235, 0.4);
 }
 .et-summary-stat-label {

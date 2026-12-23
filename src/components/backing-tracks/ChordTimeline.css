@@ -24,23 +24,23 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: #b9a678;
-  border-inline-end: 2px solid var(--wood-darkest);
+  background-color: var(--seg-bg);
+  border-inline-end: 2px solid var(--seg-line);
   color: var(--ink-sepia);
   font-family: var(--font-chord);
   line-height: 1;
   white-space: nowrap;
 }
 .ctl-seg.now {
-  background-color: var(--patina);
-  color: var(--control-ink);
+  background-color: var(--seg-now-bg);
+  color: var(--seg-now-ink);
 }
 .ctl-seg.next { color: var(--control-ink); }
 /* Same red and same clock as the next chord's rings on the neck (ARPEGGIO_PREVIEW). */
 .ctl-pulse {
   position: absolute;
   inset: 0;
-  background: var(--control-danger);
+  background: var(--seg-next-bg);
 }
 /* The chord font sits high in its line box. */
 .ctl-name { position: relative; padding-top: 0.16em; }
@@ -71,6 +71,6 @@
   bottom: 0;
   left: -2px;
   width: 4px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(26, 19, 10, 0.7);
+  background: var(--playhead);
+  box-shadow: 0 0 0 1px var(--playhead-edge);
 }

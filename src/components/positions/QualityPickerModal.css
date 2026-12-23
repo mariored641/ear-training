@@ -57,7 +57,7 @@
 }
 
 .qpm-close:hover {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   transform: scale(1.1);
 }
 

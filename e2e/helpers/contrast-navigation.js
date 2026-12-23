@@ -10,8 +10,8 @@ export async function waitForView(page) {
  });
 }
 
-export async function walkContrast(page, base, capture) {
- for (const route of routes) {
+export async function walkContrast(page, base, capture, only=routes) {
+ for (const route of only) {
   await page.goto(base+route,{waitUntil:'domcontentloaded'}); await waitForView(page);
   await page.addStyleTag({content:'*,*::before,*::after { transition: none !important; animation: none !important; }'});
   await page.waitForTimeout(180);

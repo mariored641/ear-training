@@ -64,7 +64,7 @@
 /* Open dropdown options — override OS gray */
 .root-select option {
   background-color: var(--wood-deep);
-  color: #d9c8a4;
+  color: var(--on-wood);
   font-weight: 600;
 }
 

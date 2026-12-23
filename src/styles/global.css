@@ -120,7 +120,7 @@ button {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   text-decoration: none;
 }
 
@@ -181,7 +181,7 @@ a:hover {
 
 .btn-secondary {
   background-color: transparent;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   border: 1px solid var(--color-primary);
 }
 
@@ -190,12 +190,12 @@ a:hover {
 }
 
 .btn-success {
-  background-color: var(--color-success);
+  background-color: #6ed988;
   color: var(--control-ink);
 }
 
 .btn-error {
-  background-color: var(--color-error);
+  background-color: #ff7d6c;
   color: var(--control-ink);
 }
 
@@ -224,7 +224,7 @@ a:hover {
 
 .status-message.info {
   background-color: #E3F2FD;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
 }
 
 /* Placeholder hints share their field's surface-aware ink. Browser defaults

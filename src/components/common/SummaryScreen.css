@@ -65,7 +65,7 @@
 
 .summary-button.secondary {
   background-color: transparent;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   border: 1px solid var(--color-primary);
 }
 

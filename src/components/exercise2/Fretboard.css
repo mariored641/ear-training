@@ -62,7 +62,7 @@
 }
 
 .fret-cell.marked {
-  background-color: var(--color-success);
+  background-color: #6ed988;
   color: var(--control-ink);
   border-color: var(--color-success);
 }

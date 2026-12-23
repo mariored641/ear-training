@@ -77,7 +77,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #ffffff 0%, #e8e8f0 40%, #c8c8d0 100%);
+  background: var(--neck-dot);
   box-shadow:
     0 0 0 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
     inset 0 -1px 2px rgb(var(--shadow) / calc(0.3 * var(--shadow-k))),
@@ -124,7 +124,7 @@
   left: 20px;
   right: 0;
   height: 1px;
-  background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
+  background: var(--neck-string);
   transform: translateY(-0.5px);
   pointer-events: none;
   box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
@@ -191,7 +191,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
+  background: var(--neck-string);
   transform: translateY(-0.5px);
   pointer-events: none;
   box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
@@ -204,7 +204,7 @@
   bottom: 0;
   right: 0;
   width: 2px;
-  background: linear-gradient(90deg, rgb(var(--shade) / 0.5) 0%, #d4a574 25%, #f0c98a 50%, #b8923d 75%, rgb(var(--shade) / 0.4) 100%);
+  background: var(--neck-fret);
   box-shadow: 1px 0 2px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   pointer-events: none;
 }
@@ -253,8 +253,8 @@
 }
 
 .asf-note.active {
-  background: radial-gradient(circle at 30% 25%, #f5e6c8 0%, var(--paper-aged) 60%, var(--paper-cream) 100%);
-  color: var(--ink-sepia);
+  background: var(--note-bg);
+  color: var(--note-ink);
   box-shadow:
     inset 0 -2px 3px rgba(120, 70, 30, 0.4),
     0 1px 3px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
@@ -262,8 +262,8 @@
 }
 
 .asf-note.root {
-  background: radial-gradient(circle at 30% 25%, #f0c98a 0%, var(--brass-bright) 50%, var(--brass) 100%);
-  color: var(--control-ink);
+  background: var(--root-bg);
+  color: var(--root-ink);
   width: 32px;
   height: 32px;
   font-size: 14px;
@@ -271,7 +271,7 @@
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
   box-shadow:
     inset 0 -2px 3px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
-    0 0 12px rgba(224, 182, 108, 0.7),
+    0 0 12px var(--root-glow),
     0 1px 3px rgb(var(--shadow) / calc(0.5 * var(--shadow-k)));
 }
 
@@ -342,7 +342,7 @@
     from var(--asf-orbit),
     color-mix(in srgb, var(--orbit-color) 50%, transparent) 0deg 170deg,
     var(--orbit-color) 290deg,
-    color-mix(in srgb, var(--orbit-color) 25%, #f2fff9) 352deg,
+    color-mix(in srgb, var(--orbit-color) 25%, var(--ring-head)) 352deg,
     color-mix(in srgb, var(--orbit-color) 50%, transparent) 360deg
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
@@ -510,7 +510,7 @@
 .asf-fluid .asf-nut-cell.no-nut {
   padding: 0;
   border: 0;
-  border-right: 1px solid rgba(217, 200, 164, 0.35);
+  border-right: 1px solid var(--neck-line);
 }
 .asf-fluid .asf-note:not(.inactive) {
   --d: min(calc(var(--asf-row, 44px) * 0.68), 34px);

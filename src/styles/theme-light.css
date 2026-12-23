@@ -1,0 +1,117 @@
+/* Light theme: maple instead of walnut. Same shapes, same roles as workshop-theme.css; only values
+   change. Selected by data-theme="light" on <html> (src/theme.js). Paper cards, brass buttons and
+   their ink are the same objects in both themes. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --wood-darkest:    #ecd2a6;   /* page */
+  --wood-deep:       #f4e2c1;   /* fields and wells */
+  --wood-mid:        #d8b581;
+  --wood-warm:       #c4975a;
+  --wood-board:      #e6c998;
+  --leather-oxblood: #dfb67c;   /* header and dock: honey-stained maple */
+  --leather-dark:    #d3a467;
+
+  --brass-dark:      #9a6f2c;
+  --brass-glow:      #e3b562;
+  --patina:          #0f7a63;
+
+  --paper-cream:     #fff6e2;
+  --paper-aged:      #f8eacb;
+  --paper-dark:      #d9bd8c;
+  --ink-faded:       #64421f;
+
+  --control-text:    #2b190c;
+  --control-ink:     #1a130a;
+  --control-danger:  #a3271b;
+  --ink-oxblood:     #7a2414;
+
+  --on-wood:          #2b190c;
+  --on-wood-2:        #352010;
+  --on-wood-3:        #55371c;
+  --on-wood-hi:       #22130a;
+  --on-wood-hi2:      #22130a;
+  --on-wood-dim:      #3d2614;
+  --on-wood-rgb:      43 25 12;
+  --on-wood-accent:   #593005;
+  --on-wood-accent-2: #5c2d0e;
+  --on-wood-accent-3: #593005;
+  --on-wood-good:     #14532a;
+  --on-wood-bad:      #8c1d12;
+  --on-wood-info:     #0b4a63;
+  --on-wood-warn:     #7a2414;
+  --on-wood-amber:    #6e3a00;
+  --field-dark:       #fff6e2;
+  --sheet-bg:         #f8e8ca;
+  --rec-ring:         #f4e2c1;
+
+  --shade:            186 138 80;
+  --shadow:           96 58 20;
+  --shadow-k:         0.5;
+  --ts-k:             0;
+  --panel-15-8-4:     250 236 209;
+  --panel-20-10-5:    250 236 209;
+  --panel-26-19-10:   248 232 202;
+  --panel-31-18-12:   250 236 209;
+  --panel-40-22-10:   251 238 213;
+  --panel-42-24-16:   248 232 202;
+  --panel-55-32-20:   255 246 226;
+  --panel-60-30-15:   250 235 206;
+
+  --glass-bg:        rgba(255, 246, 226, 0.55);
+  --glass-bg-strong: rgba(255, 246, 226, 0.82);
+  --glass-border:    rgba(130, 88, 34, 0.42);
+  --shadow-soft:     0 4px 18px rgba(96, 58, 20, 0.2);
+  --shadow-deep:     0 12px 40px rgba(96, 58, 20, 0.28);
+  --shadow-paper:    0 4px 12px rgba(96, 58, 20, 0.22), 0 1px 3px rgba(96, 58, 20, 0.2);
+  --shadow-inset:    inset 0 1px 0 rgba(255, 252, 240, 0.6), inset 0 -1px 0 rgba(96, 58, 20, 0.18);
+
+  /* Selected state: a walnut inlay in the maple */
+  --selected-bg:     #4a2a14;
+  --selected-ink:    #fff1d6;
+
+  /* The neck: maple board, black dots, walnut beads */
+  --neck-line:       rgb(96 58 20 / 0.55);
+  --neck-dot:        radial-gradient(circle at 30% 30%, #5b4a3c 0%, #2a1c12 45%, #1a110a 100%);
+  --neck-string:     linear-gradient(180deg, #8d8d92 0%, #6d6d74 50%, #45454c 100%);
+  --neck-fret:       linear-gradient(90deg, rgb(96 58 20 / 0.35) 0%, #a08c62 25%, #d9c79a 50%, #8a7548 75%, rgb(96 58 20 / 0.3) 100%);
+  --note-bg:         radial-gradient(circle at 30% 25%, #85583a 0%, #5a3620 60%, #4a2a18 100%);
+  --note-ink:        #fff1d6;
+  --root-bg:         radial-gradient(circle at 30% 25%, #d9603a 0%, #b03f1f 55%, #93300f 100%);
+  --root-ink:        #ffffff;
+  --root-glow:       rgba(176, 63, 31, 0.45);
+  --ring-now:        #0b8f73;
+  --ring-head:       #053d31;
+  --ring-next:       214 36 24;
+  --seg-bg:          #fff3d9;
+  --seg-line:        #b98d4f;
+  --seg-now-bg:      #0f7a63;
+  --seg-now-ink:     #ffffff;
+  --seg-next-bg:     #ff9b8f;
+  --playhead:        #1a130a;
+  --playhead-edge:   rgba(255, 246, 226, 0.85);
+}
+
+:root[data-theme='light'] body.workshop-active {
+  background-image:
+    repeating-linear-gradient(91deg, rgba(150, 98, 40, 0.05) 0 1px, transparent 1px 7px, rgba(150, 98, 40, 0.035) 7px 9px, transparent 9px 19px),
+    radial-gradient(ellipse at 50% 30%, #f8e8c9 0%, #efd8af 55%, #e4c592 100%);
+}
+:root[data-theme='light'] body.home-wood-bg { background-color: #e9cc9b; }
+
+/* Home: walnut inlays with cream icons in the maple desk */
+:root[data-theme='light'] .home-page-constellation :is(.orb, .center-hub) {
+  --wood-deep: #4a2a14;
+  --wood-darkest: #3d2210;
+  --leather-oxblood: #7a4424;
+  --leather-dark: #4a2a14;
+  color: #fff1d6;
+}
+:root[data-theme='light'] .home-page-constellation .satellite .label { font-weight: 700; }
+
+/* Quiet captions are faded cream on walnut; brown ink on maple has less room to fade. */
+:root[data-theme='light'] :is(.gt-metro-bpm-lbl, .gt-popover span, .gt-popover :has(> span), .asf-range-btn) { opacity: 1; }
+
+/* Glows are light added to dark wood; on maple they only wash out the grain. */
+:root[data-theme='light'] :is(.aurora, .ws-aurora, .stars, .ws-stars) { display: none; }
+:root[data-theme='light'] .grain-overlay { opacity: 0.08; }

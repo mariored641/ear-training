@@ -69,7 +69,7 @@ body.looper-page-active {
   padding: 4px 8px;
   border: 1px solid var(--brass-dark);
   border-radius: 6px;
-  background: rgba(20, 12, 7, 0.82);
+  background: var(--field-dark);
   color: var(--on-wood-accent);
   font-family: var(--font-chord);
   font-size: 25px;
@@ -206,7 +206,7 @@ body.looper-page-active {
   cursor: pointer;
   text-shadow: 0 1px 2px rgb(var(--ts) / calc(0.55 * var(--ts-k)));
   box-shadow:
-    0 0 0 5px rgba(31, 16, 8, 0.9),
+    0 0 0 5px var(--rec-ring),
     0 0 0 7px var(--brass-dark),
     0 15px 30px rgb(var(--shadow) / calc(0.55 * var(--shadow-k))),
     inset 0 2px 4px rgba(255, 255, 255, 0.2),
@@ -267,7 +267,7 @@ body.looper-page-active {
 @keyframes looper-record-pulse {
   50% {
     box-shadow:
-      0 0 0 5px rgba(31, 16, 8, 0.9),
+      0 0 0 5px var(--rec-ring),
       0 0 0 8px var(--looper-red-bright),
       0 0 34px rgba(228, 105, 85, 0.72),
       0 15px 30px rgb(var(--shadow) / calc(0.55 * var(--shadow-k))),
@@ -590,7 +590,7 @@ body.looper-page-active {
   border-radius: 16px 16px 8px 8px;
   background:
     linear-gradient(150deg, rgba(255, 220, 160, 0.05), transparent 34%),
-    #24160d;
+    var(--sheet-bg);
   color: var(--on-wood);
   box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 220, 160, 0.08);
 }
@@ -697,7 +697,7 @@ body.looper-page-active {
   border: 1px solid rgba(185, 67, 52, 0.6);
   border-radius: 5px;
   background: transparent;
-  color: #e99a88;
+  color: var(--on-wood-warn);
   cursor: pointer;
 }
 

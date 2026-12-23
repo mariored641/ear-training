@@ -141,3 +141,45 @@ export function drawWoodVignette(ctx, x, y, w, h) {
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
 }
+
+/** Maple: pale board, soft amber streaks, no dark pores. Same seeded pattern as the rosewood. */
+function drawMaple(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#e3bf86');
+  g.addColorStop(0.3, '#f0d3a0');
+  g.addColorStop(0.65, '#efd09b');
+  g.addColorStop(1, '#ddb679');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  const rand = mulberry32(1337);
+  for (let i = 0; i < 90; i++) {
+    const y = rand() * h;
+    const bend = (rand() - 0.5) * 22;
+    ctx.strokeStyle = rand() < 0.65
+      ? `rgba(168,112,48,${(0.05 + rand() * 0.11).toFixed(3)})`
+      : `rgba(255,240,208,${(0.08 + rand() * 0.14).toFixed(3)})`;
+    ctx.lineWidth = 0.6 + rand() * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(w * 0.3, y + bend, w * 0.65, y - bend, w, y + bend * 0.5);
+    ctx.stroke();
+  }
+}
+
+const neckTextures = {};
+/** Neck background for a theme, drawn once and reused. */
+export function neckTextureUrl(theme = 'dark') {
+  if (neckTextures[theme] !== undefined) return neckTextures[theme];
+  if (typeof document === 'undefined') return '';
+  const c = document.createElement('canvas');
+  c.width = 1400; c.height = 280;
+  const ctx = c.getContext('2d');
+  if (!ctx) return '';
+  if (theme === 'light') drawMaple(ctx, 1400, 280);
+  else {
+    drawRosewoodBackground(ctx, 0, 0, 1400, 280);
+    drawWoodGrain(ctx, 0, 0, 1400, 280, 1337, 220);
+  }
+  neckTextures[theme] = c.toDataURL('image/jpeg', 0.85);
+  return neckTextures[theme];
+}

@@ -196,8 +196,8 @@ test('quantized opacity tracks the breath in visible steps', () => {
   assert.ok(steps.size >= 12 && steps.size <= 24)
   // Peak paint is the same faint red as before; a half breath is dimmer.
   assert.equal(previewPaint(1), ARPEGGIO_PREVIEW_PAINT)
-  assert.equal(previewPaint(1), 'rgba(255, 155, 143, 0.65)')
-  assert.equal(previewPaint(0), 'rgba(255, 155, 143, 0)')
+  assert.equal(previewPaint(1), 'rgb(var(--ring-next, 255 155 143) / 0.65)')
+  assert.equal(previewPaint(0), 'rgb(var(--ring-next, 255 155 143) / 0)')
   const peak = previewPaint(1)
   const half = previewPaint(0.5)
   assert.notEqual(peak, half)

@@ -117,7 +117,7 @@
   padding: 4px;
   font-family: var(--font-hand);
 }
-.lib-status--error { color: var(--leather-oxblood); }
+.lib-status--error { color: var(--ink-oxblood); }
 
 .lib-count {
   color: var(--ink-faded);
@@ -203,7 +203,7 @@
   font-family: var(--font-display);
 }
 .lib-item-ts {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   font-weight: 600;
   font-family: var(--font-chord);
 }

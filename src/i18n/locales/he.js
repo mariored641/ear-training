@@ -3,6 +3,10 @@ const he = {
     title: 'אלתור בהישג יד — האפליקציה',
     description: 'אפליקציית אימון אוזן וכלי תרגול לתלמידי מוזיקה',
   },
+  theme: {
+    to_light: 'מעבר לעץ בהיר',
+    to_dark: 'מעבר לעץ כהה',
+  },
   language: {
     label: 'שפה',
     english: 'English',
