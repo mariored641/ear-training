@@ -184,6 +184,11 @@ Production: https://ear-training-rose.vercel.app
   - גלגל השיניים: מה כתוב על התווים, הדגשה, מבט קדימה, פוליסקייל. בורר הסגנון וכפתור הכלים (מפתח ברגים) יושבים בכותרת העמוד.
   - סגנונות שמתנגנים תיבה-תיבה (generative / template / band) מפרסמים מיקום ב-`_onScheduleBeatGen`; בלי זה אין הבהוב וסמן.
   - טסטים: `unit-tests/chordTimeline.test.js`, `e2e/neck-view.spec.js`.
+- **פריסות הנגן (2026-12, בבחירה)**: `PlayerShells.jsx` — שלוש פריסות סביב אותו מנוע וצוואר: `stage` (בנגינה נשארים רק אקורדים, צוואר ועצור), `drawer` (כל ההגדרות במגירה אחת עם לשוניות, במחשב פאנל צד), `touch` (נוגעים בדבר עצמו כדי לשנות). ברירת המחדל לתלמידים עדיין ציר הזמן. להשוואה חיה: `/backing-tracks?lab`.
+  - `LiveFretboard.jsx` מפוצל: `useNeck` (לוגיקה בלבד) + `NeckStage`, `PositionPicker`, `ScalePicker`, `NeckOptions`. אפשרות צוואר חדשה נכנסת לשם פעם אחת ומופיעה בכל הפריסות.
+  - כשנבחרת פריסה: להפוך אותה לברירת מחדל ב-`BackingTracksPage.jsx`, למחוק את `LayoutLab.jsx` ואת הפריסות שלא נבחרו.
+  - טסטים: `e2e/player-layouts.spec.js`. צילומים במידות ה-A52s: `scripts/theme/shot-layouts.mjs`.
+- **ערכות צבע: אגוז כהה / מייפל בהיר**: `src/theme.js` (`useTheme`, `setTheme`), `data-theme` על `<html>`. הכהה ב-`workshop-theme.css`, הבהיר ב-`theme-light.css` (ערכים בלבד). צבע לפי **תפקיד**, לא hex: טקסט על עץ `--on-wood*`, דיו על פליז `--control-ink`, מילוי כהה `rgb(var(--shade) / x)`, מצב נבחר `--selected-bg/ink`. חלון שנפתח ב-portal חייב להיות בתוך `.backing-tracks-page`, אחרת משתני העמוד חסרים. בדיקת ניגודיות מהירה: `node scripts/theme/contrast.mjs light 390`.
 - **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי
