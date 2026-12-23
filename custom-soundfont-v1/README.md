@@ -23,6 +23,9 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 
     python tools/duel.py "drum kit alone, country rock" old.wav new.wav --runs 6     # two clips per session: reliable
     python tools/listen.py spec.json --runs 4                                        # many clips at once: quick, noisy
+    python tools/body.py 28                                                          # key by key: is a note thin next to the rated edition
+    python tools/mono.py                                                             # what is lost on one phone speaker
+    python tools/before_after.py                                                     # one page for the owner's phone, before and after
     node tools/play-stems.mjs jobs.json                                              # any style with any packs, kit, room, master bus
     node tools/dashboard.mjs                                                         # http://localhost:5198, the owner's listening room
 

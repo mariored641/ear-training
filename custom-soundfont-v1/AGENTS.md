@@ -95,6 +95,10 @@ Each family module exposes `INSTRUMENTS = { "bank:program": Spec(build=<fn () ->
 - Sound first. Think like a sound designer and a musician: pick noise, hammer thump, body resonance,
   string coupling, small pitch/level irregularities and stereo width are what make it feel real.
 
+- Keys 88-111 of the overdrive and distortion guitars (0:29, 0:30) are whole power chords, played by `powerChords.js`.
+  A solo voice on these programs stays at key 87 or below.
+- A sound that is doubled left and right must survive one phone speaker: check it with `tools/mono.py`.
+
 ## Size budget
 What a visitor downloads for one style: about 5 MB. One melodic instrument 0.2 to 1.5 MB (the grand piano 2.2), one kit 1.5 (Latin 2.0).
 All samples of a pack share one Ogg stream (`merge_streams` in the writer), so the number of samples costs nothing by itself:
