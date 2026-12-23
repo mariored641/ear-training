@@ -1,0 +1,58 @@
+import { test, expect } from '@playwright/test'
+
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ear-training:language')) localStorage.setItem('ear-training:language', 'en') })
+})
+
+test('trade phrases: takes turns with the band, stays in the position, shows tab, stops with the track', async ({ page }) => {
+  test.setTimeout(150000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('/backing-tracks')
+  await page.getByTitle('Fretboard').click()
+  await page.getByTestId('lf-mode-positions').click()
+  await page.getByTestId('lf-pos-caged_G').click()
+  await expect(page.getByTestId('phrase-tab')).toHaveCount(0)
+  await page.getByTestId('phrase-trade-toggle').click()
+  await page.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '1', exact: true }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+
+  const turn = page.getByTestId('phrase-turn')
+  await expect(turn).toHaveAttribute('data-who', 'app', { timeout: 90000 })
+  await expect(page.getByTestId('phrase-tab')).toBeVisible()
+
+  // Band muted: what is left is the improviser. Loud in its turns, silent in the student's.
+  const heard = await page.evaluate(async () => {
+    const SFP = await import('/src/lib/soundfont/SoundFontPlayer.js')
+    const buf = new Float32Array(2048), peaks = { app: [], you: [] }, turns = [], tabs = new Set(), marked = []
+    let last = null, since = 0
+    const end = performance.now() + 14000
+    while (performance.now() < end) {
+      for (const ch of [0, 1, 2, 3, 4, 5, 6, 7, 9]) SFP.setChannelVolume(ch, 0)
+      const who = document.querySelector('[data-testid=phrase-turn]')?.dataset.who
+      if (who !== last) { turns.push(who); last = who; since = performance.now() }
+      SFP.getAnalyser().getFloatTimeDomainData(buf)
+      const peak = Math.max(...buf.map(Math.abs))
+      if (performance.now() - since > 700 && peaks[who]) peaks[who].push(peak)
+      tabs.add([...document.querySelectorAll('.pt-fret')].map(e => e.textContent).join())
+      marked.push(document.querySelectorAll('.asf-note.marked').length)
+      await new Promise(r => setTimeout(r, 30))
+    }
+    const top = a => Math.max(0, ...a)
+    return { app: top(peaks.app), you: [...peaks.you].sort((a, b) => a - b)[Math.floor(peaks.you.length / 2)] ?? 0, turns, tabs: tabs.size, marked: Math.max(...marked) }
+  })
+  console.log(JSON.stringify(heard))
+  expect(heard.turns.length).toBeGreaterThanOrEqual(4)
+  heard.turns.forEach((w, i) => { if (i) expect(w).not.toBe(heard.turns[i - 1]) })
+  expect(heard.app).toBeGreaterThan(0.02)
+  expect(heard.you).toBeLessThan(heard.app * 0.25)
+  expect(heard.tabs).toBeGreaterThanOrEqual(3)
+  expect(heard.marked).toBeGreaterThan(0)
+  await page.screenshot({ path: 'test-results/phrase-trade.png' })
+
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(turn).toHaveAttribute('data-who', 'wait')
+  expect(errors).toEqual([])
+})

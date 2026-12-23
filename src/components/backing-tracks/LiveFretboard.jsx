@@ -10,6 +10,7 @@ import {
 import { parseChordSymbol, PITCH_NAMES, getChordData } from '../../lib/style-engine/YamChordMap';
 import { chordDisplayName, prettifyChord } from './useBackingTrackEngine';
 import { ChordPreviewStrip } from './ChordPreviewStrip';
+import PhraseTrade, { usePhraseView, phraseCells } from './PhraseTrade.jsx';
 import './LiveFretboard.css';
 import { formatNoteName } from '../../i18n/musicTerms';
 import { SHAPE_GROUPS, isShapeId, shapeSet, shapeShortLabel, majorRootOf, pentatonicPcs, noteToPc } from '../../constants/neckShapes.js';
@@ -58,6 +59,7 @@ export default function LiveFretboard({
   getTransportPosition,
   neckMode: neckModeProp,
   onNeckModeChange,
+  trade = null,
 }) {
   const { t, i18n } = useTranslation();
   const scaleName = (item) => t(`positions.musicItems.${item?.id}`, { defaultValue: item?.name ?? '' });
@@ -308,6 +310,25 @@ export default function LiveFretboard({
 
   const hasRange = fretRangeStart !== null && fretRangeEnd !== null;
 
+  // Trading phrases: the improviser plays exactly where the student practises (position / fret range /
+  // strings) and on the scale the student picked. With no scale picked it follows the harmony.
+  const setTradeNeck = trade?.setNeck;
+  useEffect(() => {
+    if (!setTradeNeck) return;
+    setTradeNeck({
+      area: {
+        cells: shape ? [...shape.cells] : null,
+        fretFrom: !positionsMode && hasRange ? fretRangeStart : null,
+        fretTo: !positionsMode && hasRange ? fretRangeEnd : null,
+        strings: activeStrings ? [...activeStrings] : null,
+      },
+      scale: usesKeyScale || polyActive || globalRoot === 'auto' ? null : [...scaleNotes].map(noteToPc),
+      pentatonic: emphasis === 'pentatonic',
+    });
+  }, [setTradeNeck, shape, positionsMode, hasRange, fretRangeStart, fretRangeEnd, activeStrings, usesKeyScale, polyActive, globalRoot, scaleNotes, emphasis]);
+  const tradeView = usePhraseView(trade);
+  const tradeCells = useMemo(() => (trade ? phraseCells(tradeView, trade.mode) : null), [tradeView, trade?.mode]);
+
   return (
     <div className={`lf-root${embedded ? ' embedded' : ''}`}>
 
@@ -411,8 +432,11 @@ export default function LiveFretboard({
             cellMask={shape ? shape.cells : null}
             softNotes={softNotes}
             noteDisplayMap={noteDisplayMap}
+            markedCells={tradeCells}
           />
           </div>
+
+          {trade && <PhraseTrade trade={trade} view={tradeView} isPlaying={isPlaying} beatsPerBar={beatsPerBar} />}
 
           {/* Controls bar */}
           <div className="lf-controls">

@@ -1,0 +1,28 @@
+.pt-root { padding: 8px 14px; border-top: 1px solid rgba(184, 146, 61, 0.18); }
+.pt-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.pt-switch { min-height: 36px; font-size: 14px; }
+.pt-switch.active { background: rgba(31, 125, 104, 0.4); border-color: #7fd6bf; color: #c9f5e8; }
+.pt-turn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 17px; color: var(--paper-cream); }
+.pt-turn.you { color: var(--brass-glow); font-weight: 700; }
+.pt-turn.app { color: #9fe6d2; }
+.pt-count { display: inline-flex; gap: 4px; }
+.pt-count i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
+.pt-count i.done { background: currentColor; }
+.pt-paper { margin-top: 8px; padding: 4px 6px; background: var(--paper-cream); border-radius: 5px; box-shadow: inset 0 0 14px rgba(90, 60, 20, 0.35); }
+.pt-tab { display: block; width: 100%; max-width: 860px; margin: 0 auto; height: auto; }
+.pt-string { stroke: #8a7350; stroke-width: 0.8; }
+.pt-bar { stroke: #4a3820; stroke-width: 1.4; }
+.pt-head { fill: rgba(31, 125, 104, 0.14); }
+.pt-back { fill: var(--paper-cream); }
+.pt-fret { font: 700 12.5px system-ui, sans-serif; text-anchor: middle; fill: #2a1c0c; }
+.pt-mark { font: 700 9.5px system-ui, sans-serif; fill: #6b2c1a; }
+.pt-slur { fill: none; stroke: #6b2c1a; stroke-width: 1.3; }
+.pt-note.on .pt-back { fill: #1f7d68; }
+.pt-note.on .pt-fret { fill: #fff; }
+.pt-settings { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
+.pt-seg { display: inline-flex; border: 1px solid var(--brass-dark); border-radius: 5px; overflow: hidden; }
+.pt-seg button { min-height: 32px; min-width: 34px; padding: 3px 10px; background: rgba(0, 0, 0, 0.3); border: 0; color: var(--paper-aged); font-family: var(--font-display); font-size: 13px; cursor: pointer; }
+.pt-seg button + button { border-inline-start: 1px solid var(--brass-dark); }
+.pt-seg button.active { background: linear-gradient(180deg, var(--brass-bright), var(--brass) 60%, var(--control-accent-low)); color: var(--wood-darkest); font-weight: 700; }
+.pt-seg button:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: -2px; }
+@media (max-width: 600px) { .pt-fret { font-size: 16px; } .pt-mark { font-size: 12px; } .pt-root { padding: 8px; } }

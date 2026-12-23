@@ -8,6 +8,7 @@ import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { ChordPickerModal }       from './ChordPickerModal.jsx'
 import { Mixer }                  from './Mixer.jsx'
 import LiveFretboard              from './LiveFretboard.jsx'
+import { usePhraseTrade }         from './usePhraseTrade.js'
 import { NECK_STATE_ID, applyLessonNeck, migrateNeckState, progressionSignature } from './neckMode.js'
 import { PresetLibrary }          from './PresetLibrary.jsx'
 import { MyProgressions }         from './MyProgressions.jsx'
@@ -306,6 +307,10 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
     playbackPhase, prepareForExport,
     isGenerative, isTemplate, arrangement, setArrangement, currentSection,
   } = useBackingTrackEngine()
+
+  // ── Trade phrases with an improviser (src/lib/phrase-engine) ──
+  const genreCategory = useMemo(() => GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))?.category, [genre])
+  const trade = usePhraseTrade({ genre, category: genreCategory, chords, selectedKey, beatsPerBar, tempo, isPlaying, getTransportPosition })
 
   // ── Song structure (generative styles) ──
   // The stored arrangement may be null (automatic) or partial; the editor always
@@ -646,6 +651,7 @@ export function BackingPlayer({ hideFretboard = false } = {}) {
                 onPolyscaleChange={handlePolyscaleChange}
                 onOpenPolyscale={() => setShowPolyscale(true)}
                 selectedKey={selectedKey}
+                trade={trade}
               />
             </>
           )}
