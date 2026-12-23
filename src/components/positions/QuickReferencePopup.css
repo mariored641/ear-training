@@ -6,7 +6,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(15, 8, 4, 0.7);
+  background-color: rgb(var(--panel-15-8-4) / 0.7);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -139,7 +139,7 @@
   height: 14px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 2px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 .legend-dot.major-dot {

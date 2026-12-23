@@ -3,8 +3,8 @@
    ═══════════════════════════════════════════════════════ */
 
 .preset-lib-toggle {
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--brass-bright);
+  background: rgb(var(--shade) / 0.25);
+  color: var(--on-wood-accent-2);
   border: 1px solid var(--brass-dark);
   border-radius: 6px;
   padding: 5px 10px;
@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 .preset-lib-toggle:hover { background: rgba(184, 146, 61, 0.18); }
-.preset-lib-toggle.open  { background: rgba(184, 146, 61, 0.28); border-color: var(--brass); color: var(--brass-glow); }
+.preset-lib-toggle.open  { background: rgba(184, 146, 61, 0.28); border-color: var(--brass); color: var(--on-wood-accent); }
 
 .preset-library-panel {
   background: var(--paper-aged);
@@ -67,7 +67,7 @@
 .lib-tab:hover  { background: rgba(255, 240, 200, 0.75); }
 .lib-tab.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border-color: var(--brass-dark);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
 }

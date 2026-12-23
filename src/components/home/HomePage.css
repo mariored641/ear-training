@@ -10,7 +10,7 @@
   width: 100vw;
   height: var(--app-height);
   overflow: hidden;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: var(--font-body);
   direction: inherit;
 }
@@ -122,13 +122,13 @@ body.home-page-active #root {
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 35% 30%, rgba(255, 220, 160, 0.18), rgba(0, 0, 0, 0) 60%),
+    radial-gradient(circle at 35% 30%, rgba(255, 220, 160, 0.18), rgb(var(--shade) / 0) 60%),
     radial-gradient(circle at 50% 50%, var(--leather-oxblood) 0%, var(--leather-dark) 80%);
   border: 3px solid var(--brass);
   box-shadow:
     0 0 0 1px var(--brass-dark),
     0 0 60px rgba(224, 182, 108, 0.55),
-    inset 0 0 40px rgba(0, 0, 0, 0.55),
+    inset 0 0 40px rgb(var(--shadow) / calc(0.55 * var(--shadow-k))),
     inset 0 2px 0 rgba(255, 220, 160, 0.18);
   overflow: hidden;
   display: flex;
@@ -143,12 +143,12 @@ body.home-page-active #root {
   from { box-shadow:
     0 0 0 1px var(--brass-dark),
     0 0 50px rgba(224, 182, 108, 0.4),
-    inset 0 0 40px rgba(0, 0, 0, 0.55),
+    inset 0 0 40px rgb(var(--shadow) / calc(0.55 * var(--shadow-k))),
     inset 0 2px 0 rgba(255, 220, 160, 0.18); }
   to   { box-shadow:
     0 0 0 1px var(--brass-dark),
     0 0 90px rgba(224, 182, 108, 0.75),
-    inset 0 0 50px rgba(0, 0, 0, 0.6),
+    inset 0 0 50px rgb(var(--shadow) / calc(0.6 * var(--shadow-k))),
     inset 0 2px 0 rgba(255, 220, 160, 0.22); }
 }
 
@@ -165,7 +165,7 @@ body.home-page-active #root {
   box-shadow:
     0 0 0 2px var(--brass-dark),
     inset 0 -3px 8px rgba(120, 70, 30, 0.3),
-    0 4px 14px rgba(0, 0, 0, 0.5);
+    0 4px 14px rgb(var(--shadow) / calc(0.5 * var(--shadow-k)));
 }
 .home-page-constellation .center-hub .center-logo img {
   display: block;
@@ -212,10 +212,10 @@ body.home-page-active #root {
   font-size: clamp(13px, 2vmin, 17px);
   font-family: var(--font-hand);
   font-weight: 400;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   text-shadow:
-    0 0 14px rgba(0, 0, 0, 0.85),
-    0 2px 8px rgba(0, 0, 0, 0.6),
+    0 0 14px rgb(var(--ts) / calc(0.85 * var(--ts-k))),
+    0 2px 8px rgb(var(--ts) / calc(0.6 * var(--ts-k))),
     0 0 2px rgba(224, 182, 108, 0.4);
   pointer-events: none;
   letter-spacing: 0.02em;
@@ -241,9 +241,9 @@ body.home-page-active #root {
   font-size: clamp(9px, 1.3vmin, 11px);
   font-family: var(--font-display);
   font-weight: 400;
-  color: var(--brass-bright);
+  color: var(--on-wood-accent-2);
   opacity: 0.85;
-  text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 0 8px rgb(var(--ts) / calc(0.8 * var(--ts-k)));
   pointer-events: none;
 }
 
@@ -256,16 +256,16 @@ body.home-page-active #root {
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 25%, rgba(255, 220, 160, 0.18), rgba(0, 0, 0, 0) 60%),
+    radial-gradient(circle at 30% 25%, rgba(255, 220, 160, 0.18), rgb(var(--shade) / 0) 60%),
     radial-gradient(circle at 50% 50%, var(--wood-mid) 0%, var(--wood-deep) 85%);
   border: 2px solid var(--brass);
   padding: 0;
   box-shadow:
     0 0 0 1px var(--brass-dark),
     0 0 30px rgba(224, 182, 108, 0.35),
-    inset 0 0 20px rgba(0, 0, 0, 0.45),
+    inset 0 0 20px rgb(var(--shadow) / calc(0.45 * var(--shadow-k))),
     inset 0 2px 0 rgba(255, 220, 160, 0.15),
-    0 8px 22px rgba(0, 0, 0, 0.55);
+    0 8px 22px rgb(var(--shadow) / calc(0.55 * var(--shadow-k)));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,16 +273,16 @@ body.home-page-active #root {
   cursor: pointer;
   pointer-events: auto;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 0 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))));
 }
 .home-page-constellation .satellite .orb:hover {
   transform: translateX(-50%) translateY(-4px) scale(1.08);
   box-shadow:
     0 0 0 1px var(--brass-dark),
     0 0 50px rgba(224, 182, 108, 0.7),
-    inset 0 0 25px rgba(0, 0, 0, 0.4),
+    inset 0 0 25px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
     inset 0 2px 0 rgba(255, 220, 160, 0.25),
-    0 14px 30px rgba(0, 0, 0, 0.6);
+    0 14px 30px rgb(var(--shadow) / calc(0.6 * var(--shadow-k)));
   border-color: var(--brass-bright);
 }
 

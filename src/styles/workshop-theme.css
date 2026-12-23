@@ -30,6 +30,36 @@
   --control-paper-ink: var(--ink-sepia);
   --control-danger: #ff9b8f;
 
+  /* Roles. Text on wood, ink on brass and dark fills are separate from the wood and paper
+     palette, so a second theme (light maple) only has to override this block. */
+  --on-wood:          var(--paper-cream);
+  --on-wood-2:        var(--paper-aged);
+  --on-wood-3:        var(--paper-dark);
+  --on-wood-hi:       #f0e0c0;
+  --on-wood-hi2:      #f5e6c8;
+  --on-wood-dim:      #d9c69a;
+  --on-wood-rgb:      217 200 164;
+  --on-wood-accent:   var(--brass-glow);
+  --on-wood-accent-2: var(--brass-bright);
+  --on-wood-accent-3: var(--brass);
+  --on-wood-good:     #6ed988;
+  --on-wood-bad:      #ff7d6c;
+  --on-wood-info:     #66d4f5;
+  --on-wood-warn:     #e8a394;
+  --shade:            0 0 0;   /* dark fills and wells */
+  --shadow:           0 0 0;   /* box shadows; -k scales their strength */
+  --shadow-k:         1;
+  --ts:               0 0 0;   /* text shadows */
+  --ts-k:             1;
+  --panel-15-8-4:     15 8 4;
+  --panel-20-10-5:    20 10 5;
+  --panel-26-19-10:   26 19 10;
+  --panel-31-18-12:   31 18 12;
+  --panel-40-22-10:   40 22 10;
+  --panel-42-24-16:   42 24 16;
+  --panel-55-32-20:   55 32 20;
+  --panel-60-30-15:   60 30 15;
+
   /* Wood palette — Vintage Leather + Luthier Workbench composite */
   --wood-darkest:    #1a130a;
   --wood-deep:       #2a1810;

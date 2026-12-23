@@ -35,7 +35,7 @@
 .lf-seg {
   display: flex;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.38);
+  background: rgb(var(--shade) / 0.38);
 }
 .lf-seg-btn {
   flex: 1 1 auto;
@@ -44,7 +44,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font: 600 15px/1 'Heebo', system-ui, sans-serif;
   white-space: nowrap;
   cursor: pointer;
@@ -54,7 +54,7 @@
 .lf-pos-btn.active,
 .lf-gear.active {
   background: var(--brass-glow);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
 }
 .lf-select {
   height: var(--lf-ctl);
@@ -65,7 +65,7 @@
   padding: 0 10px;
   border: 1px solid var(--brass-dark);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   color: var(--control-text);
   font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
   cursor: pointer;
@@ -85,7 +85,7 @@
   padding: 0 4px;
   border: 1px solid var(--brass-dark);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   color: var(--control-text);
   font: 700 17px/1 'Heebo', system-ui, sans-serif;
   white-space: nowrap;
@@ -113,8 +113,8 @@
   place-items: center;
   border: 1px solid var(--brass-dark);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--paper-cream);
+  background: rgb(var(--shade) / 0.3);
+  color: var(--on-wood);
   cursor: pointer;
 }
 .lf-gear svg { width: 22px; height: 22px; fill: currentColor; }
@@ -132,7 +132,7 @@
   gap: 8px 12px;
   min-height: 24px;
   font-size: 14px;
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 .lf-scale-badge {
   margin-inline-end: auto;
@@ -181,12 +181,12 @@
   border: 0;
   border-radius: 8px;
   background: var(--brass-glow);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   font: 700 15px/1 'Heebo', system-ui, sans-serif;
   cursor: pointer;
 }
 .lf-settings-row { display: flex; flex-direction: column; gap: 6px; }
-.lf-ctrl-label { font-size: 14px; color: var(--paper-cream); }
+.lf-ctrl-label { font-size: 14px; color: var(--on-wood); }
 .lf-settings .lf-seg-btn { flex: 1 1 0; }
 .lf-toggle {
   display: flex;
@@ -196,27 +196,27 @@
   padding: 10px 12px;
   border: 1px solid var(--brass-dark);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   color: var(--control-text);
   font: 500 15px/1.35 'Heebo', system-ui, sans-serif;
   text-align: start;
   cursor: pointer;
 }
-.lf-toggle small { display: block; font-size: 13px; color: var(--paper-cream); }
+.lf-toggle small { display: block; font-size: 13px; color: var(--on-wood); }
 .lf-toggle-state { flex: none; min-width: 52px; padding: 4px 8px; border-radius: 6px; text-align: center; font-weight: 700; }
-.lf-toggle.on .lf-toggle-state { background: var(--control-danger); color: var(--wood-darkest); }
+.lf-toggle.on .lf-toggle-state { background: var(--control-danger); color: var(--control-ink); }
 .lf-action-btn {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--brass-dark);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   color: var(--control-text);
   font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
   cursor: pointer;
 }
 .lf-action-btn:hover { background: rgba(224, 182, 108, 0.14); }
-.lf-range-hint { font-size: 13px; color: var(--paper-cream); }
+.lf-range-hint { font-size: 13px; color: var(--on-wood); }
 
 @media (max-width: 699px) {
   .lf-free .lf-select { padding: 0 8px; font-size: 14px; }

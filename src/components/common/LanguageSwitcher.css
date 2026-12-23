@@ -10,9 +10,9 @@
   padding: 7px 11px;
   border: 1px solid var(--brass-dark, #8c6a28);
   border-radius: 999px;
-  background: rgba(31, 18, 12, 0.88);
-  color: var(--paper-cream, #f5e6c8);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  background: rgb(var(--panel-31-18-12) / 0.88);
+  color: var(--on-wood, var(--on-wood-hi2));
+  box-shadow: 0 2px 10px rgb(var(--shadow) / calc(0.35 * var(--shadow-k)));
   font: 700 13px/1 var(--font-body, sans-serif);
   cursor: pointer;
   backdrop-filter: blur(8px);
@@ -20,7 +20,7 @@
 
 .language-switcher:hover {
   border-color: var(--brass, #b8923d);
-  background: rgba(55, 32, 20, 0.94);
+  background: rgb(var(--panel-55-32-20) / 0.94);
 }
 
 .language-switcher:focus-visible {

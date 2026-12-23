@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgb(var(--shade) / 0.5);
   z-index: 999;
 }
 
@@ -16,7 +16,7 @@
   height: var(--app-height);
   padding-bottom: var(--safe-bottom);
   background: white;
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.2);
+  box-shadow: -4px 0 16px rgb(var(--shadow) / calc(0.2 * var(--shadow-k)));
   z-index: 1000;
   overflow-y: auto;
   animation: slideIn 0.3s ease;
@@ -87,7 +87,7 @@
 .settings-section-title {
   font-size: 16px;
   font-weight: 700;
-  color: #1a130a;
+  color: var(--control-ink);
   margin: 0 0 12px 0;
 }
 
@@ -132,7 +132,7 @@
 .chord-checkbox span {
   font-size: 13px;
   font-weight: 500;
-  color: #1a130a;
+  color: var(--control-ink);
 }
 
 .quick-select-buttons {
@@ -192,7 +192,7 @@
 
 .radio-label span {
   font-size: 15px;
-  color: #1a130a;
+  color: var(--control-ink);
 }
 
 .number-input {

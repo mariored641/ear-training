@@ -20,7 +20,7 @@
   flex: 0 0 60px;
   text-align: center;
   font-size: 13px;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   padding-bottom: 4px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -28,7 +28,7 @@
 }
 
 .fret-number.marked {
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   font-weight: 800;
   opacity: 1;
 }
@@ -47,8 +47,8 @@
   border-radius: 4px;
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.08),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.6),
-    0 4px 12px rgba(0, 0, 0, 0.45);
+    inset 0 -2px 6px rgb(var(--shadow) / calc(0.6 * var(--shadow-k))),
+    0 4px 12px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
 }
 
 /* Position markers — mother-of-pearl inlays */
@@ -77,9 +77,9 @@
   background:
     radial-gradient(circle at 30% 30%, #ffffff 0%, #e8e8f0 40%, #c8c8d0 100%);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.4),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.5);
+    0 0 0 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
+    inset 0 -1px 2px rgb(var(--shadow) / calc(0.3 * var(--shadow-k))),
+    0 1px 2px rgb(var(--shadow) / calc(0.5 * var(--shadow-k)));
 }
 
 .marker-dot.double {
@@ -118,17 +118,17 @@
   position: relative;
   border-right: 4px solid;
   border-image: linear-gradient(180deg, #d4a574 0%, #b8923d 50%, #6b4f1d 100%) 1;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent);
+  background: linear-gradient(90deg, rgb(var(--shade) / 0.18), transparent);
 }
 
 .string-label {
   font-size: 13px;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: 'Heebo', system-ui, sans-serif;
   font-weight: 700;
   position: absolute;
   left: 4px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px rgb(var(--ts) / calc(0.85 * var(--ts-k)));
   letter-spacing: 0.02em;
 }
 
@@ -150,7 +150,7 @@
   height: 1px;
   background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
   transform: translateY(-0.5px);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 /* Make bass strings thicker */
@@ -177,7 +177,7 @@
   height: 1px;
   background: linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
   transform: translateY(-0.5px);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 1px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 /* Fret line (vertical) — brass fretwire */
@@ -187,8 +187,8 @@
   bottom: 0;
   right: 0;
   width: 2px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, #d4a574 25%, #f0c98a 50%, #b8923d 75%, rgba(0, 0, 0, 0.4) 100%);
-  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(90deg, rgb(var(--shade) / 0.5) 0%, #d4a574 25%, #f0c98a 50%, #b8923d 75%, rgb(var(--shade) / 0.4) 100%);
+  box-shadow: 1px 0 2px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 /* Note dots — workshop palette */
@@ -206,7 +206,7 @@
   line-height: 1;
   font-family: 'Heebo', system-ui, sans-serif;
   letter-spacing: 0.01em;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 1px rgb(var(--ts) / calc(0.45 * var(--ts-k)));
 }
 
 .fretboard-note.scale-tone {
@@ -214,33 +214,33 @@
   color: var(--ink-sepia);
   box-shadow:
     inset 0 -2px 3px rgba(120, 70, 30, 0.4),
-    0 1px 3px rgba(0, 0, 0, 0.45);
+    0 1px 3px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
 }
 
 .fretboard-note.major-root {
   background: radial-gradient(circle at 30% 25%, #f0c98a 0%, var(--brass-bright) 50%, var(--brass) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   width: 32px;
   height: 32px;
   font-size: 14px;
   font-weight: 800;
   box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.4),
+    inset 0 -2px 3px rgb(var(--shadow) / calc(0.4 * var(--shadow-k))),
     0 0 12px rgba(224, 182, 108, 0.7),
-    0 1px 3px rgba(0, 0, 0, 0.5);
+    0 1px 3px rgb(var(--shadow) / calc(0.5 * var(--shadow-k)));
 }
 
 .fretboard-note.minor-root {
   background: radial-gradient(circle at 30% 25%, #c44a3a 0%, var(--leather-oxblood) 60%, #4a1a0a 100%);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   width: 32px;
   height: 32px;
   font-size: 14px;
   font-weight: 800;
   box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -2px 3px rgb(var(--shadow) / calc(0.5 * var(--shadow-k))),
     0 0 12px rgba(107, 44, 26, 0.7),
-    0 1px 3px rgba(0, 0, 0, 0.5);
+    0 1px 3px rgb(var(--shadow) / calc(0.5 * var(--shadow-k)));
 }
 
 .fretboard-note.dot-only {
@@ -297,14 +297,14 @@
 
 .fretboard-note.highlighted.major-root {
   box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    inset 0 -2px 3px rgb(var(--shadow) / calc(0.45 * var(--shadow-k))),
     0 0 0 2px var(--paper-cream),
     0 0 14px rgba(224, 182, 108, 0.8);
 }
 
 .fretboard-note.highlighted.minor-root {
   box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -2px 3px rgb(var(--shadow) / calc(0.5 * var(--shadow-k))),
     0 0 0 2px var(--paper-cream),
     0 0 14px rgba(196, 74, 58, 0.7);
 }

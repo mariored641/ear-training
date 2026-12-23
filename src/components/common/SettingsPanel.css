@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgb(var(--shade) / 0.5);
   z-index: 999;
 }
 
@@ -16,7 +16,7 @@
   height: var(--app-height);
   padding-bottom: var(--safe-bottom);
   background-color: var(--color-bg);
-  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.2);
+  box-shadow: -2px 0 8px rgb(var(--shadow) / calc(0.2 * var(--shadow-k)));
   transition: right var(--transition-normal);
   z-index: 1000;
   overflow-y: auto;

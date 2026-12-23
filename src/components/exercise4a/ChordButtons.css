@@ -40,7 +40,7 @@
   background: var(--bg-secondary);
   border-color: var(--color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 8px rgb(var(--shadow) / calc(0.1 * var(--shadow-k)));
 }
 
 .chord-btn:active:not(.disabled) {

@@ -7,23 +7,23 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background-color: transparent;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: var(--font-body);
 }
 
 /* Controls panel */
 .ast-controls {
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.35)),
+    linear-gradient(180deg, rgb(var(--shade) / 0.18), rgb(var(--shade) / 0.35)),
     linear-gradient(180deg, var(--wood-board), var(--wood-deep));
-  border-top: 1px solid rgba(0, 0, 0, 0.5);
+  border-top: 1px solid rgb(var(--shade) / 0.5);
   padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.06),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    inset 0 -1px 0 rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 /* Row layouts */
@@ -46,7 +46,7 @@
 .ast-label {
   display: block;
   font-size: 11px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -92,13 +92,13 @@
 }
 
 .ast-select optgroup {
-  background-color: #1a130a;
+  background-color: var(--wood-darkest);
   color: #b8923d;
   font-weight: 600;
 }
 
 .ast-select option:checked {
-  background-color: #3a2418;
+  background-color: var(--wood-board);
   color: #e0cba4;
 }
 
@@ -133,9 +133,9 @@
 .ast-mode-btn {
   width: 32px;
   height: 30px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   border-radius: 4px;
   font-size: 14px;
   font-weight: 700;
@@ -150,13 +150,13 @@
 
 .ast-mode-btn:hover {
   border-color: var(--brass);
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 
 .ast-mode-btn.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border-color: var(--brass-bright);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
 }
 
@@ -168,9 +168,9 @@
 
 /* Action buttons */
 .ast-action-btn {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   border-radius: 4px;
   padding: 3px 10px;
   font-size: 12px;
@@ -182,13 +182,13 @@
 
 .ast-action-btn:hover {
   border-color: var(--leather-oxblood);
-  color: #e8a394;
+  color: var(--on-wood-warn);
   background-color: rgba(107, 44, 26, 0.2);
 }
 
 .ast-hint {
   font-size: 11px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-family: var(--font-hand);
   margin-left: auto;
   white-space: nowrap;
@@ -202,7 +202,7 @@
   gap: 6px;
   flex-wrap: wrap;
   padding: 8px 10px;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgb(var(--shade) / 0.3);
   border-radius: 6px;
   border: 1px solid var(--brass-dark);
   box-shadow: var(--shadow-inset);
@@ -210,7 +210,7 @@
 
 .ast-color-label {
   font-size: 12px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-family: var(--font-display);
   white-space: nowrap;
 }
@@ -223,7 +223,7 @@
   cursor: pointer;
   transition: transform 0.1s ease, border-color 0.1s ease;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 3px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
 }
 
 .ast-color-swatch:hover {
@@ -237,8 +237,8 @@
 }
 
 .ast-color-off {
-  background-color: rgba(0, 0, 0, 0.4);
-  color: var(--paper-aged);
+  background-color: rgb(var(--shade) / 0.4);
+  color: var(--on-wood-2);
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -248,9 +248,9 @@
 
 .ast-color-close {
   margin-left: auto;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   border-radius: 4px;
   padding: 2px 10px;
   font-size: 12px;
@@ -261,7 +261,7 @@
 
 .ast-color-close:hover {
   border-color: var(--brass);
-  color: var(--brass-bright);
+  color: var(--on-wood-accent-2);
 }
 
 /* Chord Overlays section */
@@ -284,9 +284,9 @@
 }
 
 .ast-add-overlay-btn {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px dashed var(--brass);
-  color: var(--brass-bright);
+  color: var(--on-wood-accent-2);
   border-radius: 4px;
   padding: 2px 10px;
   font-size: 12px;
@@ -298,7 +298,7 @@
 .ast-add-overlay-btn:hover {
   border-color: var(--brass-glow);
   background-color: rgba(184, 146, 61, 0.15);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 .ast-overlay-row {
@@ -319,7 +319,7 @@
 .ast-remove-overlay {
   background: none;
   border: none;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-size: 13px;
   cursor: pointer;
   padding: 2px 4px;
@@ -329,12 +329,12 @@
 }
 
 .ast-remove-overlay:hover {
-  color: #e8a394;
+  color: var(--on-wood-warn);
 }
 
 .ast-overlay-hint {
   font-size: 11px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-family: var(--font-hand);
   margin: 0;
   padding: 2px 0;

@@ -83,7 +83,7 @@ select,
 select option,
 select optgroup {
   background-color: var(--wood-deep, #2a1810);
-  color: var(--paper-cream, #f3e6c8);
+  color: var(--on-wood, #f3e6c8);
 }
 
 /* Legacy white dropdowns (exercise 4b/4c settings). A dark scheme would
@@ -101,7 +101,7 @@ select.select-input optgroup {
    can still choose its own ink. Widgets that are not text fields revert. */
 input,
 textarea {
-  color: var(--paper-cream, #f3e6c8);
+  color: var(--on-wood, #f3e6c8);
 }
 
 input[type='checkbox'],

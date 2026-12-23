@@ -52,14 +52,14 @@
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px rgb(var(--shadow) / calc(0.1 * var(--shadow-k)));
 }
 
 .play-btn:hover {
   background: var(--bg-secondary);
   border-color: var(--color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 8px rgb(var(--shadow) / calc(0.15 * var(--shadow-k)));
 }
 
 .play-btn:active {
@@ -163,7 +163,7 @@
   background: white;
   border-radius: 20px;
   padding: 40px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgb(var(--shadow) / calc(0.1 * var(--shadow-k)));
   max-width: 600px;
   width: 100%;
 }
