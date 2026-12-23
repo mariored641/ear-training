@@ -22,7 +22,7 @@ export function usePhraseView(trade) {
   return view
 }
 
-const NOW = 'var(--phrase-now, #0b8f72)', REST = 'var(--phrase-rest, #c98a2b)'
+const NOW = 'var(--patina, #5cbfa4)', REST = 'var(--phrase-rest, #c98a2b)'
 
 /** Cells of the phrase for the neck: the sounding note is bright, the rest of the line is quiet. */
 export function phraseCells(view, mode) {
@@ -97,7 +97,7 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
   const { enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume, phrase, open, setOpen } = trade
   const tr = key => t(`backing.trade.${key}`)
   const seg = (label, value, set, options) => (
-    <div className="lf-ctrl-group">
+    <div className="pt-group">
       <span className="lf-ctrl-label">{label}</span>
       <div className="pt-seg" role="group" aria-label={label}>
         {options.map(([v, text]) => (
@@ -110,7 +110,7 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
   return (
     <section className={`pt-root${enabled ? ' on' : ''}`} data-testid="phrase-trade">
       <div className="pt-top">
-        <button type="button" className={`lf-poly-btn pt-switch${enabled ? ' active' : ''}`} aria-pressed={enabled}
+        <button type="button" className={`pt-btn pt-switch${enabled ? ' active' : ''}`} aria-pressed={enabled}
           data-testid="phrase-trade-toggle" onClick={() => setEnabled(v => !v)}>
           {tr('title')} {enabled ? '●' : ''}
         </button>
@@ -121,7 +121,7 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
           </span>
         )}
         {enabled && isPlaying && (
-          <button type="button" className="lf-poly-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{tr('settings')} {open ? '▴' : '▾'}</button>
+          <button type="button" className="pt-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{tr('settings')} {open ? '▴' : '▾'}</button>
         )}
         {!enabled && <span className="lf-range-hint">{tr('hint')}</span>}
       </div>
@@ -131,13 +131,13 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
           {seg(tr('mode'), mode, setMode, [['trade', tr('modeTrade')], ['echo', tr('modeEcho')]])}
           {seg(tr('bars'), bars, setBars, [[1, '1'], [2, '2'], [4, '4']])}
           {seg(tr('level'), level, setLevel, [[1, tr('level1')], [2, tr('level2')], [3, tr('level3')]])}
-          <label className="lf-ctrl-group">
+          <label className="pt-group">
             <span className="lf-ctrl-label">{tr('mood')}</span>
             <select className="lf-select" data-testid="phrase-mood" value={mood} onChange={e => setMood(e.target.value)}>
               {['auto', ...MOOD_IDS].map(id => <option key={id} value={id}>{tr(`moods.${id}`)}</option>)}
             </select>
           </label>
-          <label className="lf-ctrl-group">
+          <label className="pt-group">
             <span className="lf-ctrl-label">{tr('volume')}</span>
             <input type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))} />
           </label>
