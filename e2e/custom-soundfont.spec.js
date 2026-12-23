@@ -150,3 +150,39 @@ test('changing the style mid-song starts the new one cleanly, and leaving the pa
   expect(await page.evaluate(() => window.testNotes.length), 'no more notes after leaving').toBe(count)
   expect(await level()).toBeLessThan(.02)
 })
+
+test('pedal steel: the ballad loads it and bends one string while the other rings', async ({ page }) => {
+  test.setTimeout(60000)
+  const packs = new Set()
+  page.on('response', r => { if (r.url().endsWith('.sf3') && r.ok()) packs.add(r.url().slice(-11)) })
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testSteel = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (/^midiNoteO/.test(message?.method ?? '') && message.args[0] === 4) window.testSteel.push({ on: message.method === 'midiNoteOn', key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Nashville Ballad' }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  // Keys below 40 are the slides (src/lib/style-engine/pedalSteel.js).
+  await expect.poll(() => page.evaluate(() => window.testSteel.some(n => n.on && n.key < 40)), { timeout: 40000 }).toBe(true)
+  const notes = await page.evaluate(() => window.testSteel)
+  const slide = notes.findIndex(n => n.on && n.key < 40), from = notes[slide].key + 49
+  expect(notes.slice(0, slide + 1).some(n => n.on && n.key === from)).toBe(true)       // the string it was bent from
+  const held = new Set()
+  for (const n of notes.slice(0, slide)) n.on ? held.add(n.key) : held.delete(n.key)
+  held.delete(from)
+  expect(held.size).toBe(1)                                                             // the other string still rings
+  expect([...packs]).toContain('000-107.sf3')
+})
+

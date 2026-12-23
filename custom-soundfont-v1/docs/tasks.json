@@ -176,8 +176,8 @@
       "area": "library",
       "priority": 1,
       "who": "agents",
-      "status": "open",
-      "notes": "להתחיל ב־country_nashville מול הגיטרה הנקייה הקיימת. לבדוק צליל מתמשך, כניסה הדרגתית וכיפוף של קול אחד מול קול יציב. ראו PROJECT.md.",
+      "status": "done",
+      "notes": "0:107, נבנה ב-24.12 מגיטרה חשמלית מוקלטת (CC0): פדל ווליום, ויברטו של המוט, וגלישה של קול אחד בזמן שהשני מצלצל (src/lib/style-engine/pedalSteel.js). מנגן את התשובות ב-Nashville Ballad. בענף, מחכה לאישור של מריו.",
       "created": "2026-12-21"
     },
     {
@@ -236,9 +236,19 @@
       "area": "library",
       "priority": 3,
       "who": "claude",
-      "status": "open",
-      "notes": "startCracklingMonitor ב-SoundFontPlayer.js: סף קבוע של 0.3. להשוות לתדרים הגבוהים שמסביב. מופיע רק בקונסול.",
+      "status": "done",
+      "notes": "src/lib/soundfont/clicks.js: קפיצה נשפטת לפי מה שסביבה. אפס התרעות שווא ב-35 סגנונות נקיים. בענף.",
       "created": "2026-12-23"
+    },
+    {
+      "id": 25,
+      "title": "צלילי התרגילים: רק שלנו, בלי אתרים אחרים",
+      "area": "library",
+      "priority": 1,
+      "who": "claude",
+      "status": "done",
+      "notes": "פסנתר, גיטרה, בס ו-12 תופים ב-public/audio/own-v1, במקום Salamander, ‏FluidR3, ‏MusyngKite ותופים בלי רישיון ברור. נבנה ב-recorded/exercises.py. בענף, מחכה לאישור של מריו.",
+      "created": "2026-12-24"
     }
   ]
 }

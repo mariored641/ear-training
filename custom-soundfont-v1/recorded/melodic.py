@@ -423,6 +423,75 @@ def mandolin(lo=55, hi=88, secs=1.1):
     return I
 
 
+def volume_pedal(x, falls=((900, 1.4), (2800, 3.0), (99999, 6.0)), rise=.12, pick=.07, most=28):
+    """The foot of a steel player: closed for the pick, then opening further and further while the strings die away, so the note
+    sings on. In three bands, because a steel bar lets the high partials ring longer than a finger does: falls = (up to Hz, dB per
+    second that remain)."""
+    t = np.arange(len(x)) / R
+    out, lo = np.zeros(len(x)), 0
+    win = np.hanning(int(.16 * R)); win /= win.sum()
+    ref = rms(x[int(.10 * R):int(.30 * R)])
+    for hi, fall in falls:
+        band = x if (lo, hi) == (0, 99999) else eq(x, *([('hp', lo, 4)] if lo else []), *([('lp', hi, 4)] if hi < 20000 else []))
+        env = np.sqrt(np.maximum(signal.fftconvolve(band ** 2, win, 'same'), 0)) + 1e-9
+        at = int(.12 * R)
+        env[:at] = env[at]                                      # do not follow the pick
+        want = env[at] * lin(-fall * np.maximum(t - .12, 0))
+        g = np.minimum(want / env, lin(most))
+        out += band * signal.fftconvolve(g, win, 'same')
+        lo = hi
+    s = np.clip(t / rise, 0, 1)
+    return out * (pick + (1 - pick) * s * s * (3 - 2 * s)) / ref
+
+
+def pedal_steel(lo=48, hi=87, secs=3.7, shake=9, tone=(('hp', 115), ('bell', 1500, .9, -2.0), ('bell', 3000, .8, 1.5), ('high', 5200, 1.0), ('lp', 7800))):
+    """Pedal steel for ballads: a solid-body guitar recorded direct (CC0), played as a steel is played.
+
+    Keys 48-87: a picked string under the volume pedal, with the slow shake of the bar.
+    Key - 48 (0-39): the same pitch reached from a semitone above, without a new pick: the fourth that resolves to the third.
+    Key + 48 (96-127): reached from a tone below: a pedal pressed while the string rings. The app writes them (pedalSteel.js)."""
+    from recorded import amp
+    I = Inst(107, 'Pedal Steel', quality=3.8)
+    folder = SRC / 'fsbs-direct/samples/bridge'
+    takes = {}
+    for f in sorted(folder.glob('*.wav')):
+        m = re.match(r'([A-G]#?)(\d)_s(\d)', f.stem)
+        k = SHARP.index(m[1]) + 12 * (int(m[2]) + 1)
+        if lo <= k <= hi and 'soft' not in f.stem:
+            takes.setdefault(k, []).append(f)
+    roots = sorted(takes)
+    bank_ = {}
+    for r in roots:
+        best = max({f.stem.split('_')[1] for f in takes[r]})            # the thinnest string that has the note
+        fs = [f for f in takes[r] if f.stem.split('_')[1] == best][:2]
+        for i in (0, 1):
+            x = mono(load(str(fs[i % len(fs)]), dur=secs + 1.4))
+            x = pluck(x)
+            x = retune(x, cents_off(x, r, .10, .6, span=95))
+            x = volume_pedal(eq(x, ('hp', 90)))
+            y = amp.amplify(x, 'open', .62, 1.05, -26)
+            y = eq(y, *tone, ('bell', 1.1 * hz(r), 1.0, 4.0))             # the string itself, under all that ringing metal
+            y = comp(y, -20, 2.0, 30, 260)
+            y = y / np.abs(y).max()
+            g = -loud(y[int(.1 * R):int(1.1 * R)], .4)
+            y, loop, slope = fundamental_tail(y, r, secs - .15, R, harmonics=18)
+            I.n += 1
+            bank_[r, i] = (Sample(f'psteel{r}_{i}', y, R, r, loop=loop), g, dict(hold=secs - .15, decay=100 / max(slope, 1.5), sustain_db=-100))
+    top = min(g for _, g, _ in bank_.values())
+    bar = dict(vib_hz=5.3, vib_cents=shake, vib_delay=.55, reverb=.34, chorus=.05, cutoff_hz=15000, vel_to_cutoff_cents=-900)
+    skip = int(.30 * R)
+    for a, b, r in [(a, b, r) for r, (a, b) in spans(roots, lo, hi).items()]:
+        for i, v in narrow(0, 127, 2):
+            sm, g, env = bank_[r, i]
+            args = dict(vel=v, gain_db=g - top - 9, **env, **bar)
+            I.p.zones.append(Zone(sm, key=(40 if a == lo else a, 95 if b == hi else b), attack=.002, release=.22, **args))
+            late = dict(args, hold=env['hold'] - .30)
+            I.p.zones.append(Zone(sm, key=(a - 48, b - 48), root=r - 48, start=skip, attack=.035, release=.22, glide_cents=100, glide_time=.13, **late))
+            if a + 48 <= 127:
+                I.p.zones.append(Zone(sm, key=(a + 48, min(127, b + 48)), root=r + 48, start=skip, attack=.035, release=.22, glide_cents=-200, glide_time=.15, **late))
+    return I
+
+
 def bowed(x, secs, rate=R):
     """From just before the bow catches, slow swells reduced but not removed."""
     m = np.sqrt((x ** 2).mean(axis=1)) if x.ndim == 2 else np.abs(x)
@@ -519,7 +588,7 @@ def strings():
 BUILD = {
     '0:0': lambda: __import__('recorded.piano_lab', fromlist=['x']).final('stein2'),
     '0:3': lambda: __import__('recorded.piano_lab', fromlist=['x']).final('knight2'),
-    '0:25': steel, '0:32': upright, '0:48': strings, '0:105': banjo, '0:106': mandolin,
+    '0:25': steel, '0:32': upright, '0:48': strings, '0:105': banjo, '0:106': mandolin, '0:107': pedal_steel,
     '0:33': lambda: ebass(33, 'Finger Bass', 'Finger'), '0:34': lambda: ebass(34, 'Pick Bass', 'Pick'),
 }
 

@@ -27,6 +27,7 @@ import {
   getDefaultLibrary, isPackLibrary, isStalePackKey, presetOrFallback, DEFAULT_REVERB, LEGACY_CACHE_KEYS,
 } from './SoundFontRegistry'
 import { MasterBus } from './masterBus'
+import { countClicks } from './clicks'
 import masterBusUrl from './masterBus.js?url'
 import { HAND_TO_GM } from '../style-engine/latinKit'
 import i18n from '../../i18n/index.js'
@@ -886,13 +887,7 @@ export function startCracklingMonitor() {
     const samples = new Float32Array(bufLen)
     _analyser.getFloatTimeDomainData(samples)
 
-    // Detect sudden amplitude jumps (clicks/pops)
-    let clicksThisFrame = 0
-    for (let i = 1; i < bufLen; i++) {
-      const delta = Math.abs(samples[i] - samples[i - 1])
-      if (delta > 0.3) clicksThisFrame++
-    }
-
+    const clicksThisFrame = countClicks(samples)
     totalClicks += clicksThisFrame
     if (clicksThisFrame > 0) {
       console.warn(`[SFP Crackling] ${clicksThisFrame} clicks detected (total: ${totalClicks})`)

@@ -8,7 +8,7 @@ const bass = (p, v, bars) => part('bass', 1, p, v, 64, 94, bars, 8)
 const guitar = (ch, p, v, pan, vel, bars) => part('guitar', ch, p, v, pan, vel, bars)
 const reply = (program, volume, pan, velocity, bars, reverb = 22) => ({
   ...part('melody', 4, program, volume, pan, velocity, bars, reverb),
-  instrument: program === 105 ? 'banjo' : 'electric',
+  instrument: { 105: 'banjo', 107: 'steel' }[program] ?? 'electric',
 })
 const keys = (p, v, bars) => part('piano', 0, p, v, 77, 76, bars, 42)
 const kit = (kick, snare, top, fill) => ({
@@ -171,7 +171,8 @@ export const BAND_STYLES = [
   {
     id: 'country_nashville', label: 'Nashville Ballad', tempo: 72, chart: 'D A/C# Bm G D/F# G Em7 A7',
     // Four slow dotted pulses. Thumb and fingers overlap, then leave the
-    // fourth pulse free. A suspended note resolves against a stationary voice.
+    // fourth pulse free. The pedal steel answers: a suspended note is bent onto
+    // the third (y-z) while the other string rings on.
     breakType: 'strip',
     tracks: [
       { ...kit('k.. ... k.. ...|k.. ..k ... ...|K.. ... k.k ...', '... i.. ... i..|... i.. ... i..|... S.. ... i..',
@@ -179,7 +180,7 @@ export const BAND_STYLES = [
       bass(33, 84, '1-- --- F-- --.|1-- --- --5 3--|1-- --5 8-- --3|1-- --- F-- .a-|1-- --- 5-- 3-a'),
       { ...guitar(2, 25, 105, 36, 84, '1.5 8.T V.8 ...|1.5 T.8 5.. ..8|1.5 C.u F.8 C..|1.5 T.8 C-- ...|1.5 8.T V.T 8..'), letRing: true },
       keys(0, 82, 'W-- --- ... ...|... ... C-- ---|W-- --- C-- ---|W-- --- ... ...|... ... C-- ---'),
-      reply(27, 115, 91, 82, '... ... ... ...|... ... e-- ...|... ... ... ...|... ... y-z ---|... y-z --- ...', 52),
+      reply(107, 100, 91, 82, '... ... ... ...|... ... e-- ---|... ... ... ...|... ... y-z ---|... y-z --- ---', 60),
     ],
   },
   {

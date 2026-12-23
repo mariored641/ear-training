@@ -33,6 +33,7 @@ export const SOUNDFONT_LIBRARIES = [
     master: true,
     reverb: { room: 0.5, damp: 0.35, width: 1.0, level: 0.3 },
     powerChords: true,          // overdrive and distortion hold whole power chords (powerChords.js)
+    pedalSteel: true,           // sliding notes on keys 0-39 and 96-127 of program 107 (pedalSteel.js)
     handPercussion: true,       // the Latin kit has conga and bongo strokes on keys 88-105 (latinKit.js)
   },
   {

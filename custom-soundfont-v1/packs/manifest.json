@@ -367,6 +367,19 @@
       ],
       "edition": "2026-12-23"
     },
+    "0:107": {
+      "file": "000-107.sf3",
+      "bytes": 655718,
+      "name": "Pedal Steel",
+      "family": "guitar",
+      "role": "guitar",
+      "method": "Solid-body guitar under a volume pedal; keys 0-39 slide down onto the note, 96-127 slide up",
+      "made": "CC0 recording",
+      "sources": [
+        "fsbs-direct"
+      ],
+      "edition": "2026-12-23"
+    },
     "128:0": {
       "file": "128-000.sf3",
       "bytes": 1493136,

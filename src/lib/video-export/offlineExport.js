@@ -37,6 +37,7 @@ function driveBand(engine, tempo, repetitions, maxSec) {
   offline.setChordProgression(engine._progression)
   offline.setPlannedPasses(repetitions)
   if (SFP.getCurrentLibrary()?.powerChords) offline.setPowerChordChannels(engine._powerChannels)
+  offline._io.hasPedalSteel = () => !!SFP.getCurrentLibrary()?.pedalSteel
   const beats = []
   let currentBar = 0
   offline.onBeat = ({ beat, loopBeat, pass = 0 }) => {

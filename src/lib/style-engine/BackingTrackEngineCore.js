@@ -64,6 +64,7 @@ import { hasTrackMix, GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../
 const isBarStyle = style => style?.kind === 'generative' || hasTrackMix(style)
 import { resolveTransportBeat } from '../arpeggioLookahead.js'
 import { joinPowerChords, STRUM_SECONDS } from './powerChords.js'
+import { slideKeys } from './pedalSteel.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
 // AccType names come from ChordEngine (BASS, CHORD1, RHYTHM, …)
@@ -93,7 +94,7 @@ function sameChord(a, b) {
 export class BackingTrackEngineCore {
   /**
    * @param {object} io  { init, isReady, resumeAudio, now, noteOn, noteOff,
-   *                       allNotesOff, setGain, setChannelVolume, createClock, hasPowerChords? }
+   *                       allNotesOff, setGain, setChannelVolume, createClock, hasPowerChords?, hasPedalSteel? }
    */
   constructor(io) {
     this._io = io
@@ -180,8 +181,9 @@ export class BackingTrackEngineCore {
     this._powerChannels = new Set(channels)
   }
 
-  /** The notes of one channel in one beat, with power chords joined where the instrument has them. */
-  _playedNotes(channel, notes, beatDuration) {
+  /** The notes of one channel in one beat, on the special keys of its instrument: slides and whole power chords. */
+  _playedNotes(channel, played, beatDuration) {
+    const notes = this._io.hasPedalSteel?.() === false ? played : slideKeys(played)
     if (!this._powerChannels.has(channel) || this._io.hasPowerChords?.() === false) return notes
     return joinPowerChords(notes, STRUM_SECONDS / beatDuration)
   }

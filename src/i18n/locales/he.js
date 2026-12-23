@@ -1299,6 +1299,7 @@ const he = {
     },
     instruments: {
       banjo: 'בנג׳ו',
+      steel: 'פדל סטיל',
       electric: 'חשמלית',
       piano: 'פסנתר',
       bass: 'בס',
