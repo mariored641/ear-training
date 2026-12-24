@@ -198,7 +198,7 @@ function TabBar({ tab, onTab, p }) {
 /** Screens one step inside a tab. */
 const PAGES = { polyscale: 'neck', style: 'track' }
 
-function DrawerContent({ panel, p, neck, openPage, onLoaded }) {
+function DrawerContent({ panel, p, neck, openPage, onLoaded, onStyle }) {
   const { t, i18n } = useTranslation()
   const { tab, page } = panel
   const setPolyscale = next => {
@@ -215,7 +215,7 @@ function DrawerContent({ panel, p, neck, openPage, onLoaded }) {
       {page === 'polyscale' && (
         <PolyscalePopup chords={p.chords} currentIndex={neck.activeIndex} isPlaying={p.isPlaying} polyscaleEnabled={p.polyscale.enabled && !neck.positionsMode} polyscaleMap={p.polyscale.map} onPolyscaleChange={setPolyscale} />
       )}
-      {page === 'style' && p.renderGenre(() => openPage(null))}
+      {page === 'style' && p.renderGenre(onStyle)}
       {!page && (
         <>
           {tab === 'neck' && <NeckSettings neck={neck} openPage={openPage} />}
@@ -327,7 +327,7 @@ export function PlayerDrawer({ p }) {
             {panel && (
               <>
                 <button type="button" className="ps-drawer-close" onClick={close} data-testid="ps-close"><Icon d={I.down} /><span>{t('backing.ps.close')}</span></button>
-                <DrawerContent key={`${panel.tab}/${panel.page}`} panel={panel} p={p} neck={neck} openPage={openPage} onLoaded={() => { if (!wide) close() }} />
+                <DrawerContent key={`${panel.tab}/${panel.page}`} panel={panel} p={p} neck={neck} openPage={openPage} onLoaded={() => { if (!wide) close() }} onStyle={() => (panel.by === 'style-chip' && !wide ? close() : openPage(null))} />
               </>
             )}
           </div>

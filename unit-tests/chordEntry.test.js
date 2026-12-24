@@ -55,6 +55,12 @@ test('replacing half a bar keeps its length', () => {
   assert.equal(toBars(s.chords).length, 2)
 })
 
+test('a waltz: two chords in a bar of three are still one bar', () => {
+  const s = pad([C, C], { bar: 0, half: 0 }, 3).half().root('G')
+  assert.deepEqual(toBars(s.chords, 3), [[0, 1], [2]])
+  assert.equal(names(joinBar(s.chords, 3, 0)), 'C C')
+})
+
 test('the form stops at the maximum length', () => {
   const full = Array(MAX_BARS).fill(C)
   assert.deepEqual(nextCursor(toBars(full), { bar: MAX_BARS - 1, half: 0 }), { bar: MAX_BARS - 1, half: 0 })

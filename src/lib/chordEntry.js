@@ -4,6 +4,7 @@
  * without `beats` fills its bar, two chords with `beats: 2` share one.
  */
 import { noteToPc } from '../constants/neckShapes.js'
+import { chordBeats } from '../utils/backingState.js'
 
 export const MAX_BARS = 64
 
@@ -22,14 +23,14 @@ const sameSet = (a = [], b = []) => a.length === b.length && a.every(x => b.incl
 export const typeOf = chord => (chord && TYPES.find(t => t.quality === (chord.quality || 'major') && sameSet(t.extensions, chord.extensions))) || null
 const typeById = id => TYPES.find(t => t.id === id)
 
-/** Bars as lists of chord indices. */
+/** Bars as lists of chord indices, cut where the band's bars are (chordBeats). */
 export function toBars(chords, beatsPerBar = 4) {
   const bars = []
   let current = [], beats = 0
-  chords.forEach((chord, i) => {
+  chordBeats(chords, beatsPerBar).forEach((length, i) => {
     current.push(i)
-    beats += chord.beats ?? beatsPerBar
-    if (beats >= beatsPerBar) { bars.push(current); current = []; beats = 0 }
+    beats += length
+    if (beats % beatsPerBar === 0) { bars.push(current); current = [] }
   })
   if (current.length) bars.push(current)
   return bars

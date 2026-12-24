@@ -171,7 +171,7 @@ test('pedal steel: the ballad loads it and bends one string while the other ring
     }
   })
   await page.goto('/backing-tracks')
-  await page.locator('.bp-style-name').click()
+  await page.locator('[data-testid=ps-style-chip]').click()
   await page.locator('.bp-genre-item').filter({ hasText: 'Nashville Ballad' }).first().click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   // Keys below 40 are the slides (src/lib/style-engine/pedalSteel.js).
@@ -205,7 +205,7 @@ test('practice mode: the band is in the new key from the first bar of the round,
     }
   })
   await page.goto('/backing-tracks')
-  await page.locator('.bp-style-name').click()
+  await page.locator('[data-testid=ps-style-chip]').click()
   await page.locator('.bp-genre-item').filter({ hasText: 'Funk' }).first().click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   // The first chord on the screen turns from C to D: which note did the bass play around that moment?
@@ -227,7 +227,7 @@ test('ambient: a pad chosen first is as loud as one chosen after a band', async 
   })
   await page.goto('/backing-tracks')
   const listen = async style => {
-    await page.locator('.bp-style-name').click()
+    await page.locator('[data-testid=ps-style-chip]').click()
     await page.locator('.bp-genre-item').filter({ hasText: style }).first().click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
@@ -272,7 +272,7 @@ test('trying style after style does not pile up instruments, and an earlier styl
   })
   await page.goto('/backing-tracks')
   const play = async label => {
-    await page.locator('.bp-style-name').click()
+    await page.locator('[data-testid=ps-style-chip]').click()
     await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
@@ -332,7 +332,7 @@ test('another style chosen while the first one loads: the new one plays, once', 
   await openSlow(page, 1500)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await page.waitForTimeout(500)
-  await page.locator('.bp-style-name').click()
+  await page.locator('[data-testid=ps-style-chip]').click()
   await page.locator('.bp-genre-item').filter({ hasText: 'Bluegrass' }).first().click()      // the style without drums
   await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
   await expect.poll(() => notes(page), { timeout: 15000 }).toBeGreaterThan(30)
@@ -342,9 +342,9 @@ test('another style chosen while the first one loads: the new one plays, once', 
 })
 
 const pick = async (page, label) => {
-  await page.locator('.bp-style-name').click()
+  await page.locator('[data-testid=ps-style-chip]').click()
   await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
-  await expect(page.locator('.bp-style-name')).toContainText(label)
+  await expect(page.locator('[data-testid=ps-style-chip]')).toContainText(label)
 }
 
 for (const label of ['Funk', 'Jazz Waltz']) {
@@ -355,8 +355,8 @@ for (const label of ['Funk', 'Jazz Waltz']) {
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
     await expect.poll(() => page.evaluate(() => window.testNotes.filter(n => n.ch !== 9).length), { timeout: 20000 }).toBeGreaterThan(20)
-    await page.locator('.bp-info-btn').first().click()
-    await page.locator('.bp-transpose-key').filter({ hasText: /^(G♭|Gb|F♯|F#)$/ }).click()
+    await page.getByTestId('ps-key-chip').click()
+    await page.locator('.ps-keys button').filter({ hasText: /^(G♭|Gb|F♯|F#)$/ }).click()
     await page.waitForTimeout(3500)                         // the bar that is playing, and the look-ahead
     const from = await notes(page)
     await page.waitForTimeout(6000)
@@ -371,7 +371,7 @@ test('a saved pad opened while a band plays: the band is gone', async ({ page })
   test.setTimeout(60000)
   await openSlow(page, 0)
   await pick(page, 'Warm Pad')
-  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByTestId('ps-tab-songs').click()
   await page.getByRole('button', { name: 'My Progressions' }).click()
   await page.getByRole('button', { name: 'Save current progression' }).click()
   await page.getByPlaceholder('Progression name…').fill('Evening pad')
@@ -381,7 +381,7 @@ test('a saved pad opened while a band plays: the band is gone', async ({ page })
   await pick(page, 'Funk')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect.poll(() => notes(page), { timeout: 25000 }).toBeGreaterThan(40)
-  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByTestId('ps-tab-songs').click()
   await page.getByRole('button', { name: 'My Progressions' }).click()
   await page.getByText('Evening pad').click()
   await page.waitForTimeout(3000)
