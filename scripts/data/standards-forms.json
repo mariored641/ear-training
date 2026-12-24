@@ -51,7 +51,7 @@
 {"id":53,"title":"Bluesette","form":"1-24","feel":"waltz","tempo":150},
 {"id":54,"title":"Blues for Alice","form":"1-12","feel":"swing","tempo":180},
 {"id":55,"title":"Blue Trane","form":"2-13","feel":"swing","tempo":130},
-{"id":56,"title":"Body and Soul","form":"1-8,1-7,10-26","feel":"ballad","tempo":60},
+{"id":56,"title":"Body and Soul","form":"1-8,1-7,9,11-26","feel":"ballad","tempo":60},
 {"id":57,"title":"Boplicity","form":"1-8,1-7,9-25","feel":"swing","tempo":126},
 {"id":58,"title":"Boston Marathon","form":"1-20","feel":"rock","tempo":132,"key":"G"},
 {"id":59,"title":"Brainville","form":"1-69","feel":"swing","tempo":190,"skip":"Partial transcription; bar counts and solo form unclear, N.C. bar.","key":"Ab"},
@@ -66,10 +66,10 @@
 {"id":69,"title":"Chelsea Bells","form":"1-18","feel":"ballad","tempo":70,"skip":"Unreadable chord at bar 5; meter uncertain.","key":"E"},
 {"id":70,"title":"Chelsea Bridge","form":"1-8,1-7,9-25","feel":"ballad","tempo":66},
 {"id":71,"title":"Cherokee","form":"1-16,1-12,17-52","feel":"swing","tempo":220},
-{"id":72,"title":"Chicken Feathers","form":"1-26","feel":"swing","tempo":190},
+{"id":72,"title":"Chicken Feathers","form":"1-16,101-102,18-26","feel":"swing","tempo":190},
 {"id":74,"title":"Colors of Chloe","form":"1-54","feel":"waltz","tempo":138,"skip":"Unreadable bars and unclear jumps."},
 {"id":75,"title":"Chippie","form":"3-10,3-9,11-26","feel":"swing","tempo":210,"skip":"Bridge bar lengths unreliable; chorus comes out 31 bars."},
-{"id":76,"title":"Como en Vietnam","form":"1-24","feel":"latin","tempo":160},
+{"id":76,"title":"Como en Vietnam","form":"4-23","feel":"latin","tempo":160},
 {"id":77,"title":"Come Sunday","form":"1-8,1-8,9-24","feel":"ballad","tempo":64,"key":"Bb"},
 {"id":78,"title":"Con Alma","form":"1-8,1-8,9-16,1-8","feel":"latin","tempo":116,"key":"C"},
 {"id":79,"title":"Conception","form":"1-21","feel":"swing","tempo":170,"skip":"Unreadable half-bar chords in bars 1 and 15.","key":"E"},
@@ -417,5 +417,5 @@
 {"id":427,"title":"Untitled Tune (Michael Gibbs)","form":"1-32","feel":"swing","tempo":140},
 {"id":429,"title":"Untitled Tune (Pat Metheny, 481)","form":"14-19","feel":"even8","tempo":150,"key":"B-"}
 ],
-"fixes": {"29":{"4":"C-7 3:F7"},"36":{"10":"Bb 3:F7sus4"},"50":{"101":"Bb^7","102":"A7b13"},"84":{"101":"D7/A","102":"D7/A","103":"Abo","104":"Abo","105":"G-7","106":"C7sus4","107":"Fo 3:F^7","108":"F^7","109":"F-7","110":"Bb7","111":"E-7","112":"A7b13","113":"D7","114":"D7","115":"D-7","116":"Abo","117":"D7/A","118":"D7/A","119":"Abo","120":"Abo","121":"G-7","122":"C7sus4","123":"Fo 3:F^7","124":"F^7","125":"F-7","126":"F-6","127":"E-7","128":"A-7","129":"D-7","130":"G7b9","131":"E-7","132":"A7","133":"D-7","134":"G7"},"140":{"2":"D^7 3:Bb-7 4:Eb7","3":"Ab^7 3:G-7 4:C7","6":"D^7 3:C#-7 4:F#7"},"191":{"12":"Eb^7"},"249":{"14":"Db-7"},"270":{"8":"C-7","9":"Ab7","10":"G7"},"299":{"21":"B-7 3:Bbo"},"316":{"9":"G7"}}
+"fixes": {"29":{"4":"C-7 3:F7"},"36":{"10":"Bb 3:F7sus4"},"50":{"101":"Bb^7","102":"A7b13"},"51":{"6":"Eo7"},"55":{"14":"Ch","15":"C-"},"56":{"9":"Db 3:A7","12":"D/F# 3:G-7 4:C7","16":"C^7 3:Ebo"},"57":{"2":"~ 3:C7","19":"~ 3:C7"},"60":{"10":"G/B 4:D","11":"~"},"65":{"46":"~","48":"~","49":"G- 4.5:Ebmaj7","50":"Ebmaj7","51":"~ 4:E-7b5","52":"E-7b5","53":"~ 4:C-7/F","54":"C-7/F"},"70":{"11":"E^7 3:Go7"},"71":{"16":"F+7"},"72":{"101":"A-7b5","102":"D7b9"},"77":{"1":"F7","2":"Eb7","3":"F7 3:D+7","6":"F7","9":"D7 3:Eb7","10":"D9 3:D7b9","13":"F7 3:C-7","14":"F7 3:Ab7 4:G+7","15":"C7","16":"F+7","17":"F7","18":"Eb7","19":"F7 3:D+7","22":"F7","23":"Ab^7 3:A7b9"},"78":{"9":"Ch"},"80":{"7":"D- 2.5:C 4:G/B"},"83":{"6":"A- 3:F-7 4:Bb7"},"84":{"101":"D7/A","102":"D7/A","103":"Abo","104":"Abo","105":"G-7","106":"C7sus4","107":"Fo 3:F^7","108":"F^7","109":"F-7","110":"Bb7","111":"E-7","112":"A7b13","113":"D7","114":"D7","115":"D-7","116":"Abo","117":"D7/A","118":"D7/A","119":"Abo","120":"Abo","121":"G-7","122":"C7sus4","123":"Fo 3:F^7","124":"F^7","125":"F-7","126":"F-6","127":"E-7","128":"A-7","129":"D-7","130":"G7b9","131":"E-7","132":"A7","133":"D-7","134":"G7"},"85":{"8":"F7 3:Bb-7 4:Eb7","23":"Db"},"86":{"13":"G- 3:G-7"},"140":{"2":"D^7 3:Bb-7 4:Eb7","3":"Ab^7 3:G-7 4:C7","6":"D^7 3:C#-7 4:F#7"},"187":{"3":"C^7"},"191":{"12":"Eb^7"},"247":{"25":"Db6 3:C7b5 4:B7"},"249":{"14":"Db-7"},"270":{"8":"C-7","9":"Ab7","10":"G7"},"274":{"34":"F-9 3:Bb7b9"},"277":{"1":"Bb^7 3:C-7"},"293":{"23":"Bo7"},"299":{"21":"B-7 3:Bbo"},"308":{"20":"Eh7 3:A+7","24":"E-7 3:A+7"},"310":{"2":"Ab13 3:G13","4":"Gb13 3:G13","7":"F13b9","15":"F13#11"},"316":{"9":"G7"},"332":{"8":"C7 4.5:F","10":"F#7"},"345":{"4":"G+7","7":"C7"},"353":{"8":"Ab7 3:Eb-7","13":"G7 3:G#o7"},"358":{"10":"D-11 3:G+7","11":"A+7","13":"A+7"},"364":{"17":"D-7 3:D#o7","18":"C/E 3:F-","25":"C-9"},"368":{"12":"Eb13"},"369":{"12":"E-7b5 3:A+7"}}
 }
