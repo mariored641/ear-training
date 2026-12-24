@@ -39,3 +39,6 @@ node scripts/phrase-render.mjs blues --seed 3  # mp3 עם הלהקה (--random =
 ## מגבלות ידועות
 - ייצוא הווידאו לא כולל את המאלתר.
 - "סולם לכל אקורד" (polyscale): המאלתר הולך לפי ההרמוניה ולא לפי הסולמות שנבחרו.
+
+## לעשות במיזוג
+- **עם `sounds-2026-12-23`:** ב-`usePhraseTrade.js` להחליף את `c.beats ?? beatsPerBar` ב-`chordBeats` מ-`utils/backingState.js`. אחרת, ב-3/4 עם שני אקורדים בתיבה (2+1), המאלתר יזוז בפעמה.
