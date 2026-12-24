@@ -4,9 +4,9 @@
  *
  *   node scripts/check-i18n.mjs
  */
+import { fileURLToPath } from 'node:url';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { CATALOG_BY_ID } from '../src/data/backingStyleCatalog.js';
 import en from '../src/i18n/locales/en.js';
 import he from '../src/i18n/locales/he.js';
@@ -82,7 +82,7 @@ export function checkI18n() {
   return problems;
 }
 
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isDirectRun) {
   const problems = checkI18n();
   if (problems.length) {
