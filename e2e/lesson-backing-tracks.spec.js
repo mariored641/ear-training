@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTab, openLessons, openExport, showNeck, showChart } from './helpers/player.js';
 import { lessonPreset } from '../src/data/lessonBackingTracks.js';
 
 test.beforeEach(async ({ page }) => {
@@ -26,33 +27,33 @@ test('positions: octave + 3-per-string shapes show exactly their cells and survi
 test('lesson module: pick lesson, load preset (no playback), state + export settings restored after reload', async ({ page }) => {
   const preset = lessonPreset(2, 'cg7-easy-pop');
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await page.getByTestId('lesson-btn-2').click();
   await expect(page.getByTestId('lesson-title')).toContainText('Lesson 2');
   await page.getByTestId('lesson-load-cg7-easy-pop').click();
 
   const checkLoaded = async () => {
-    await expect(page.locator('.bp-style-name')).toContainText('Southern Rock');
+    await expect(page.getByTestId('chord-timeline')).toBeVisible();          // a lesson opens on the neck
+    await showChart(page);
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText('Southern Rock');
     await expect(page.locator('.chord-bar-btn, .chord-bar-split')).toHaveCount(4);
     await expect(page.locator('.chord-bar-btn').first()).toContainText('C');
     await expect(page.getByRole('button', { name: `${preset.tempo} bpm` })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();   // never auto-plays
   };
   await checkLoaded();
+  await showNeck(page);
   await page.waitForTimeout(400);
   await page.reload();
   await checkLoaded();
 
   // Lesson selection is remembered too
-  await page.getByTitle('Templates').click();
+  await openTab(page, 'songs');
   await expect(page.getByTestId('lesson-btn-2')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lesson-load-cg7-easy-pop')).toContainText('Loaded');
-  await page.keyboard.press('Escape');
-  await page.locator('.bp-chord-layer').click({ position: { x: 5, y: 5 } });
 
   // Live neck: ONE position (octave 1-3-4) with 3 round buttons, single-select
-  await page.getByTitle('Fretboard').click();
+  await openTab(page, 'neck');
   await expect(page.getByTestId('lf-positions').getByRole('button')).toHaveCount(3);
   await expect(page.getByTestId('lf-pos-octave_134')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
@@ -61,10 +62,9 @@ test('lesson module: pick lesson, load preset (no playback), state + export sett
   await expect(page.getByTestId('lf-pos-octave_124')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-pos-octave_134')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('lf-pos-family')).toHaveValue('octave');
-  await page.getByTitle('Fretboard').click();                                 // tap again = close
 
   // 🎬 dialog is pre-filled from the lesson data
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-repetitions')).toHaveText(String(preset.export.repetitions));
   await expect(page.getByTestId('vx-rotateEvery')).toHaveText(String(preset.export.rotateEvery));
   // Mario, answer 2: octave positions 1-3-4 and 1-2-4 on two necks by default
@@ -76,10 +76,10 @@ test('lesson module: pick lesson, load preset (no playback), state + export sett
   await page.getByRole('button', { name: 'Close' }).click();
 
   // A single-shape video version of the same preset (hybrid, one neck)
-  await page.getByTitle('Templates').click();
+  await openTab(page, 'songs');
   await page.getByTestId('lesson-video-cg7-easy-pop').click();
   await page.getByTestId('lesson-variant-cg7-easy-pop-hybrid').click();
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-necks')).toHaveValue('1');
   await expect(page.getByTestId('vx-view')).toHaveCount(1);
   await expect(page.getByTestId('vx-shape')).toHaveValue('octave_hybrid');
@@ -88,18 +88,17 @@ test('lesson module: pick lesson, load preset (no playback), state + export sett
 
 test('CAGED lesson presets default to all positions on two necks (C·G·D | A·E), full scale + pentatonic', async ({ page }) => {
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await page.getByTestId('lesson-btn-4').click();
   await page.getByTestId('lesson-load-blues-Bbm').click();
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-necks')).toHaveValue('2');
   await expect(page.getByTestId('vx-shape').nth(0)).toHaveValue('caged_C,caged_G,caged_D');
   await expect(page.getByTestId('vx-shape').nth(1)).toHaveValue('caged_A,caged_E');
   await expect(page.getByTestId('vx-emphasis').first()).toHaveValue('pentatonic');
   await page.getByRole('button', { name: 'Close' }).click();
   // …but the live neck shows ONE position, picked from 5 round buttons
-  await page.getByTitle('Fretboard').click();
+  await openTab(page, 'neck');
   const picker = page.getByTestId('lf-positions');
   await expect(picker.getByRole('button')).toHaveCount(5);
   await expect(picker.getByRole('button')).toHaveText(['C', 'A', 'G', 'E', 'D']);
@@ -113,8 +112,7 @@ test('CAGED lesson presets default to all positions on two necks (C·G·D | A·E
 
 test('lessons 1–3 are calm: 2 bars per chord and ≤ 100 BPM in the list', async ({ page }) => {
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   for (const n of [1, 2, 3]) {
     await page.getByTestId(`lesson-btn-${n}`).click();
     const metas = await page.locator('.lp-item-meta').allTextContents();
@@ -127,12 +125,11 @@ test('lessons 1–3 are calm: 2 bars per chord and ≤ 100 BPM in the list', asy
 test('export dialog: ≈10 min preset on a fast 4-bar vamp, too-long guard', async ({ page }) => {
   test.setTimeout(90000);   // 70 clicks on "+" alone take ~30 s
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await page.getByTestId('lesson-btn-1').click();
   await page.getByTestId('lesson-btn-10').click();
   await page.getByTestId('lesson-load-amg7-bossa').click();
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-repetitions')).toHaveText('88');           // ~8 min default (answer 9)
   await page.getByTestId('vx-len-10').click();
   await expect(page.getByTestId('vx-repetitions')).toHaveText('109');
@@ -146,8 +143,7 @@ test('export dialog: ≈10 min preset on a fast 4-bar vamp, too-long guard', asy
 test('lesson module in Hebrew: translated, layout stays LTR', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ear-training:language', 'he'));
   await page.goto('/backing-tracks');
-  await page.locator('.bp-tab').last().click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await expect(page.getByTestId('lesson-presets')).toContainText('אלתור בהישג יד');
   await expect(page.getByTestId('lesson-title')).toContainText('שיעור');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.lp-root')).direction)).toBe('ltr');
@@ -155,16 +151,13 @@ test('lesson module in Hebrew: translated, layout stays LTR', async ({ page }) =
 
 test('round 3: the live neck always shows the full scale with the arpeggio highlighted on top (lesson 6)', async ({ page }) => {
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await page.getByTestId('lesson-btn-6').click();
   await page.getByTestId('lesson-load-amdmem-rock').click();
-  await page.getByTitle('Fretboard').click();
+  await openTab(page, 'neck');
   await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');   // lesson text: G and E
-  await page.getByTestId('lf-settings').click();
   await expect(page.getByTestId('lf-emphasis')).toHaveValue('arpeggio');
-  await page.getByTestId('lf-settings').click();
-  const neck = page.locator('.lf-panel');
+  const neck = page.locator('.lf-stage');
   // Am chord on A minor, G position: chord tones ringed, the rest of the scale still drawn (softened).
   const active = neck.locator('.asf-note.active, .asf-note.root');
   const soft = neck.locator('.asf-note.soft');
@@ -174,64 +167,57 @@ test('round 3: the live neck always shows the full scale with the arpeggio highl
   expect(nSoft).toBeGreaterThan(0);
   expect(nActive).toBeGreaterThan(nSoft);
   // Pentatonic highlight also keeps the full scale
-  await page.getByTestId('lf-settings').click();
   await page.getByTestId('lf-emphasis').selectOption('pentatonic');
-  await page.getByTestId('lf-settings').click();
   await expect(neck.locator('.asf-note.soft').first()).toBeVisible();
-  await page.getByTitle('Fretboard').click();                                 // tap again = close
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-emphasis').first()).toHaveValue('arpeggio');
   await expect(page.locator('[data-testid=vx-view] select').first()).toHaveValue('aeolian');
 });
 
 test('round 3: with no scale chosen the live neck still shows the key scale (never chord tones alone)', async ({ page }) => {
   await page.goto('/backing-tracks');
-  await page.getByTitle('Fretboard').click();
-  await page.locator('.lf-panel select.lf-select').nth(1).selectOption('');
-  const scaleNotes = page.locator('.lf-panel .asf-note.active, .lf-panel .asf-note.root');
+  await showNeck(page);
+  await openTab(page, 'neck');
+  await page.locator('[data-testid=lf-scale]').selectOption('');
+  const scaleNotes = page.locator('.lf-stage .asf-note.active, .lf-stage .asf-note.root');
   // a 7-note key scale over the whole neck shows dozens of notes
   await expect(scaleNotes.nth(30)).toBeAttached();
 });
 
 test('neck modes: a lesson opens positions, transposing keeps them, new chords go back to the whole neck', async ({ page }) => {
   await page.goto('/backing-tracks');
-  await page.getByTitle('Templates').click();
-  await page.getByTestId('templates-tab-lessons').click();
+  await openLessons(page);
   await page.getByTestId('lesson-btn-6').click();
   await page.getByTestId('lesson-load-amdmem-rock').click();
-  const firstBar = page.locator('.chord-bar-btn').first();
-  await expect(firstBar).toContainText('Am');
-
-  await page.getByTitle('Fretboard').click();
+  const firstChord = page.locator('.ctl-seg').first();
+  await expect(firstChord).toHaveText('Am');
+  await openTab(page, 'neck');
   await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.lf-scale-badge')).toContainText('A');
+  await expect(page.locator('.ps-scale')).toContainText('A');
   // Switch to the whole neck and back, freely.
   await page.getByTestId('lf-mode-free').click();
   await expect(page.getByTestId('lf-positions')).toHaveCount(0);
   await expect(page.getByTestId('lf-scale')).toBeVisible();
   await page.getByTestId('lf-mode-positions').click();
   await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTitle('Fretboard').click();
 
   // Transpose (A minor → D minor): still the lesson, still positions, the scale follows the key.
-  await page.locator('.bp-info-btn').filter({ hasText: /^A/ }).first().click();
-  await page.locator('.bp-transpose-key', { hasText: /^D$/ }).click();
-  await expect(firstBar).toContainText('Dm');
-  await page.locator('.bp-chord-layer').click({ position: { x: 5, y: 5 } });
-  await page.getByTitle('Fretboard').click();
+  await page.getByTestId('ps-key-chip').click();
+  await page.locator('.ps-keys button', { hasText: /^D$/ }).click();
+  await expect(firstChord).toHaveText('Dm');
+  await openTab(page, 'neck');
   await expect(page.getByTestId('lf-mode-positions')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-pos-caged_G')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.lf-scale-badge')).toContainText('D');
-  await page.getByTitle('Fretboard').click();
+  await expect(page.locator('.ps-scale')).toContainText('D');
 
   // New chords (edit bar 1) leave the lesson: the neck goes back to the whole neck.
-  await firstBar.click();
-  const picker = page.locator('.chord-picker-modal');
-  await expect(picker).toBeVisible();
-  await picker.locator('.root-btn', { hasText: /^E$/ }).click();
-  await picker.locator('.confirm-btn').click();
-  await expect(firstBar).toContainText('E');
-  await page.getByTitle('Fretboard').click();
+  await showChart(page);
+  await page.locator('.chord-bar-btn').first().click();
+  await page.getByTestId('cp-note-E').click();
+  await page.getByTestId('cp-done').click();
+  await expect(page.locator('.chord-bar-btn').first()).toContainText('E');
+  await showNeck(page);
+  await openTab(page, 'neck');
   await expect(page.getByTestId('lf-mode-free')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lf-positions')).toHaveCount(0);
   // …and positions are still one tap away.
@@ -247,7 +233,7 @@ test('a saved beginner lesson reopens with its assigned band, including a non-de
     save('backing-tracks', { genre: 'blues_kool', tempo: 94, selectedKey: preset.key, chords: preset.chords });
   }, p);
   await page.goto('/backing-tracks');
-  await expect(page.locator('.bp-style-name')).toContainText('British Blues Rock');
+  await expect(page.locator('[data-testid=ps-style-chip]')).toContainText('British Blues Rock');
   await expect(page.getByRole('button', { name: '92 bpm' })).toBeVisible();
   await expect(page.locator('.chord-bar-btn')).toHaveCount(4);
 });

@@ -33,9 +33,9 @@ test('custom library: every style plays its own instruments through the master b
   await page.goto('/backing-tracks')
   const report = []
   for (const style of styles) {
-    await page.locator('.bp-style-name').click()
+    await page.locator('[data-testid=ps-style-chip]').click()
     await page.locator('.bp-genre-item').filter({ hasText: style.label }).first().click()
-    await expect(page.locator('.bp-style-name')).toContainText(style.label)
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText(style.label)
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
     // Sample past the count-in, so a lone metronome click cannot pass.
@@ -95,9 +95,9 @@ test('changing the style mid-song starts the new one cleanly, and leaving the pa
     }
   })
   const pick = async label => {
-    await page.locator('.bp-style-name').click()
+    await page.locator('[data-testid=ps-style-chip]').click()
     await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
-    await expect(page.locator('.bp-style-name')).toContainText(label)
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText(label)
   }
   const kicksPerSecond = () => page.evaluate(async () => {
     const from = performance.now()
@@ -142,7 +142,7 @@ test('changing the style mid-song starts the new one cleanly, and leaving the pa
   expect(again, 'one drummer, not two').toBeLessThan(alone * 1.5)
   expect(again).toBeGreaterThan(alone * .5)
 
-  await page.locator('.bp-style-name').click({ trial: true }).catch(() => {})
+  await page.locator('[data-testid=ps-style-chip]').click({ trial: true }).catch(() => {})
   await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
   await page.waitForTimeout(3500)
   const count = await page.evaluate(() => window.testNotes.length)

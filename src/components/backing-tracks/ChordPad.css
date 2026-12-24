@@ -1,0 +1,83 @@
+/* Chord pad (ChordPad.jsx): one octave of piano for the root, 24 one-tap chord types, next. */
+.cp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px max(10px, var(--safe-right)) calc(8px + var(--safe-bottom)) max(10px, var(--safe-left));
+  color: var(--control-text);
+  font-family: 'Heebo', system-ui, sans-serif;
+}
+.cp button { font: 600 16px/1 'Heebo', system-ui, sans-serif; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.cp button:disabled { opacity: 0.35; cursor: default; }
+.cp button:focus-visible { outline: 3px solid var(--on-wood-accent); outline-offset: 1px; }
+.cp-top, .cp-nav { display: flex; align-items: center; gap: 6px; }
+.cp-tool { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 8px; background: rgb(var(--shade) / 0.28); }
+.cp-tool svg { width: 24px; height: 24px; fill: currentColor; }
+.cp-now { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cp-now b { font: 400 27px/1 var(--font-chord); padding-top: 4px; }
+.cp-now span { font-size: 13px; color: var(--on-wood); }
+.cp .cp-done { flex: none; height: 46px; padding: 0 18px; border-radius: 8px; background: var(--selected-bg); color: var(--selected-ink); }
+
+.cp-piano { position: relative; display: flex; gap: 2px; height: 108px; }
+.cp .cp-white {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 0 9px;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(180deg, #e9dfca, #fffaf0 30%);
+  color: #2b190c;
+  box-shadow: inset 0 -4px 0 rgba(90, 60, 25, 0.22);
+}
+.cp-white b { font-size: 18px; }
+.cp-white small { font: 500 12px/1 'Heebo', sans-serif; }
+.cp .cp-black {
+  position: absolute;
+  top: 0;
+  width: 11%;
+  height: 60px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 8px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, #3b2a1d, #17100a);
+  color: #fff1d6;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.cp-black b { font-size: 15px; }
+.cp .cp-white.active { background: #177a5f; color: #fff; }
+.cp .cp-black.active { background: #177a5f; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.cp-piano.bass { outline: 3px solid var(--on-wood-accent); outline-offset: 2px; border-radius: 4px; }
+
+/* A row is a family; its tint is the only thing that separates the rows, so it stays quiet. */
+.cp-types { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.cp .cp-types button { height: 40px; padding: 0; border-radius: 7px; font-size: 15px; white-space: nowrap; background: color-mix(in srgb, var(--family) var(--family-mix), var(--sheet-bg)); }
+.cp-types [data-family='major'] { --family: #c9962f; }
+.cp-types [data-family='minor'] { --family: #3f83a8; }
+.cp-types [data-family='dominant'] { --family: #c2583a; }
+.cp-types [data-family='other'] { --family: #7d6aa8; }
+.cp .cp-types button.active { background: var(--selected-bg); color: var(--selected-ink); }
+
+.cp .cp-opt { height: 46px; padding: 0 12px; border-radius: 8px; background: rgb(var(--shade) / 0.28); font-size: 15px; white-space: nowrap; }
+.cp .cp-opt.active { background: var(--selected-bg); color: var(--selected-ink); }
+.cp .cp-next { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; background: #2f7f55; color: #fff; font-size: 18px; }
+.cp-next svg { width: 24px; height: 24px; fill: currentColor; }
+
+@media (max-width: 380px) { .cp .cp-types button { font-size: 13px; } .cp .cp-opt { padding: 0 8px; font-size: 14px; } }
+@media (max-height: 700px) { .cp { gap: 6px; } .cp-piano { height: 94px; } .cp .cp-black { height: 48px; } .cp .cp-types button { height: 36px; } }
+@media (max-height: 500px) {
+  .cp { gap: 5px; padding-block: 5px; }
+  .cp-tool, .cp .cp-done, .cp .cp-opt, .cp .cp-next { height: 38px; }
+  .cp-piano { height: 80px; }
+  .cp .cp-black { height: 42px; padding-bottom: 5px; }
+  .cp .cp-white { padding-bottom: 6px; gap: 2px; }
+  .cp-white b { font-size: 15px; }
+  .cp-black b { font-size: 13px; }
+  .cp .cp-types button { height: 31px; }
+  .cp-now b { font-size: 22px; }
+}

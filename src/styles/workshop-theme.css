@@ -87,6 +87,13 @@
   --seg-next-bg:      var(--control-danger);
   --playhead:         #fff;
   --playhead-edge:    rgba(26, 19, 10, 0.7);
+  --family-mix:       30%;
+  --map-board:        #3a2015;
+  --map-fret:         rgba(212, 165, 116, 0.55);
+  --map-string:       rgba(240, 240, 240, 0.3);
+  --map-note:         var(--paper-aged);
+  --map-root:         #e0895a;
+  --map-window:       rgba(224, 182, 108, 0.16);
 
   /* Wood palette — Vintage Leather + Luthier Workbench composite */
   --wood-darkest:    #1a130a;

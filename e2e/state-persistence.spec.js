@@ -17,8 +17,8 @@ async function roundTrip(page, route, check) {
 test('backing chords survive section changes, reload, cache clear and reopen, stopped', async ({ page, browser }) => {
   await page.goto('/backing-tracks');
   await page.locator('.chord-bar-btn').first().click();
-  await page.locator('.root-btn').getByText('F', { exact: true }).click();
-  await page.locator('.confirm-btn').click();
+  await page.getByTestId('cp-note-F').click();
+  await page.getByTestId('cp-done').click();
   const first = page.locator('.chord-bar-btn, .chord-bar-split').first();
   await expect(first).toContainText('F');
   const check = async () => {
@@ -180,9 +180,9 @@ test('pre-existing partial-chords preset loads without changing payload format',
 test('split chord durations, extensions and bar count survive restore',async({page})=> {
   await page.goto('/backing-tracks');
   await page.locator('.chord-bar-btn').first().click();
-  await page.locator('.cpm-bar-type-btn').nth(1).click();
-  await page.locator('.root-btn').getByText('F',{exact:true}).first().click();
-  await page.locator('.confirm-btn').click();
+  await page.getByTestId('cp-half').click();
+  await page.getByTestId('cp-note-F').click();
+  await page.getByTestId('cp-done').click();
   await roundTrip(page,'/backing-tracks',async()=> {
     await expect(page.locator('.chord-bar-split')).toHaveCount(1);
     await expect(page.locator('.chord-bar-split').first()).toContainText('F');
@@ -252,12 +252,12 @@ test('backing writes debounce edits and flush before leaving a section',async({p
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){if(key==='et.state.v1.backing-tracks')window.t5Writes++;return original.call(this,key,value);};
   });
-  await page.locator('.bp-info-btn', { hasText: /bpm$/i }).click();
-  await page.locator('.bp-popup-round-btn').first().evaluate(button=>{button.click();button.click();button.click();});
-  const label=await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();
+  await page.getByTestId('ps-tempo-chip').click();
+  await page.getByRole('button', { name: 'Tempo: more' }).evaluate(button=>{button.click();button.click();button.click();});
+  const label=await page.getByTestId('ps-tempo-chip').innerText();
   await expect.poll(()=>page.evaluate(()=>window.t5Writes)).toBe(1);
-  await page.locator('.bp-popup-round-btn').first().click();
-  const latest=await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();expect(latest).not.toBe(label);
+  await page.getByRole('button', { name: 'Tempo: more' }).click();
+  const latest=await page.getByTestId('ps-tempo-chip').innerText();expect(latest).not.toBe(label);
   await roundTrip(page,'/backing-tracks',()=>expect(page.getByRole('button',{name:latest,exact:true})).toBeVisible());
 });
 

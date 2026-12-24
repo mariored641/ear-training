@@ -90,6 +90,13 @@
   --seg-next-bg:     #ff9b8f;
   --playhead:        #1a130a;
   --playhead-edge:   rgba(255, 246, 226, 0.85);
+  --family-mix:      26%;
+  --map-board:       #e2bd84;
+  --map-fret:        rgba(110, 72, 28, 0.5);
+  --map-string:      rgba(60, 40, 20, 0.35);
+  --map-note:        #5a3620;
+  --map-root:        #b03f1f;
+  --map-window:      rgba(255, 250, 235, 0.5);
 }
 
 :root[data-theme='light'] body.workshop-active {

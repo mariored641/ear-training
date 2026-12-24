@@ -1,5 +1,6 @@
 import { validProgression, progressionBarCount } from '../../utils/backingState.js';
 import { chordSpans } from '../../lib/arpeggioLookahead.js';
+import { chordDisplayName } from '../../utils/chordName.js';
 /**
  * useBackingTrackEngine.js
  * Central state + audio hook for BackingPlayer — powered by BackingTrackEngine
@@ -766,15 +767,9 @@ export const GENRE_DEFAULTS = {
   },
 }
 
-// ─── chordDisplayName (replaces lib/backing-tracks/chords.js dependency) ─────
+// ─── Chord names ─────────────────────────────────────────────────────────────
 
-const QUALITY_SYMBOL = { major: '', minor: 'm', diminished: 'dim', augmented: 'aug', halfDim: 'ø', sus2: 'sus2', sus4: 'sus4' }
-
-export function chordDisplayName(chord) {
-  const exts = (chord.extensions || []).join('')
-  const name = `${chord.root}${QUALITY_SYMBOL[chord.quality] || ''}${exts}`
-  return chord.bassNote ? `${name}/${chord.bassNote}` : name
-}
+export { chordDisplayName }
 
 /**
  * Convert an ASCII chord symbol to its prettified Unicode form for DISPLAY ONLY.

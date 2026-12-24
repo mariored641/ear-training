@@ -8,7 +8,8 @@ import {
   computeNotes,
 } from '../../constants/allScalesData';
 import { parseChordSymbol, PITCH_NAMES, getChordData } from '../../lib/style-engine/YamChordMap';
-import { chordDisplayName } from './useBackingTrackEngine';
+import { oldChordToSymbol } from '../../utils/chordSymbol.js';
+import { NeckMap } from './NeckMap';
 import { ChordTimeline } from './ChordTimeline';
 import './LiveFretboard.css';
 import { formatNoteName } from '../../i18n/musicTerms';
@@ -71,7 +72,7 @@ function useStageSize(ref) {
   return size;
 }
 
-// polyscaleMap shape: { barIndex: { scaleId: string|null, root: 'auto'|noteName } }
+// polyscaleMap shape: { chordIndex: { scaleId: string|null, root: 'auto'|noteName } }
 const defaultEntry = () => ({ scaleId: null, root: 'auto' });
 
 /**
@@ -91,6 +92,7 @@ export function useNeck({
   getTransportPosition,
   neckMode: neckModeProp,
   onNeckModeChange: setNeckMode,
+  lessonNeck = null,   // { shapeId, emphasis }: a new object each time a lesson is loaded
 }) {
   const { t, i18n } = useTranslation();
   const scaleName = (item) => t(`positions.musicItems.${item?.id}`, { defaultValue: item?.name ?? '' });
@@ -119,6 +121,12 @@ export function useNeck({
   const savedEmphasis = positionsMode ? posEmphasis : freeEmphasis;
   const setEmphasis = positionsMode ? setPosEmphasis : setFreeEmphasis;
   const emphasis = ['arpeggio', 'pentatonic'].includes(savedEmphasis) ? savedEmphasis : null;
+  // The neck stays mounted while lessons are loaded, so a lesson's position and highlight arrive here.
+  useEffect(() => {
+    if (!lessonNeck) return;
+    setPosition(isShapeId(lessonNeck.shapeId) ? lessonNeck.shapeId : DEFAULT_POSITION);
+    setPosEmphasis(lessonNeck.emphasis ?? null);
+  }, [lessonNeck]); // eslint-disable-line react-hooks/exhaustive-deps
   // Next-chord blink. Default on; remembered with the other fretboard prefs.
   const [lookAhead, setLookAhead] = usePersistentState(NECK_STATE_ID, 'lookAhead', true);
   const [transportView, setTransportView] = useState(null);
@@ -186,7 +194,7 @@ export function useNeck({
   const onClock = isPlaying && transportView && chords?.[transportView.index] ? transportView : null;
   const activeIndex = onClock ? onClock.index : barChordIndex;
   const displaySymbol = onClock || !isPlaying || !currentChordSymbol
-    ? (chords?.[activeIndex] ? chordDisplayName(chords[activeIndex]) : null)
+    ? (chords?.[activeIndex] ? oldChordToSymbol(chords[activeIndex]) : null)
     : currentChordSymbol;
 
   // Parse chord symbol → root pitch + type name
@@ -202,7 +210,7 @@ export function useNeck({
   // Positions are built on the key scale, so per-chord scales only apply on the free neck.
   const polyActive = polyscaleEnabled && !positionsMode;
   const activeEntry = polyActive
-    ? (polyscaleMap[displayBar] ?? defaultEntry())
+    ? (polyscaleMap[activeIndex] ?? defaultEntry())
     : null;
 
   // The working scale is always shown (Mario, round 3): with no scale chosen, use the track key's scale.
@@ -238,7 +246,7 @@ export function useNeck({
       overlays.push({ id: 'chord', notesSet: chordToneNotes, color: ARPEGGIO_RING_PAINT, orbit: true });
     }
     if (isPlaying && lookAhead && transportView?.opacity > 0 && chords?.[transportView.nextIndex]) {
-      const nextTones = chordToneSet(chordDisplayName(chords[transportView.nextIndex]));
+      const nextTones = chordToneSet(oldChordToSymbol(chords[transportView.nextIndex]));
       const preview = previewNoteSet(chordToneNotes, nextTones);
       if (preview.size > 0) {
         overlays.push({
@@ -307,6 +315,7 @@ export function useNeck({
     emphasis, setEmphasis, lookAhead, setLookAhead, displayMode, setDisplayMode,
     globalRoot, setGlobalRoot, globalScaleId, setGlobalScaleId, polyscaleEnabled,
     fretRangeStart, fretRangeEnd, hasRange, clearRange, handleFretClick, handleStringClick, activeStrings,
+    positionKey: majorRootOf(selectedKey.root, selectedKey.type),
     scaleLabel, scaleNotes, selectedRoot, chordOverlays, softNotes, noteDisplayMap,
     activeIndex, onClock,
   };
@@ -397,7 +406,7 @@ export function ScalePicker({ neck, onOpenPolyscale }) {
   return (
     <div className="lf-free">
       {polyscaleEnabled ? (
-        <button type="button" className="lf-select lf-poly-open" onClick={e => { e.stopPropagation(); onOpenPolyscale?.(); }}>
+        <button type="button" className="lf-select lf-poly-open" onClick={onOpenPolyscale}>
           {t('backing.polyscale')}
         </button>
       ) : (
@@ -437,7 +446,7 @@ export function NoteLabelSwitch({ neck }) {
 
 /** Secondary neck settings: note labels, highlight, next-chord blink, scale per chord, fret range. */
 export function NeckOptions({ neck, onOpenPolyscale }) {
-  const { t, emphasis, setEmphasis, lookAhead, setLookAhead, positionsMode, hasRange, clearRange } = neck;
+  const { t, emphasis, setEmphasis, lookAhead, setLookAhead, positionsMode, hasRange, clearRange, polyscaleEnabled } = neck;
   return (
     <>
       <div className="lf-settings-row">
@@ -462,9 +471,12 @@ export function NeckOptions({ neck, onOpenPolyscale }) {
         <span><b>{t('backing.lookAhead')}</b><small>{t('backing.lookAheadHint')}</small></span>
         <span className="lf-toggle-state">{lookAhead ? t('common.on') : t('common.off')}</span>
       </button>
+      <button type="button" className="lf-toggle" onClick={onOpenPolyscale} data-testid="lf-polyscale">
+        <span><b>{t('backing.polyscale')}</b><small>{t('backing.ps.polyscaleHint')}</small></span>
+        <span className={`lf-toggle-state${polyscaleEnabled && !positionsMode ? ' on' : ''}`}>{polyscaleEnabled && !positionsMode ? t('common.on') : t('backing.ps.choose')}</span>
+      </button>
       {!positionsMode && (
         <div className="lf-settings-row">
-          <button type="button" className="lf-action-btn" onClick={() => onOpenPolyscale?.()}>{t('backing.polyscale')}</button>
           {hasRange
             ? <button type="button" className="lf-action-btn" onClick={clearRange}>{t('positions.clearRange')}</button>
             : <span className="lf-range-hint">{t('backing.neckMode.rangeHint')}</span>}
@@ -476,68 +488,76 @@ export function NeckOptions({ neck, onOpenPolyscale }) {
 
 /**
  * The chords (once, on the timeline) over the neck. Its colours are the colours of the rings on the
- * neck: current = green, next = red breath. `fill`: take the height of the parent and space the
- * strings to fit it, instead of following the window height.
+ * neck: current = green, next = red breath.
+ *
+ * The neck keeps the proportions of a neck: a fret is always wider than the gap between strings,
+ * however tall the screen is. An upright phone shows the position large and, in the height that is
+ * left, the whole neck small (NeckMap).
  */
-export function NeckStage({ neck, fill = false, onSegment }) {
+const FRET_TO_STRING = 1.4;
+const MAP_HEIGHT = 112;
+
+export function NeckStage({ neck }) {
   const {
-    shape, positionsMode, chords, beatsPerBar, isPlaying, getTransportPosition, activeIndex, onClock,
+    t, shape, positionsMode, chords, beatsPerBar, isPlaying, getTransportPosition, activeIndex, onClock,
     scaleNotes, selectedRoot, fretRangeStart, fretRangeEnd, chordOverlays, displayMode, activeStrings,
     handleFretClick, handleStringClick, softNotes, noteDisplayMap,
   } = neck;
-  // Narrow screens scroll the neck: bring the chosen position into view.
   const neckWrapRef = useRef(null);
   const stage = useStageSize(neckWrapRef);
-  useEffect(() => {
-    if (!shape) return undefined;
-    const raf = requestAnimationFrame(() => {
-      const box = neckWrapRef.current?.querySelector('.asf-container');
-      if (!box || box.scrollWidth <= box.clientWidth) return;
-      // Only the drawn notes of the position (cells outside the shape render as 'inactive').
-      const notes = [...box.querySelectorAll('.asf-note:not(.inactive)')];
-      if (!notes.length) return;
-      const r = box.getBoundingClientRect();
-      const left = Math.min(...notes.map(n => n.getBoundingClientRect().left));
-      const right = Math.max(...notes.map(n => n.getBoundingClientRect().right));
-      // Relative scroll works in both LTR and RTL scroll coordinates.
-      box.scrollBy?.({ left: (left + right) / 2 - (r.left + r.width / 2), behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [shape, stage.width]);
+  const short = stage.height < 500;             // a phone on its side
+  const phone = stage.width < 600;
+  const nut = 58;
 
-  // Sizes: a short window (phone on its side) gets lower timeline rows.
-  const short = stage.height < 500;
-  const rowHeight = short ? (fill ? 40 : 46) : stage.width < 600 ? (fill ? 72 : 56) : 76;
   const fretWindow = useMemo(() => {
     if (!shape) return [0, 24];
-    const cell = stage.width > 900 ? 70 : 52;
-    const roomy = Math.floor((stage.width - 58) / cell);
     // A wide position (octaves) is squeezed to fit a phone rather than cut off at the edges.
     const span = shape.fretEnd - shape.fretStart + 1;
-    const fit = fill ? Math.max(roomy, stage.width / (span + 2) >= 34 ? span + 2 : span) : roomy;
+    const roomy = Math.floor((stage.width - nut) / (stage.width > 900 ? 70 : 52));
+    const fit = Math.max(roomy, stage.width / (span + 2) >= 34 ? span + 2 : span);
     return positionFretWindow({ fretStart: shape.fretStart, fretEnd: shape.fretEnd, fit });
-  }, [shape, stage.width, fill]);
-  const cells = fretWindow[1] - fretWindow[0] + 1;
-  const vars = { '--asf-cell-min': fill && shape ? '30px' : stage.width > 900 ? '40px' : '48px' };
-  if (fill && stage.box) {
-    vars['--asf-row'] = `${Math.max(20, Math.min(76, (stage.box - 28) / 6)).toFixed(1)}px`;
-    if (shape) vars['--asf-note-max'] = `${Math.max(22, (stage.width / cells) * 0.86).toFixed(1)}px`;
-  }
+  }, [shape, stage.width]);
+  const hasNut = fretWindow[0] === 0;
+  const frets = fretWindow[1] - Math.max(1, fretWindow[0]) + 1;
+  const cell = shape ? (stage.width - (hasNut ? nut : 26)) / frets : Math.max(stage.width > 900 ? 40 : 48, (stage.width - nut) / 24);
+  const natural = Math.max(28, Math.min(54, cell / FRET_TO_STRING));
+  const row = Math.max(15, Math.min(natural, (stage.box - 28) / 6));
+  const showMap = phone && !short && stage.box >= row * 6 + 28 + MAP_HEIGHT;
+
+  // The free neck scrolls: keep the frame on the map where the view is, and follow taps on the map.
+  const [view, setView] = useState([0, 6]);
+  const scroller = () => neckWrapRef.current?.querySelector('.asf-container');
+  useEffect(() => {
+    const box = scroller();
+    if (!box || shape || !showMap) return undefined;
+    const read = () => {
+      const first = Math.max(0, (box.scrollLeft - nut) / cell);
+      setView([Math.floor(first + 0.5), Math.min(24, Math.floor((box.scrollLeft + box.clientWidth - nut) / cell))]);
+    };
+    read();
+    box.addEventListener('scroll', read, { passive: true });
+    return () => box.removeEventListener('scroll', read);
+  }, [shape, showMap, cell]);
+  const seek = fret => {
+    const box = scroller();
+    box?.scrollTo({ left: nut + (fret - 0.5) * cell - box.clientWidth / 2, behavior: 'smooth' });
+  };
+
+  const vars = { '--asf-row': `${row.toFixed(1)}px`, '--asf-cell-min': shape ? '30px' : stage.width > 900 ? '40px' : '48px', '--asf-note-max': `${Math.max(20, cell * 0.86).toFixed(1)}px` };
 
   return (
-    <div className={`lf-stage${fill ? ' lf-stage--fill' : ''}`} style={vars}>
+    <div className="lf-stage" style={vars}>
       <ChordTimeline
         chords={chords}
         beatsPerBar={beatsPerBar}
         width={stage.width}
-        rowHeight={rowHeight}
+        rowHeight={short ? 40 : stage.height < 700 ? 52 : phone ? 80 : 76}
         compact={short ? COMPACT_SHORT : COMPACT}
         activeIndex={activeIndex}
         nextIndex={onClock && onClock.opacity > 0 ? onClock.nextIndex : null}
         nextOpacity={onClock?.opacity ?? 0}
         isPlaying={isPlaying}
         getTransportPosition={getTransportPosition}
-        onSegment={onSegment}
       />
       <div className="lf-neck" ref={neckWrapRef}>
         <AllScalesFretboard
@@ -560,50 +580,17 @@ export function NeckStage({ neck, fill = false, onSegment }) {
           softNotes={softNotes}
           noteDisplayMap={noteDisplayMap}
         />
+        {showMap && (
+          <NeckMap
+            neck={neck}
+            width={stage.width}
+            from={shape ? Math.max(0, shape.fretStart) : view[0]}
+            to={shape ? shape.fretEnd : view[1]}
+            onSeek={seek}
+            label={t('backing.ps.neckMap')}
+          />
+        )}
       </div>
     </div>
-  );
-}
-
-/** The timeline layout Mario chose on 2026-12-22: toolbar, status, timeline, neck, settings sheet. */
-export default function LiveFretboard({ onOpenPolyscale, settingsOpen = false, onToggleSettings, status = null, ...neckProps }) {
-  const neck = useNeck(neckProps);
-  const { t, i18n, positionsMode, scaleLabel } = neck;
-  return (
-    <>
-      <div className="lf-root">
-        <div className="lf-panel">
-          <div className="lf-toolbar" dir={i18n.dir()}>
-            <NeckModeSwitch neck={neck} />
-            {positionsMode ? <PositionPicker neck={neck} /> : <ScalePicker neck={neck} onOpenPolyscale={onOpenPolyscale} />}
-            <button
-              type="button"
-              className={`lf-gear${settingsOpen ? ' active' : ''}`}
-              aria-label={t('backing.neckSettings')}
-              title={t('backing.neckSettings')}
-              aria-expanded={settingsOpen}
-              data-testid="lf-settings"
-              onClick={e => { e.stopPropagation(); onToggleSettings?.(); }}
-            >
-              <GearIcon />
-            </button>
-          </div>
-          <div className="lf-status" dir={i18n.dir()}>
-            {scaleLabel && <span className="lf-scale-badge">{scaleLabel}</span>}
-            {status}
-          </div>
-          <NeckStage neck={neck} />
-        </div>
-      </div>
-      {settingsOpen && (
-        <div className="bp-popup-overlay lf-settings" dir={i18n.dir()} role="dialog" aria-label={t('backing.neckSettings')} onClick={e => e.stopPropagation()}>
-          <div className="lf-settings-head">
-            <h2>{t('backing.neckSettings')}</h2>
-            <button type="button" className="lf-settings-done" onClick={() => onToggleSettings?.()}>{t('common.done')}</button>
-          </div>
-          <NeckOptions neck={neck} onOpenPolyscale={onOpenPolyscale} />
-        </div>
-      )}
-    </>
   );
 }

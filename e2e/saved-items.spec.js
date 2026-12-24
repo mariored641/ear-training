@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTab } from './helpers/player.js';
 import fs from 'fs';
 
 const OUT = process.env.T5_SCREEN_DIR || '/workspace/codex-night-11-12/screens';
@@ -93,11 +94,11 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
   await page.goto('/backing-tracks');
   await expect(page.locator('.chord-bar-btn, .chord-bar-split').first()).toBeVisible();
 
-  await page.locator('.bp-info-btn', { hasText: /bpm$/i }).click();
-  await page.locator('.bp-popup-round-btn').first().click();
-  const tempoLabel = await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();
+  await page.getByTestId('ps-tempo-chip').click();
+  await page.getByRole('button', { name: 'Tempo: more' }).click();
+  const tempoLabel = await page.getByTestId('ps-tempo-chip').innerText();
 
-  await page.getByRole('button', { name: 'Templates' }).click();
+  await page.getByTestId('ps-tab-songs').click();
   await page.getByRole('button', { name: 'My Progressions' }).click();
   await page.getByRole('button', { name: 'Save current progression' }).click();
   await page.getByPlaceholder('Progression name…').fill('Tuesday changes');
@@ -115,13 +116,13 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
 
   await wipeCaches(page);
   await page.reload();
-  await page.getByRole('button', { name: 'Templates' }).click();
+  await page.getByTestId('ps-tab-songs').click();
   await page.getByRole('button', { name: 'My Progressions' }).click();
   await expect(page.getByText('Tuesday changes')).toBeVisible();
   await page.getByText('Tuesday changes').click();
   await expect(page.getByRole('button', { name: tempoLabel })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Templates' }).click();
+  await openTab(page, 'songs');
   await page.getByRole('button', { name: 'Standards' }).click();
   await page.locator('.lib-item').first().waitFor();
   await page.locator('.lib-filter-btn').click();
@@ -131,7 +132,7 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
   const phoneContext = await browser.newContext({ storageState: state, viewport: { width: 390, height: 844 } });
   const phone = await phoneContext.newPage();
   await phone.goto('/backing-tracks');
-  await phone.getByRole('button', { name: 'Templates' }).click();
+  await phone.getByTestId('ps-tab-songs').click();
   await phone.getByRole('button', { name: 'My Progressions' }).click();
   await expect(phone.getByText('Tuesday changes')).toBeVisible();
   await phone.screenshot({ path: `${OUT}/saved-progressions-picker-phone.png` });

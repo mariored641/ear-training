@@ -1,42 +1,11 @@
-/* ═══════════════════════════════════════════════════════
-   LiveFretboard — the neck view of the backing player:
-   toolbar · status · chord timeline · neck
-   ═══════════════════════════════════════════════════════ */
-.lf-root {
-  --lf-gap: 12px;
-  --lf-ctl: 44px;                               /* control height */
-  --asf-row: clamp(32px, 5.8vh, 52px);          /* string spacing */
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--lf-gap) max(12px, var(--safe-right)) var(--lf-gap) max(12px, var(--safe-left));
-  overflow-y: auto;
-  font-family: 'Heebo', system-ui, sans-serif;
-  color: var(--control-text);
-}
-.lf-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lf-gap);
-  flex: 0 1 auto;
-  min-height: 0;
-  margin-block: auto;                           /* centred when there is room to spare */
-}
+/* The live neck (LiveFretboard.jsx): its controls, the stage, and the map of the whole neck. */
 
-/* ── Toolbar ── */
-.lf-toolbar {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .lf-seg {
   display: flex;
   border-radius: 8px;
   background: rgb(var(--shade) / 0.38);
 }
+
 .lf-seg-btn {
   flex: 1 1 auto;
   height: var(--lf-ctl);
@@ -49,13 +18,16 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
 .lf-seg-btn:hover:not(.active) { background: rgba(224, 182, 108, 0.14); }
+
 .lf-seg-btn.active,
 .lf-pos-btn.active,
 .lf-gear.active {
   background: var(--brass-glow);
   color: var(--control-ink);
 }
+
 .lf-select {
   height: var(--lf-ctl);
   box-sizing: border-box;
@@ -70,7 +42,9 @@
   font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
   cursor: pointer;
 }
+
 .lf-pos-family { flex: 1 1 90px; }
+
 .lf-positions {
   order: 1;
   min-width: 0;
@@ -78,6 +52,7 @@
   display: flex;
   gap: 6px;
 }
+
 .lf-pos-btn {
   flex: 1 1 0;
   min-width: 0;
@@ -91,8 +66,11 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
 .lf-pos-btn:hover:not(.active) { background: rgba(224, 182, 108, 0.14); }
+
 .lf-pos-btn.active { border-color: var(--brass-glow); }
+
 .lf-free {
   order: 1;
   min-width: 0;
@@ -100,94 +78,16 @@
   display: flex;
   gap: 8px;
 }
+
 .lf-select-root { flex: 0 0 150px; }
+
 .lf-select-scale,
 .lf-poly-open { flex: 1 1 0; }
-.lf-gear {
-  flex: none;
-  width: var(--lf-ctl);
-  height: var(--lf-ctl);
-  margin-inline-start: auto;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--brass-dark);
-  border-radius: 8px;
-  background: rgb(var(--shade) / 0.3);
-  color: var(--on-wood);
-  cursor: pointer;
-}
-.lf-gear svg { width: 22px; height: 22px; fill: currentColor; }
-.lf-root :is(button, select):focus-visible,
-.lf-settings :is(button, select):focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
 
-/* ── Status line: scale, section, bar count ── */
-.lf-status {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px 12px;
-  min-height: 24px;
-  font-size: 14px;
-  color: var(--on-wood);
-}
-.lf-scale-badge {
-  margin-inline-end: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-.lf-status .bp-bar-count,
-.lf-status .bp-current-section { font: 500 14px/1.4 'Heebo', system-ui, sans-serif; }
-
-/* ── Timeline + neck ── */
-.lf-stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lf-gap);
-  min-width: 0;
-  min-height: 0;
-}
-/* A long form scrolls inside the timeline (it follows the playhead); the neck never moves. */
-.lf-stage .ctl { flex: 0 1 auto; min-height: 56px; }
-.lf-neck { flex: none; min-width: 0; }
-
-/* ── Settings sheet (gear) ── */
-.lf-settings {
-  --lf-ctl: 44px;
-  max-width: 520px;
-  margin-inline: auto;
-  padding: 14px 16px 18px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  font-family: 'Heebo', system-ui, sans-serif;
-  color: var(--control-text);
-}
-.lf-settings-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.lf-settings-head h2 { margin: 0; font: 700 18px/1.2 'Heebo', system-ui, sans-serif; }
-.lf-settings-done {
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--brass-glow);
-  color: var(--control-ink);
-  font: 700 15px/1 'Heebo', system-ui, sans-serif;
-  cursor: pointer;
-}
 .lf-settings-row { display: flex; flex-direction: column; gap: 6px; }
+
 .lf-ctrl-label { font-size: 14px; color: var(--on-wood); }
-.lf-settings .lf-seg-btn { flex: 1 1 0; }
+
 .lf-toggle {
   display: flex;
   align-items: center;
@@ -202,9 +102,13 @@
   text-align: start;
   cursor: pointer;
 }
+
 .lf-toggle small { display: block; font-size: 13px; color: var(--on-wood); }
+
 .lf-toggle-state { flex: none; min-width: 52px; padding: 4px 8px; border-radius: 6px; text-align: center; font-weight: 700; }
+
 .lf-toggle.on .lf-toggle-state { background: var(--seg-now-bg); color: var(--seg-now-ink); }
+
 .lf-action-btn {
   min-height: 44px;
   padding: 0 14px;
@@ -215,57 +119,38 @@
   font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
   cursor: pointer;
 }
+
 .lf-action-btn:hover { background: rgba(224, 182, 108, 0.14); }
+
 .lf-range-hint { font-size: 13px; color: var(--on-wood); }
 
-@media (max-width: 699px) {
-  .lf-free .lf-select { padding: 0 8px; font-size: 14px; }
-  .lf-select-root { flex-basis: 130px; }
-}
+.lf-toggle-state { background: rgb(var(--shade) / 0.35); }
+.lf-toggle-state.on { background: var(--seg-now-bg); color: var(--seg-now-ink); }
 
-/* ── Tablet and desktop: one row of controls ── */
-@media (min-width: 700px) {
-  .lf-toolbar { flex-wrap: nowrap; }
-  .lf-positions, .lf-free { order: 0; flex: 0 1 460px; }
-  .lf-pos-family { flex: 0 0 auto; }
-}
-@media (min-width: 900px) and (min-height: 501px) {
-  .lf-root { --lf-gap: 18px; --asf-row: clamp(36px, 6.4vh, 58px); padding-inline: 16px; }
-}
-
-/* ── Phone on its side: controls in a side column, the whole height goes to timeline + neck ── */
-@media (max-height: 500px) and (min-width: 600px) {
-  .lf-root { --lf-gap: 8px; --lf-ctl: 38px; --asf-row: clamp(22px, 7.1vh, 34px); padding-block: 8px; }
-  .lf-panel {
-    display: grid;
-    grid-template-columns: 172px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 12px;
-  }
-  .lf-toolbar { flex-wrap: wrap; grid-area: 1 / 1; gap: 6px; }
-  .lf-status { grid-area: 2 / 1; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; }
-  .lf-scale-badge { max-width: 100%; margin: 0; }
-  .lf-stage { grid-area: 1 / 2 / 3 / 3; }
-  .lf-stage .ctl { min-height: 32px; max-height: 70px; }
-  .lf-neck-mode { flex: 1 1 100%; }
-  .lf-seg-btn { padding: 0 6px; font-size: 14px; }
-  .lf-pos-family { flex: 1 1 0; padding: 0 6px; font-size: 14px; }
-  .lf-positions, .lf-free { order: 1; flex: 1 1 100%; flex-wrap: wrap; }
-  .lf-positions { gap: 4px; }
-  .lf-pos-btn { flex: 1 0 28px; font-size: 16px; }
-  .lf-free .lf-select { flex: 1 1 100%; }
-  .asf-fluid .asf-fret-num { height: 20px; line-height: 20px; font-size: 13px; }
-}
-
-/* Fill mode (PlayerShells.jsx): the neck takes the height that is left, --asf-row is measured. */
-.lf-stage--fill { flex: 1; height: 100%; }
-.lf-stage--fill .ctl { max-height: 38%; }
-.lf-stage--fill .lf-neck {
+.lf-stage { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.lf-stage .ctl { flex: 0 1 auto; max-height: 40%; }
+.lf-neck {
   flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 18px;
   overflow: hidden;
 }
-.lf-stage--fill .asf-container { flex: none; }
+.lf-neck .asf-container { flex: none; }
+
+/* Whole neck, small */
+.nm { flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nm svg { display: block; width: 100%; height: auto; }
+.nm-board { fill: var(--map-board); stroke: var(--neck-line); }
+.nm-fret { stroke: var(--map-fret); stroke-width: 1; }
+.nm-nut { stroke: var(--map-fret); stroke-width: 3; }
+.nm-string { stroke: var(--map-string); stroke-width: 0.8; }
+.nm-window { fill: var(--map-window); stroke: var(--on-wood-accent); stroke-width: 2; }
+.nm-dot.scale { fill: var(--map-note); }
+.nm-dot.chord { fill: var(--ring-now); }
+.nm-dot.root { fill: var(--map-root); }
+.nm-dot.far { opacity: 0.5; }
+.nm text { fill: var(--on-wood); font: 600 12px/1 'Heebo', sans-serif; text-anchor: middle; }

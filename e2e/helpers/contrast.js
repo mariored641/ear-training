@@ -1,6 +1,6 @@
 // Runs in the browser. Alpha backgrounds are composited through all ancestors.
 export function scanContrast() {
-  const parse = s => { const n = s.match(/[\d.]+/g)?.map(Number); return n?.length >= 3 ? [...n.slice(0,3), n[3] ?? 1] : [0,0,0,0]; };
+  const parse = s => { const n = s.match(/[\d.]+/g)?.map(Number); const k = s.startsWith('color(') ? 255 : 1; return n?.length >= 3 ? [...n.slice(0,3).map(v=>v*k), n[3] ?? 1] : [0,0,0,0]; }; // color(srgb 0-1) comes from color-mix()
   const over = (a,b) => { const alpha=a[3]+b[3]*(1-a[3]); return [0,1,2].map(i=>(a[i]*a[3]+b[i]*b[3]*(1-a[3]))/(alpha||1)).concat(alpha); };
   const luminance = c => c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
   const results=[];

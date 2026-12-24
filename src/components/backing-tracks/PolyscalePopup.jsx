@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { SCALE_CATEGORIES, ALL_SCALES_MAP } from '../../constants/allScalesData'
 import { chordDisplayName, prettifyChord } from './useBackingTrackEngine.js'
 import { parseChordSymbol, CHORD_DATA } from '../../lib/style-engine/YamChordMap.js'
+import { oldChordToSymbol } from '../../utils/chordSymbol.js'
 import { formatNoteName } from '../../i18n/musicTerms'
 
 const CHROMATIC = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#']
@@ -23,7 +24,7 @@ const YAMSCALE_TO_ID = {
 }
 
 function getTypeName(chord) {
-  const { typeName } = parseChordSymbol(chordDisplayName(chord))
+  const { typeName } = parseChordSymbol(oldChordToSymbol(chord))
   return typeName
 }
 
@@ -60,12 +61,11 @@ function ScaleSelect({ value, onChange }) {
 
 export function PolyscalePopup({
   chords,
-  currentBar,
+  currentIndex,
   isPlaying,
   polyscaleEnabled,
   polyscaleMap,
   onPolyscaleChange,
-  onClose,
 }) {
   const { t, i18n } = useTranslation()
   const [assignMode, setAssignMode] = useState('auto')
@@ -79,12 +79,12 @@ export function PolyscalePopup({
         [field]: value || (field === 'root' ? 'auto' : null),
       },
     }
-    onPolyscaleChange({ enabled: polyscaleEnabled, map: next })
+    onPolyscaleChange({ enabled: true, map: next })
   }
 
   // ── Auto helpers ───────────────────────────────────────────────────────
   const applyAuto = () => {
-    onPolyscaleChange({ enabled: polyscaleEnabled, map: buildAutoMap(chords) })
+    onPolyscaleChange({ enabled: true, map: buildAutoMap(chords) })
   }
 
   const autoPreview = useMemo(() => {
@@ -123,7 +123,7 @@ export function PolyscalePopup({
     bars.forEach(i => {
       next[i] = { ...(next[i] ?? defaultEntry()), scaleId: scaleId || null }
     })
-    onPolyscaleChange({ enabled: polyscaleEnabled, map: next })
+    onPolyscaleChange({ enabled: true, map: next })
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -140,7 +140,6 @@ export function PolyscalePopup({
           />
           <span>{t('backing.enablePolyscale')}</span>
         </label>
-        <button className="bp-poly-close" onClick={onClose}>{t('common.done')}</button>
       </div>
 
       {/* ── Assignment mode selector ── */}
@@ -209,7 +208,7 @@ export function PolyscalePopup({
         <div className="bp-poly-rows">
           {(chords || []).map((chord, i) => {
             const entry = polyscaleMap[i] ?? defaultEntry()
-            const isCurrent = isPlaying && currentBar === i
+            const isCurrent = isPlaying && currentIndex === i
             return (
               <div key={i} className={`bp-poly-row${isCurrent ? ' current' : ''}`}>
                 <span className="bp-poly-bar">{i + 1}</span>
