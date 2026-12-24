@@ -160,20 +160,13 @@ Production: https://ear-training-rose.vercel.app
   - מבטיח שכל טונות האקורד (root/3rd/5th/7th, span ≤10st) מתקפלות לאותו octave register
   - ה-G chord שנשמע טוב נשמר בדיוק — C ו-F מתיישרים לאותו register
 - **Template styles (2026-12)** — `docs/template-styles.md`: שיר שלם (MIDI רב-ערוצי + צ'רט אקורדים) הופך לסגנון שמנגן כל אקורד. `kind:"template"`, קוד ב-`src/lib/template-engine/` (analyze / session / harmony), קבצים ב-`public/styles-native/tpl/` (id מתחיל ב-`tpl_`), מקורות ב-`templates/<name>/` (spec.json + MIDI). בנייה: `node scripts/midi-to-template.mjs templates/<name>/spec.json` (בודק round-trip מדויק לפני התקנה), רנדור: `node scripts/render-template.mjs <id> --chart "…" --mp3`. כפתור "🎼 האקורדים המקוריים" טוען את הצ'רט המקורי → ה-MIDI המקורי תו בתו. טסטים: `unit-tests/templateEngine.test.js`.
-- **Preset Library**: `backing-tracks/PresetLibrary.jsx` — פאנל נשלף עם 1460 Jazz Standards
-  - נתונים: `public/data/jazz-standards.json` (נוצר מ-`scripts/parse-ireal.cjs`)
-  - חיפוש לפי שם / מלחין, מועדפים ב-localStorage
-  - auto-switch ל-jazz_waltz עבור שירי 3/4 ו-6/4
-  - טמפו מחושב לפי שם הסגנון (Ballad=60, Medium Swing=130 וכו')
-  - כל אקורד תומך ב-`beats: 2` (חצי בר) — מוצג side-by-side ב-ChordProgressionEditor
-  - MAX_BARS הוגדל ל-64
-- **משימה פתוחה**: תמיכה במשקלים 5/4, 6/8, 7/4 דורשת .sty files נוספים מ-JJazzLab
+- **בנק האקורדים, משקלים וייבוא מ-iReal Pro** (2026-12-24): לפני שינוי לקרוא `docs/chord-bank.md`. ג׳אז מה-Real Book, בלוז ורוק ב-`src/data/songbook.js`, עד אקורד בכל פעמה, וכל סגנון בכל משקל. הקובץ `jazz-standards.json` נבנה (`scripts/build-standards.mjs`), לא עורכים אותו ביד. MAX_BARS = 128.
 - **מסך הנגן = מגירה** (Mario, 2026-12-24; החלטות, מחקר וסדר עבודה: `docs/player-ui.md`): `PlayerDrawer.jsx`. צוואר או דף אקורדים, שורת נגינה, ומגירה אחת עם כל ההגדרות (צוואר, טראק, תרגול, מיקסר, שירים, עוד). המגירה אף פעם לא מכסה את הצוואר, הוא מתכווץ. במחשב ובטלפון לרוחב היא פאנל צד. **כל כפתור שפותח משהו סוגר אותו בלחיצה שנייה** (`toggle(by, …)`); מסך פנימי (פוליסקייל, רשימת סגנונות) = `page` בתוך לשונית.
 - **צוואר חי**: `LiveFretboard.jsx` = `useNeck` (לוגיקה בלבד) + `NeckStage` ובוררים. האקורדים מופיעים פעם אחת, על ציר הזמן (`ChordTimeline.jsx`, `lib/chordTimeline.js`): נוכחי ירוק, הבא מהבהב באדום מאותו שעון של העיגולים (`getTransportPosition`).
   - **הצוואר שומר פרופורציות** (סריג רחב לפחות פי 1.4 מהמרווח בין המיתרים), לא נמתח לגובה המסך. בטלפון לאורך, מתחתיו `NeckMap.jsx`: כל הצוואר בקטן עם מסגרת סביב הפוזיציה, ונגיעה מעבירה לשם.
   - `useNeck` תמיד mounted, גם כשרואים את הדף. שיעור מעביר פוזיציה והדגשה דרך `lessonNeck`, לא דרך localStorage.
   - סולם לכל אקורד (`polyscale.map`) ממופה לפי **אינדקס אקורד**, לא תיבה.
-- **הזנת אקורדים**: `ChordPad.jsx` (פסנתר לשורש, 24 סוגים בלחיצה אחת, הבא) מתחת לדף (`ChordProgressionEditor.jsx`) שנשאר גלוי. לוגיקה טהורה ב-`lib/chordEntry.js`: סמן `{bar, half}`, כל לחיצה נשמרת מיד, Undo. סוג האקורד מנוחש מהסולם (`withRoot`). הסולם נבחר גם בראש הלוח: `declareKey` (לא מזיז אקורדים), בניגוד ל-`setKey` בלשונית טראק שעושה טרנספוזיציה. סוג חדש → שורה ב-`CHORD_FAMILIES`; הטסט מוודא שהלהקה והצוואר מכירים אותו. שמות אקורדים: `utils/chordName.js`.
+- **הזנת אקורדים**: `ChordPad.jsx` (פסנתר לשורש, 24 סוגים בלחיצה אחת, הבא) מתחת לדף (`ChordProgressionEditor.jsx`) שנשאר גלוי. לוגיקה טהורה ב-`lib/chordEntry.js`: סמן `{bar, beat, level}`, כל לחיצה נשמרת מיד, Undo. סוג האקורד מנוחש מהסולם (`withRoot`). הסולם נבחר גם בראש הלוח: `declareKey` (לא מזיז אקורדים), בניגוד ל-`setKey` בלשונית טראק שעושה טרנספוזיציה. סוג חדש → שורה ב-`CHORD_FAMILIES`; הטסט מוודא שהלהקה והצוואר מכירים אותו. שמות אקורדים: `utils/chordName.js`.
   - טסטים: `e2e/player.spec.js`, `unit-tests/chordEntry.test.js`, עזרי בדיקה ב-`e2e/helpers/player.js`. צילומים במידות ה-A52s: `scripts/theme/shot-phone.mjs`.
 - חלון שנפתח ב-portal במסך הנגן חייב להיות בתוך `.backing-tracks-page`, אחרת משתני הצבע של העמוד חסרים לו.
 - **משפטים (Trade phrases)**: מאלתר שמלחין משפטים ומחליף תורות עם התלמיד, בתוך הפוזיציה והסולם שלו. מנוע: `src/lib/phrase-engine/`. לפני שינוי לקרוא `docs/phrase-engine.md`.
