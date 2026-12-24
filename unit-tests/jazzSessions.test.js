@@ -11,7 +11,7 @@ import { playSong } from '../src/lib/charts/songStyle.js'
 import { parseChord } from '../src/lib/gen-engine/theory.js'
 
 const jazz = BAND_STYLES.filter(s => s.family === 'jazz')
-const session = (style, chart) => new BandSession({ style, progression: parseChart(chart), seed: 113 })
+const session = (style, chart) => new BandSession({ style, progression: parseChart(chart, parseInt(style.timeSignature)), seed: 113 })
 const first = (name, chart = 'Dm7') => session(bandStyle('jazz_' + name), chart).nextBar().notes
 
 test('six different rhythm sections even at one tempo on the same changes', () => {
@@ -22,8 +22,7 @@ test('six different rhythm sections even at one tempo on the same changes', () =
     const s = session(style, 'Cmaj7 | Am7 | Dm7 | G7')
     s.setTempo(112)
     const bars = Array.from({ length: 8 }, () => s.nextBar().notes)
-    // Both walking bass and bossa articulate on quarters. Compare how long
-    // those notes ring too, ignoring the few milliseconds of humanisation.
+    // Compare bass attacks and releases, allowing for humanisation.
     rhythms.add(JSON.stringify(bars.map(b => b.ch1.map(n => [
       Math.round(n.position * 12), Math.round(n.duration * 2),
     ]))))
@@ -37,8 +36,8 @@ test('six different rhythm sections even at one tempo on the same changes', () =
       for (const other of style.tracks) if (other !== tr) assert.ok(levels[other.channel] > 0)
       engine.setChannelVolume(tr.channel, 0.85)
     }
-    const feel = ({ jazz_brushes: 'ballad', jazz_bossa: 'bossa', jazz_organ: 'funk', jazz_funk: 'funk' })[style.id] ?? 'swing'
-    assert.equal(playSong({ feel }, style.id).genre, style.id)
+    const feel = ({ jazz_brushes: 'ballad', jazz_trio_waltz: 'waltz', jazz_organ: 'funk', jazz_funk: 'funk' })[style.id] ?? 'swing'
+    assert.equal(playSong({ feel, timeSignature: style.timeSignature }, style.id).genre, style.id)
   }
   assert.equal(rhythms.size, 6)
 })
@@ -52,7 +51,7 @@ test('brushes, ride, hot club chokes, organ sustains and straight syncopations s
   assert.equal(hot.ch9, undefined)
   assert.ok(hot.ch2[3].duration < hot.ch2[0].duration)
   assert.ok(first('organ').ch0[0].duration > 3.5)
-  assert.ok(Math.abs(first('bossa').ch2[0].position - 0.5) < 0.03)
+  assert.ok(Math.abs(first('trio_waltz').ch0[0].position - 2 / 3) < 0.05)
   assert.ok(Math.abs(first('funk').ch0[0].position - 0.25) < 0.03)
 })
 
@@ -67,21 +66,22 @@ test('written extensions survive a compact inversion in every band', () => {
 
 test('one bar, beginner changes, live edits, slash chords, a 12-bar form and a requested ending', () => {
   for (const style of jazz) {
+    const bpb = parseInt(style.timeSignature)
     const s = session(style, 'Am')
     for (let i = 0; i < 8; i++) assert.equal(s.nextBar().meta.t, i)
-    s.setProgression(parseChart('C | C | G7 | G7'))
+    s.setProgression(parseChart('C | C | G7 | G7', bpb))
     for (const pc of [0, 0, 7, 7]) assert.equal(s.nextBar().notes.ch1[0].pitch % 12, pc)
     s.setTempo(78)
-    s.setProgression(parseChart('D/F# | Em C'))
+    s.setProgression(parseChart('D/F# | Em C', bpb))
     assert.equal(s.nextBar().notes.ch1[0].pitch % 12, 6)
     const b = s.nextBar().notes.ch1
     assert.equal(b[0].pitch % 12, 4)
     assert.equal(b.find(n => n.position >= 2).pitch % 12, 0)
-    const blues = loadProgression('blues_jazz').chords
+    const blues = loadProgression('blues_jazz', bpb).chords
     s.setProgression(blues)
     let beat = 0
     for (const c of blues) {
-      if (beat % 4 === 0) assert.equal(s.nextBar().notes.ch1[0].pitch % 12, parseChord(c.symbol).bass)
+      if (beat % bpb === 0) assert.equal(s.nextBar().notes.ch1[0].pitch % 12, parseChord(c.symbol).bass)
       beat += c.beats
     }
     s.requestEnd()
@@ -93,7 +93,7 @@ test('one bar, beginner changes, live edits, slash chords, a 12-bar form and a r
 // Exercise a future migration without writing to the lesson catalogue or to personal saves.
 const trial = {
   'amg7-jazz': 'jazz_organ', 'cg7-jazz': 'jazz_medium', 'cfg-jazz': 'jazz_medium',
-  'sevenths-jazz': 'jazz_bossa', 'sevenths-gospel': 'jazz_organ',
+  'sevenths-jazz': 'jazz_medium', 'sevenths-gospel': 'jazz_organ',
 }
 test('all existing jazz lesson variants still resolve and the trial arrangements fit a lesson export', async () => {
   const legacy = new Set(GENRE_CATALOG.find(c => c.category === 'jazzLegacy').subtypes.map(s => s.id))
@@ -115,4 +115,49 @@ test('all existing jazz lesson variants still resolve and the trial arrangements
     }
   }
   assert.equal(ids.size, 14)
+})
+
+test('hot club: the return is short and late, with the bass and downstrokes unchanged', () => {
+  const style = bandStyle('jazz_hot_club')
+  const old = { ...style, tracks: style.tracks.map(t => ({ ...t, upstroke: undefined })) }
+  const before = session(old, 'Dm'), after = session(style, 'Dm')
+  let returns = 0
+  for (let i = 0; i < 8; i++) {
+    const a = before.nextBar().notes, b = after.nextBar().notes
+    assert.deepEqual(a.ch1, b.ch1)
+    a.ch2.forEach((n, j) => {
+      if (n.position % 1 < 0.4) return assert.deepEqual(b.ch2[j], n)
+      returns++
+      const delta = b.ch2[j].position - n.position
+      assert.ok(delta > 0.16 && delta <= 0.221)
+      assert.ok(b.ch2[j].duration < n.duration)
+    })
+    assert.equal(a.ch2.length, b.ch2.length)
+  }
+  assert.ok(returns > 0)
+})
+
+test('ballad: maintain the slow tempo and never leave a whole bar without moving harmony', () => {
+  const style = bandStyle('jazz_brushes')
+  assert.equal(style.tempo, 64)
+  const s = session(style, 'Dm7 | G7 | Cmaj7 | Cmaj7')
+  for (let i = 0; i < 24; i++) {
+    const { ch0, ch1, ch9 } = s.nextBar().notes
+    assert.ok(ch0.length >= 6 && ch1.length >= 2)
+    assert.equal(new Set(ch9.map(n => Math.floor(n.position))).size, 4)
+    assert.ok(ch9.every(n => n.velocity < 90))
+  }
+})
+
+test('waltz: three clicks, three beats per bar, no drift on repeated splits', async () => {
+  const style = bandStyle('jazz_trio_waltz')
+  const progression = parseChart('D/F# | Em C', 3)
+  assert.deepEqual(progression.map(c => c.beats), [3, 2, 1])
+  assert.equal(session(style, 'Dm7').countIn().notes.ch9.length, 3)
+  const run = await renderPerformance({ style, progression, passes: 8, seed: 113 })
+  assert.equal(run.beatsPerBar, 3)
+  assert.equal(run.bars.length, 18)
+  for (const [i, bar] of run.bars.entries()) {
+    assert.ok(Math.abs(bar.time - i * 180 / style.tempo) < 0.001)
+  }
 })

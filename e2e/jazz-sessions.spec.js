@@ -6,6 +6,9 @@ test.setTimeout(180000)
 
 test('jazz audition: switch without rewriting changes, load the example, mix, listen and restore', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
+  // Vite can add a timestamp after a hot update. Use the very same module
+  // instance that owns the live audio graph, even on a reused dev server.
+  const player = page.waitForRequest(r => new URL(r.url()).pathname === '/src/lib/soundfont/SoundFontPlayer.js')
   await page.goto('/backing-tracks')
   const chip = page.getByTestId('ps-style-chip')
   const chart = page.locator('.chord-bar-btn')
@@ -33,14 +36,15 @@ test('jazz audition: switch without rewriting changes, load the example, mix, li
     await mixer.click()
     await page.locator('.ps-play').click()
     await expect(page.locator('.ps-play.playing')).toBeVisible({ timeout: 15000 })
-    await page.waitForTimeout(240000 / style.tempo + 250)
-    await expect.poll(() => page.evaluate(async () => {
-      const { getAnalyser } = await import('/src/lib/soundfont/SoundFontPlayer.js')
+    await page.waitForTimeout(60000 * parseInt(style.timeSignature) / style.tempo + 250)
+    const playerURL = (await player).url()
+    await expect.poll(() => page.evaluate(async url => {
+      const { getAnalyser } = await import(url)
       const a = getAnalyser()
       const samples = new Float32Array(a.fftSize)
       a.getFloatTimeDomainData(samples)
       return Math.max(...samples.map(Math.abs))
-    })).toBeGreaterThan(0.005)
+    }, playerURL)).toBeGreaterThan(0.005)
     await page.locator('.ps-play').click()
     await expect(page.locator('.ps-play.playing')).toHaveCount(0)
   }
@@ -59,14 +63,16 @@ test('each jazz band exports the same edits over two rounds and a single ending'
     for (const s of BAND_STYLES.filter(s => s.family === 'jazz')) {
       const preset = templateOriginalPreset(s.id, s)
       if (preset.chords.map(oldChordToSymbol).join() !== s.chart.map(c => c.symbol).join()) throw Error(s.id)
+      const n = parseInt(s.timeSignature)
       const chords = ['G', 'D/F#', 'Em', 'C', 'D7'].map((symbol, i) =>
-        ({ ...symbolToChordObject(symbol), beats: i === 2 || i === 3 ? 2 : 4 }))
+        ({ ...symbolToChordObject(symbol), beats: i === 2 ? 2 : i === 3 ? n - 2 : n }))
       const { engine, style } = await prepareEngine({ ...preset, chords, tempo: 112 })
       const run = driveOffline(engine, { tempo: 112, repetitions: 2 })
       const main = run.beats.filter(b => b.phase === 'main')
       const ons = run.events.filter(e => e.type === 'on' && e.t >= main[0].t)
       const bass = ons.filter(e => e.channel === 1)
-      const roots = [0, 4, 8, 10, 12, 16, 20].map(i => bass.find(e => e.t >= main[i].t - 1e-6).pitch % 12)
+      if (main.some((beat, i) => beat.currentBar !== Math.floor(i / n) % 4)) throw Error(s.id + ' cursor')
+      const roots = [0, n, 2*n, 2*n+2, 3*n, 4*n, 5*n].map(i => bass.find(e => e.t >= main[i].t - 1e-6).pitch % 12)
       const { left } = await renderAudio(run.events, run.endSec + 1, 24000, style)
       if (!left.subarray(Math.ceil(main[0].t * 24000)).some(x => Math.abs(x) > 0.05)) throw Error(s.id + ' silent')
       checks.push({ id: style.id, roots, channels: [...new Set(ons.map(e => e.channel))].sort(),
@@ -75,6 +81,6 @@ test('each jazz band exports the same edits over two rounds and a single ending'
     return checks
   })
   expect(results).toEqual(bands.map(s => ({
-    id: s.id, roots: [7, 6, 4, 0, 2, 7, 6], channels: s.tracks.map(t => t.channel).sort(), beats: 32, ending: 4,
+    id: s.id, roots: [7, 6, 4, 0, 2, 7, 6], channels: s.tracks.map(t => t.channel).sort(), beats: 8 * parseInt(s.timeSignature), ending: parseInt(s.timeSignature),
   })))
 })

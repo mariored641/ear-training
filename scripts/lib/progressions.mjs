@@ -20,8 +20,12 @@ export function parseChart(text, bpb = 4) {
   for (const rawBar of text.split('|').map(s => s.trim()).filter(Boolean)) {
     const syms = rawBar === '%' && prev ? prev : rawBar.split(/\s+/)
     prev = syms
-    const beats = bpb / syms.length
-    for (const symbol of syms) out.push({ symbol, beats })
+    // In three, a split bar is 2 + 1, just as in the chord editor.
+    if (bpb === 3 && syms.length === 2) {
+      out.push({ symbol: syms[0], beats: 2 }, { symbol: syms[1], beats: 1 })
+    } else {
+      for (const symbol of syms) out.push({ symbol, beats: bpb / syms.length })
+    }
   }
   return out
 }

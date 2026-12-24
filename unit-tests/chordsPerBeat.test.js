@@ -12,7 +12,7 @@ const root = path.join(import.meta.dirname, '../public/styles-native')
 const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'))
 function load(id) {
   const band = BAND_STYLES.find(s => s.id === id)
-  if (band) return { ...band, kind: 'band', timeSignature: '4/4' }
+  if (band) return band
   for (const dir of fs.readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory())) {
     const file = path.join(root, dir.name, `${id}.json`)
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'))

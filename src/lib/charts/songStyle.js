@@ -21,8 +21,8 @@ const BAND = {
 }
 /** Styles that suit a feel: the one the student already plays stays when it is one of them. */
 const SUITS = {
-  swing: ['jazz_medium', 'jazz_hot_club', 'jazz_organ', 'jazz_swing', 'jazz_cool', 'jazz_bebop', 'jazz_gypsy', 'gen_jazz_swing'], ballad: ['jazz_brushes', 'jazz_cool', 'gen_jazz_swing'], waltz: ['jazz_waltz'],
-  bossa: ['jazz_bossa', 'latin_bossa', 'latin_fastbossa', 'gen_bossa'], samba: ['latin_samba', 'latin_samba2'], latin: ['latin_chacha', 'latin_mambo', 'latin_salsa', 'latin_bossa'],
+  swing: ['jazz_medium', 'jazz_hot_club', 'jazz_organ', 'jazz_swing', 'jazz_cool', 'jazz_bebop', 'jazz_gypsy', 'gen_jazz_swing'], ballad: ['jazz_brushes', 'jazz_cool', 'gen_jazz_swing'], waltz: ['jazz_waltz', 'jazz_trio_waltz'],
+  bossa: ['latin_bossa', 'latin_fastbossa', 'gen_bossa'], samba: ['latin_samba', 'latin_samba2'], latin: ['latin_chacha', 'latin_mambo', 'latin_salsa', 'latin_bossa'],
   even8: ['latin_bossa', 'gen_bossa', 'gen_pop_ballad'], funk: ['jazz_funk', 'jazz_organ', 'gen_funk'], blues: ['blues_chicago', 'blues_texas', 'blues_twelve', 'blues_british'],
   rock: ['rock_classic', 'rock_southern', 'rock_strip', 'rock_power_ballad', 'gen_pop_ballad'],
 }
@@ -34,7 +34,7 @@ export function playSong(song, current) {
   const parsed = parseMeter(song.timeSignature ?? '4/4') ?? parseMeter('4/4')
   let genre = song.genre
   if (!genre || !CATALOG_BY_ID[genre]) {
-    if (parsed.denom === 4 && parsed.beats === 3 && !['rock', 'country', 'funk'].includes(feel)) genre = 'jazz_waltz'
+    if (parsed.denom === 4 && parsed.beats === 3 && !['rock', 'country', 'funk'].includes(feel)) genre = current === 'jazz_trio_waltz' ? current : 'jazz_waltz'
     else if (parsed.denom === 4 && parsed.beats === 5 && ['swing', 'even8', 'waltz'].includes(feel)) genre = 'latin_54'
     else if (SUITS[feel]?.includes(current)) genre = current
     else genre = (feel === 'waltz' ? swing : BAND[feel])(tempo)

@@ -1,7 +1,7 @@
 /** The meter each style is written in, and the one a chart is played in. */
 import { meterId, parseMeter, sameMeter } from '../lib/meter.js'
 
-const WRITTEN_IN = { jazz_waltz: '3/4', latin_54: '5/4' }      // unit-tests/styleMeters.test.js holds this against the style files
+const WRITTEN_IN = { jazz_trio_waltz: '3/4', jazz_waltz: '3/4', latin_54: '5/4' }      // unit-tests/styleMeters.test.js holds this against the style files
 export const styleMeter = genre => parseMeter(WRITTEN_IN[genre] ?? '4/4')
 
 /** A chosen meter as it is kept: null when it is the style's own, which then plays as it was written. */

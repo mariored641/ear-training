@@ -45,20 +45,24 @@ const jazzTakes = [
     id: 'jazz_brushes', label: 'Jazz Ballad', tempo: 64, swing: 2 / 3,
     chart: 'Dm7 G7 Cmaj7 Cmaj7', keepComp: true,
     tracks: [
-      takeKit(77, 'w. b. w. b.|w. b. .. b.|w. b. .. b.|w. b. wB b.',
-        '.. .v .. .v|.. .v .. .v|.. .v .. .v|.v .v .. ..'),
-      upright(86, '1-.. ....|1... ..1.|1-.. ....|1-.. ..1a'),
-      { ...keys(0, 115, 'C--- --..|C--- -...|C--- ----|.... ....'), velocity: 71, reverb: 58 },
+      // Second Sound take, 15 s at 64. The piano's reply in bar two
+      // falls halfway through the beat, while the brushes lean into the swing.
+      takeKit(78, 'v. b. v. b.',
+        '.. .v .. .v|.. .v .. .w|.v .v .. .v|.. .v .v .v'),
+      { ...upright(93, '1---4--.|1--F1-1-|1---4--F|1--F8-1-'), velocity: 80 },
+      { ...keys(0, 111, 'C--- Cx--|C--C -C--|C--- Cx--|C--- Cx--'), velocity: 71, reverb: 58,
+        straightBars: [1], softAnswers: true },
     ],
   },
   {
-    id: 'jazz_bossa', label: 'Bossa Nova', tempo: 96,
-    chart: 'Cmaj7 Am7 Dm7 G7 Cmaj7 Am7 Dm7 G7',
+    id: 'jazz_trio_waltz', label: 'Jazz Waltz Trio', tempo: 126, timeSignature: '3/4', swing: 2 / 3,
+    chart: 'Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 Cmaj7',
+    // The trio take has eight bars in three. Keep its offbeat piano
+    // entrances distinct from the bass downbeat and the ride's skip.
     tracks: [
-      takeKit(77, 'k..k k..k k..k k..k', '..h. h.h. ..h. ..h.', '...i .h.i i..i ..i.'),
-      upright(90, '1--. F--. 1--. F--.'),
-      { ...guitar(2, 24, 102, 50, 81, '..C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-'),
-        instrument: 'nylon', spread: 2 },
+      takeKit(86, 'r. Rr r.', '.. p. ..'),
+      { ...upright(87, '1-----|1-.F--|1--...|1-----|1--1--|1-.F--|1--...|1---F-'), velocity: 86 },
+      keys(0, 93, '.C .x C.|C. C. .C'),
     ],
   },
   {
@@ -68,7 +72,7 @@ const jazzTakes = [
     tracks: [
       upright(92, '1--- F--.|1--- F--.|1--- F--.|1-F- 1-a-'),
       { ...guitar(2, 25, 95, 52, 84, 'j. X. j. X.|j. Xx j. X.|j. X. j. Xx|j. X. j. Xx'),
-        instrument: 'steelString', spread: 10 },
+        instrument: 'steelString', spread: 10, upstroke: { fraction: 0.72, spread: 3 } },
     ],
   },
   {
@@ -272,9 +276,9 @@ export const BAND_STYLES = [
   },
   ...jazzTakes,
 ].map(style => ({
-  ...style, kind: 'band', timeSignature: '4/4',
+  timeSignature: '4/4', ...style, kind: 'band',
   family: style.id.split('_')[0],
-  chart: style.chart.split(' ').map(symbol => ({ symbol, beats: 4 })),
+  chart: style.chart.split(' ').map(symbol => ({ symbol, beats: parseInt(style.timeSignature) || 4 })),
 }))
 
 export const bandStyle = id => BAND_STYLES.find(s => s.id === id)

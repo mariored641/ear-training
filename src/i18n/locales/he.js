@@ -1403,7 +1403,7 @@ const he = {
       tpl_dreamy_d_mixo: 'רוק מיקסולידי חולמני',
       jazz_medium: 'סווינג בינוני',
       jazz_brushes: 'בלדת ג׳אז',
-      jazz_bossa: 'בוסה נובה',
+      jazz_trio_waltz: 'ואלס ג׳אז טריו',
       jazz_hot_club: 'סווינג צועני · הוט קלאב',
       jazz_organ: 'סול ג׳אז באורגן',
       jazz_funk: 'ג׳אז פאנק',

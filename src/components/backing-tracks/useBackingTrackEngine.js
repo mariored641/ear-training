@@ -48,6 +48,7 @@ export { GENRE_CATALOG }
  * the style that replaces them. Used to restore saved state. See docs/style-curation.md.
  */
 export const REMOVED_STYLE_ALIASES = {
+  jazz_bossa: 'latin_bossa', // audition save, keep bossa in World
   jazz_club: 'jazz_cool',
   jazz_ballad: 'rock_power_ballad',
   jazz_bigband: 'jazz_swing',
@@ -854,12 +855,12 @@ export function symbolToChordObject(symbol) {
 }
 
 /** GENRE_DEFAULTS entry for a template: its own chart, moved so its first chord is C. */
-function ensureTemplateDefaults(id, { chart, tempo, family } = {}) {
+function ensureTemplateDefaults(id, { chart, tempo, family, timeSignature } = {}) {
   if (!Array.isArray(chart) || !chart.length) {
     if (!GENRE_DEFAULTS[id]) ensureGenDefaults(id, family ?? 'rock', tempo)
     return
   }
-  const bpb = 4
+  const bpb = parseInt(timeSignature) || 4
   const chords = chart.map(c => {
     const o = symbolToChordObject(c.symbol)
     return c.beats && c.beats !== bpb ? { ...o, beats: c.beats } : o
@@ -883,7 +884,7 @@ export function templateOriginalPreset(genreId, style) {
   if (!hasTrackMix(style) || !Array.isArray(style.chart)) return null
   const chords = style.chart.map(c => {
     const o = symbolToChordObject(c.symbol)
-    return c.beats && c.beats !== 4 ? { ...o, beats: c.beats } : o
+    return c.beats && c.beats !== (parseInt(style.timeSignature) || 4) ? { ...o, beats: c.beats } : o
   })
   return { genre: genreId, chords, tempo: style.tempo, key: { root: chords[0].root, type: chords[0].quality === 'minor' ? 'minor' : 'major' } }
 }

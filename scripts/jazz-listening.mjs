@@ -9,7 +9,7 @@ const dir = path.resolve(process.argv[2] ?? 'listening/jazz')
 const work = path.join(dir, 'renders')
 fs.mkdirSync(work, { recursive: true })
 const bands = BAND_STYLES.filter(s => s.family === 'jazz')
-const common = bands.find(s => s.id === 'jazz_bossa').chart.slice(0, 4)
+const common = ['Cmaj7', 'Am7', 'Dm7', 'G7']
 const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { cwd: work })
 const mp3 = ['-c:a', 'libmp3lame', '-q:a', '2']
 const times = {}
@@ -23,10 +23,11 @@ for (const mode of ['Sessions', 'Same-Chords', 'Play']) {
     const name = String(index + 1).padStart(2, '0') + '-' + style.id
     const base = name + '-' + mode
     const tempo = comparison ? 112 : style.tempo
-    const passes = play ? Math.round((180 * tempo / 240 - 2) / style.chart.length) : 2
+    const beats = parseInt(style.timeSignature)
+    const passes = play ? Math.round((180 * tempo / (60 * beats) - 2) / style.chart.length) : 2
     const { files, perf } = await renderToFiles({
       style, tempo, seed: 113, passes, countIn: play, wav: true,
-      progression: comparison ? { chords: common } : undefined, out: path.join(work, base),
+      progression: comparison ? { chords: common.map(symbol => ({ symbol, beats })) } : undefined, out: path.join(work, base),
     })
     const seconds = Math.ceil(perf.duration + 2.5)
     const output = play ? path.join(dir, name + '.mp3') : base + '-level.wav'

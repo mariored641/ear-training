@@ -28,7 +28,7 @@ test('distinct bands per family, unique channels and available custom patches', 
         assert.equal(presets[tr.channel].program, tr.program)
         assert.ok(packs['0:' + tr.program])
       } else grooves.add(JSON.stringify(tr.lanes))
-      for (const line of tr.bars ?? tr.lanes.flat()) assert.ok([8, 12, 16].includes(line.length), line)
+      for (const line of tr.bars ?? tr.lanes.flat()) assert.ok([2, 3, 4].includes(line.length / parseInt(style.timeSignature)), line)
     }
   }
   assert.equal(grooves.size, 19) // Bluegrass and Hot Club have no drum kit
@@ -55,7 +55,8 @@ test('all arrangements run through the playback clock, count in, loop and resolv
 test('split bars: bass lands on the written inversion, no pitched part rings across changes', () => {
   const progression = ['Dbm7/Ab', 'G7b9', 'F#dim7', 'Asus4', 'Bbm7b5', 'Emaj9'].map(symbol => ({ symbol, beats: 2 }))
   for (const style of BAND_STYLES) {
-    const s = session(style.id, progression)
+    const bpb = parseInt(style.timeSignature)
+    const s = session(style.id, progression.map((chord, i) => ({ ...chord, beats: i % 2 ? bpb - 2 : 2 })))
     for (let bar = 0; bar < 24; bar++) {
       s.setTempo(bar % 2 ? 46 : 210)
       const { notes, meta } = s.nextBar()
@@ -66,7 +67,7 @@ test('split bars: bass lands on the written inversion, no pitched part rings acr
       }
       for (const [channel, part] of Object.entries(notes)) {
         if (channel === 'ch9') continue
-        for (const n of part) assert.ok(n.position + n.duration <= (n.position < 2 ? 2 : 4) + 1e-7, style.id)
+        for (const n of part) assert.ok(n.position + n.duration <= (n.position < 2 ? 2 : bpb) + 1e-7, style.id)
       }
     }
   }

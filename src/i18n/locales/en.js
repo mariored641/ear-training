@@ -1386,7 +1386,7 @@ const en = {
       tpl_dreamy_d_mixo: 'Dreamy Mixolydian Rock',
       jazz_medium: 'Medium Swing',
       jazz_brushes: 'Jazz Ballad',
-      jazz_bossa: 'Bossa Nova',
+      jazz_trio_waltz: 'Jazz Waltz Trio',
       jazz_hot_club: 'Gypsy Swing · Hot Club',
       jazz_organ: 'Soul Jazz Organ',
       jazz_funk: 'Jazz Funk',

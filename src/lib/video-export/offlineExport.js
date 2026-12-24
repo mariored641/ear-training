@@ -41,7 +41,7 @@ function driveBand(engine, tempo, repetitions, maxSec) {
   const beats = []
   let currentBar = 0
   offline.onBeat = ({ beat, loopBeat, pass = 0 }) => {
-    if (loopBeat >= 0) currentBar = Math.floor(loopBeat / 4)
+    if (loopBeat >= 0) currentBar = Math.floor(loopBeat / offline.clock.beatsPerBar)
     beats.push({ t: offline.clock.now, phase: offline._playbackPhase, loopCount: pass, currentBar, currentBeat: beat })
   }
   offline._resetForPlay()

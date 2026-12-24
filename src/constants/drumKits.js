@@ -20,7 +20,7 @@ export const KIT = Object.freeze({
 export const DRUM_KITS = Object.freeze({
   jazz_medium: KIT.JAZZ,
   jazz_brushes: KIT.BRUSH,
-  jazz_bossa: KIT.LATIN,
+  jazz_trio_waltz: KIT.JAZZ,
   jazz_organ: KIT.JAZZ,
   jazz_swing: KIT.BRUSH,
   jazz_waltz: KIT.BRUSH,
