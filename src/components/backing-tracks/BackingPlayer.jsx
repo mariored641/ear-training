@@ -427,7 +427,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
         chords={chords}
         currentBar={currentBar}
         isPlaying={isPlaying}
-        beatsPerBar={beatsPerBar}
+        meter={beatsPerBar}
         cursor={cursor}
         onCursor={onCursor}
         sections={songPlan?.sections ?? null}
@@ -467,7 +467,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
           tempo, setTempo, baseTempo, maxLoops, setMaxLoops, selectedKey, setKey, declareKey,
           styleName, StyleIcon: ActiveGenreIcon, renderGenre, renderSongs, mixer: mixerPanel, practice: practicePanel, practiceActive,
           canShowNeck: !hideFretboard, neckOpen, setNeckView, neckProps, polyscale: polyscaleState, setPolyscale: setPolyscaleState,
-          chords, beatsPerBar, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,
+          chords, meter: beatsPerBar, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,
           openExport: () => setExportOpen(true),
           trade,
         }}

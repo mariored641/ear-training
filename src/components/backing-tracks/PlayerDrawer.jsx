@@ -281,7 +281,7 @@ export function PlayerDrawer({ p }) {
   // What is open: { tab, page, by }. `by` is the button that opened it: the same button closes it,
   // another one that leads to the same tab does not.
   const [panel, setPanel] = useState(() => (wide ? { tab: 'neck', page: null, by: 'neck' } : null))
-  const [cursor, setCursor] = useState(null) // chord entry: { bar, half }
+  const [cursor, setCursor] = useState(null) // chord entry: { bar, beat, level }
   const close = () => setPanel(null)
   const toggle = (by, tab, page = null) => { setCursor(null); setPanel(now => (now?.by === by ? null : { tab, page, by })) }
   const openPage = page => setPanel(now => ({ tab: page ? PAGES[page] : now.tab, page, by: now.tab }))
@@ -310,7 +310,7 @@ export function PlayerDrawer({ p }) {
         <div className="ps-drawer ps-drawer--pad">
           <ChordPad
             chords={p.chords}
-            beatsPerBar={p.beatsPerBar}
+            meter={p.meter}
             selectedKey={p.selectedKey}
             onKey={p.declareKey}
             cursor={cursor}

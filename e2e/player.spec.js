@@ -139,7 +139,7 @@ test.describe('chord pad', () => {
   });
 
   test('two chords in a bar: by the button, by tapping the right half, and back to one', async ({ page }) => {
-    await page.getByTestId('cp-half').click();
+    await page.getByTestId('cp-div-2').click();
     await page.getByTestId('cp-note-G').click();
     await page.getByTestId('cp-next').click();                          // on to bar 2
     const second = bars(page).nth(1);
@@ -147,8 +147,23 @@ test.describe('chord pad', () => {
     await second.click({ position: { x: box.width - 12, y: box.height / 2 } });
     await page.getByTestId('cp-note-F').click();
     expect((await names(page)).slice(0, 2)).toEqual(['Cmaj7|G7', 'Cmaj7|Fmaj7']);
-    await page.getByTestId('cp-half').click();
+    await page.getByTestId('cp-div-1').click();
     expect((await names(page))[1]).toBe('Cmaj7');
+  });
+
+  test('four chords in a bar: each beat has its place, and all four are readable', async ({ page }) => {
+    await page.getByTestId('cp-div-4').click();
+    for (const n of ['D', 'G', 'F#']) { await page.getByTestId(`cp-note-${n}`).click(); await page.getByTestId('cp-next').click(); }
+    expect((await names(page))[0]).toBe('Cmaj7|Dm7|G7|G♭7');
+    await expect(page.locator('.cp-where')).toContainText('2');           // on to bar 2
+    const bar = bars(page).first();
+    const box = await bar.boundingBox();
+    await bar.click({ position: { x: box.width * 0.8, y: box.height * 0.3 } });
+    await expect(page.locator('.cp-now')).toHaveText('Dm7');               // right side of the upper row = beat 2
+    const cut = await bar.locator('.chord-half-btn').evaluateAll(all => all.filter(s => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect().width > s.getBoundingClientRect().width + 1; }).map(s => s.textContent));
+    expect(cut).toEqual([]);
+    await page.getByTestId('cp-div-2').click();
+    expect((await names(page))[0]).toBe('Cmaj7|G7');
   });
 
   test('the chart stays in view with the bar being entered, also deep in a long form', async ({ page }) => {

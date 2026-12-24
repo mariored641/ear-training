@@ -84,11 +84,17 @@
 .cp .cp-next { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; background: #2f7f55; color: #fff; font-size: 18px; }
 .cp-next svg { width: 24px; height: 24px; fill: currentColor; }
 
+/* How many places for a chord the bar has: 1, 2 or every beat. */
+.cp-div { flex: none; display: flex; padding: 3px; border-radius: 8px; background: rgb(var(--shade) / 0.28); }
+.cp .cp-div button { width: 36px; height: 40px; border-radius: 6px; background: none; font-size: 17px; }
+.cp .cp-div button.active { background: var(--selected-bg); color: var(--selected-ink); }
+
 @media (max-width: 380px) { .cp .cp-types button { font-size: 13px; } .cp .cp-opt { padding: 0 8px; font-size: 14px; } }
 @media (max-height: 700px) { .cp { gap: 6px; } .cp .cp-key { height: 34px; } .cp-piano { height: 86px; } .cp .cp-black { height: 48px; } .cp .cp-types button { height: 36px; } }
 @media (max-height: 500px) {
   .cp { gap: 5px; padding-block: 5px; }
   .cp-tool, .cp .cp-done, .cp .cp-opt, .cp .cp-next { height: 38px; }
+  .cp .cp-div button { height: 32px; }
   .cp .cp-key { height: 28px; }
   .cp-piano { height: 70px; }
   .cp .cp-black { height: 36px; padding-bottom: 4px; }

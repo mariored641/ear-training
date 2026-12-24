@@ -180,7 +180,7 @@ test('pre-existing partial-chords preset loads without changing payload format',
 test('split chord durations, extensions and bar count survive restore',async({page})=> {
   await page.goto('/backing-tracks');
   await page.locator('.chord-bar-btn').first().click();
-  await page.getByTestId('cp-half').click();
+  await page.getByTestId('cp-div-2').click();
   await page.getByTestId('cp-note-F').click();
   await page.getByTestId('cp-done').click();
   await roundTrip(page,'/backing-tracks',async()=> {
