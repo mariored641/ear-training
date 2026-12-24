@@ -1,4 +1,4 @@
-import { openTab, closeDrawer, showNeck } from './player.js';
+import { openTab, closeDrawer, showNeck, showChart } from './player.js';
 export const routes=['/','/positions','/backing-tracks','/looper','/feedback','/rhythm-training','/category/dictation','/category/melodic','/category/harmonic','/category/ear-training',...['melodic','harmonic-isolated','functional','voice-leading','solfege','guitar','reactive'].map(s=>'/category/ear-training/'+s),...['M1','M2','M3','H1','H2','H3','H4','F0','F1','F2','F3','F4','V1','V2','S1','S2','G1','R1','R2','1','2','3','4','4a','4b','4c'].map(s=>'/exercise/'+s), '/feedback-test','/soundfont-test','/style-parser-test','/chord-engine-test','/engine-test','/timing-test','/test/backing-tracks','/test/sf2-lab', '/positions', '/backing-tracks'];
 
 // A DOMContentLoaded navigation can finish before the React route mounts.
@@ -59,7 +59,7 @@ export async function walkContrast(page, base, capture, only=routes) {
 export async function walkPlayer(page, base, capture) {
  await page.goto(base+'/backing-tracks',{waitUntil:'domcontentloaded'}); await page.getByTestId('ps-play').waitFor();
  await page.addStyleTag({content:'*,*::before,*::after { transition: none !important; animation: none !important; }'});
- await closeDrawer(page); await capture('player-chart');
+ await closeDrawer(page); await showChart(page); await capture('player-chart');
  await page.locator('.chord-bar-btn').first().click(); await page.getByTestId('cp-half').click(); await page.getByTestId('cp-note-F#').click(); await page.getByTestId('cp-bass').click(); await capture('player-chord-pad'); await page.getByTestId('cp-key').click(); await capture('player-chord-pad-key'); await page.getByTestId('cp-key').click();
  await page.getByTestId('cp-done').click(); await showNeck(page);
  for(const mode of ['free','positions']) { await openTab(page,'neck'); await page.getByTestId('lf-mode-'+mode).click(); await capture('player-'+mode+'-settings'); await closeDrawer(page); await capture('player-'+mode); }
