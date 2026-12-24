@@ -57,7 +57,8 @@ function readBars(music) {
   const close = mark => {
     if (bar && bar.cells.some(c => c !== null)) { bars.push(Object.assign(bar, mark)); bar = null; return }
     // Blank space between two bar lines is a bar in which the chord goes on. After a final line it is only layout.
-    if (bar?.cells.length >= 2 && bars.length && !bars.at(-1).last && !bars.at(-1).repeatTo) { bars.push(Object.assign(bar, { goesOn: true }, mark)); bar = null; return }
+    // The bar after a 'repeat two bars' belongs to it.
+    if (bar?.cells.length >= 2 && bars.length && !bars.at(-1).last && !bars.at(-1).repeatTo && !bars.at(-1).cells.includes('r')) { bars.push(Object.assign(bar, { goesOn: true }, mark)); bar = null; return }
     if (bar) { const { cells: _, meter: __, ...left } = bar; marks = { ...left, ...marks } }
     if (mark && bars.length) Object.assign(bars.at(-1), mark)
     bar = null
@@ -155,7 +156,8 @@ function chorus(bars) {
 
 /** Where the chords of a bar start. */
 function placed(bar, size) {
-  const cells = bar.cells
+  const spare = bar.cells.length > size && bar.cells.length % size && bar.cells[0] === null ? 1 : 0    // a blank for the looks
+  const cells = bar.cells.slice(spare)
   const chords = cells.map((text, cell) => ({ text, cell })).filter(c => c.text !== null)
   if (chords.length <= 1) return chords.map(c => ({ text: c.text, at: cells.length >= size && c.cell ? c.cell * size / cells.length : 0 }))
   // Cells that do not fill the bar say nothing about time: the chords share it evenly.
