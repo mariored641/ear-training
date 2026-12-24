@@ -14,6 +14,13 @@ import { samplePath } from './line.js'
 import { articulate } from './articulate.js'
 import { critique } from './critic.js'
 
+/** Aim a retold note at the note it comes from (once that one has a pitch). */
+function follow(n) {
+  if (n.from.m === undefined) return
+  n.target = n.from.m + n.move
+  n.sigma = 1.5
+}
+
 const SHAPES = {
   arch:    t => Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.6 - 0.7,
   fall:    t => 0.9 - 1.8 * t,
@@ -54,7 +61,7 @@ function makeKinds(o, flavour) {
 }
 
 /** Put a figure on the neck: every octave that fits, closest to where the line wants to be. */
-function placeFigure(fig, { root, map, target, kindsAt, start, nextRoot, rng }) {
+function placeFigure(fig, { strict, root, map, target, kindsAt, start, nextRoot, rng }) {
   const options = []
   for (let base = root + 24; base <= 88; base += 12) {
     const midis = fig.d.map(d => base + d)
@@ -69,6 +76,7 @@ function placeFigure(fig, { root, map, target, kindsAt, start, nextRoot, rng }) 
     const clash = midis.some((m, i) => {
       const kind = kindsAt(start + fig.notes[i].t)[mod12(m)]
       if (kind !== 'chrom' && kind !== 'avoid') return false
+      if (strict && kind === 'chrom') return true
       const next = midis[i + 1]
       if (next === undefined) return !fig.resolves
       if (Math.abs(next - m) <= 2 && (fig.notes[i].d <= 6)) return false
@@ -108,7 +116,7 @@ function chooseFigure({ o, lane, kindsOf, map, seg, flavour, targetAt, maxDensit
     if (fig.need !== undefined && !chord.tones.includes(mod12(o.ton.tonic + fig.need - chord.root))) continue
     const root = fig.on === 'key' ? o.ton.tonic : fig.on === 'pent' ? o.ton.pentRoot : chord.root
     const midis = placeFigure(fig, {
-      root, map, target: targetAt(start + fig.ticks / 2), start, rng,
+      strict: Boolean(o.ton.student), root, map, target: targetAt(start + fig.ticks / 2), start, rng,
       kindsAt: t => kindsOf(chordAt(lane, t), lane), nextRoot: lane[ci + 1]?.chord.root,
     })
     if (midis) return { fig, at, midis }
@@ -151,8 +159,8 @@ function addApproaches(notes, { o, map, prob, lane, kindsOf, rng }) {
   const has = new Set(list)
   for (let i = 2; i < notes.length; i++) {
     const n = notes[i]
-    if (n.fixed !== undefined || n.strength === 2 || !rng.chance(prob * (n.newChord ? 1.4 : 0.6))) continue
-    const free = k => notes[i - k]?.fixed === undefined && notes[i - k]?.d <= 6 && !notes[i - k + 1].breath
+    if (n.fixed !== undefined || n.echo || n.strength === 2 || !rng.chance(prob * (n.newChord ? 1.4 : 0.6))) continue
+    const free = k => notes[i - k]?.fixed === undefined && !notes[i - k]?.echo && notes[i - k]?.d <= 6 && !notes[i - k + 1].breath
     if (!free(1) || !free(2)) continue
     const goals = list.filter(m => ['guide', 'root', 'fifth'].includes(n.kinds[mod12(m)]))
       .map(m => ({ m, w: Math.exp(-((m - n.target) ** 2) / 30) * (n.kinds[mod12(m)] === 'guide' ? 1.6 : 0.8) }))
@@ -180,8 +188,8 @@ function addSequence(notes, { map, rng, boostSet }) {
   let a = 0
   while (a < notes.length) {
     let b = a
-    while (b < notes.length && notes[b].fixed === undefined && notes[b].d <= 4 && (b === a || !notes[b].breath)) b++
-    const len = b - a
+    while (b < notes.length && notes[b].fixed === undefined && !notes[b].echo && notes[b].d <= 4 && (b === a || !notes[b].breath)) b++
+    const len = Math.min(b - a, 8)                 // a run is a gesture; longer than this it is an exercise
     if (len >= 6 && rng.chance(0.55)) {
       const kinds = notes[a].kinds
       const scale = [...map.keys()].filter(m => map.get(m).cells.length && (boostSet ? boostSet.has(mod12(m)) : !['chrom', 'blue', 'avoid'].includes(kinds[mod12(m)])))
@@ -231,11 +239,15 @@ function draft(o, rng, flavour) {
     if (source?.length) {
       // Develop an idea: its rhythm, its shape, moved to where the harmony is now.
       const base = source[0].t - (source[0].t % TPB)
-      const segBase = seg.start - (seg.start % TPB)
-      const shift = rng.weighted([{ v: 0, w: 1.2 }, { v: 2, w: 0.8 }, { v: -2, w: 0.9 }, { v: 4, w: 0.4 }, { v: -4, w: 0.4 }]).v
-      notes = source.map((n, i) => ({ t: segBase + n.t - base, d: n.d, g: n.g, target: n.m + shift * Math.min(1, i / 2 + 0.3), sigma: 1.5, echo: true }))
+      // Inside a turn it comes back at the same place in the bar; from an earlier turn, on this sentence's beat.
+      const segBase = seg.rel === 'vary' ? base + seg.start - form.segs[seg.of].start : seg.start - (seg.start % TPB)
+      // Sometimes only the rhythm comes back, with a new melody on it.
+      const rhythmOnly = seg.rel !== 'vary' && rng.chance(0.4)
+      const again = seg.rel === 'vary' && si > 1 && form.id === 'riff'      // twice is a riff, three times the same is a loop
+      const shift = rng.weighted([{ v: 0, w: again ? 0 : 1.2 }, { v: 2, w: 0.8 }, { v: -2, w: 0.9 }, { v: 4, w: 0.4 }, { v: -4, w: 0.4 }]).v
+      notes = source.map((n, i) => ({ t: segBase + n.t - base, d: n.d, g: n.g, ...(rhythmOnly ? {} : { from: n, move: shift * Math.min(1, i / 2 + 0.3) }), echo: true }))
         .filter(n => n.t + 3 <= seg.start + seg.ticks)
-      if (notes.length > 3 && rng.chance(0.55)) notes = notes.slice(0, -rng.int(1, 2))   // … and end it differently
+      if (notes.length > 3 && rng.chance(again ? 0.85 : 0.55)) notes = notes.slice(0, -rng.int(1, 2))   // … and end it differently
       const lastN = notes[notes.length - 1]
       if (lastN) {
         const from = lastN.t + lastN.d, room = seg.start + seg.ticks - from
@@ -265,7 +277,7 @@ function draft(o, rng, flavour) {
     notes = notes.filter(n => n.t < ticks - 2)
     const local = notes.map(n => ({ ...n, t: n.t - seg.start }))
     closeRhythm(local, seg.ticks, { rng, long: mood.long })
-    notes.forEach((n, i) => { n.d = local[i].d; n.seg = si; n.target ??= targetAt(n.t); n.sigma ??= 3.2 + mood.span })
+    notes.forEach((n, i) => { n.d = local[i].d; n.seg = si; n.target = targetAt(n.t); n.sigma = 3.2 + mood.span; if (n.from) follow(n) })
     segNotes.push(notes)
     shapes.push(shape)
     out.push(...notes)
@@ -299,22 +311,36 @@ function draft(o, rng, flavour) {
   const pent = new Set([0, 3, 5, 7, 10].map(i => mod12(o.ton.pentRoot + i)))
   const usePent = o.pentatonic || ((o.family === 'rock' || o.family === 'funk') && !o.ton.student)
   const boost = usePent ? pc => (pent.has(pc) ? 1.25 : o.pentatonic ? 0.15 : 0.55) : null
-  if (fam.approach) addApproaches(out, { o, map, prob: Math.min(0.9, fam.approach * level.approach * mood.chrom * (o.ton.student || o.pentatonic ? 0.35 : 1)), lane: o.lane, kindsOf, rng })
+  if (fam.approach) addApproaches(out, { o, map, prob: Math.min(0.9, fam.approach * level.approach * mood.chrom * (o.ton.student ? 0 : o.pentatonic ? 0.35 : 1)), lane: o.lane, kindsOf, rng })
   if (o.family === 'rock' || o.family === 'blues' || o.family === 'country') addSequence(out, { map, rng, boostSet: usePent ? pent : null })
 
   const bendOnly = new Set(pitches.filter(p => !map.get(p).cells.length))
   const usable = o.voice === 'sax' ? plain : pitches
-  const opts = { pitches: usable, bendOnly, family: o.family, steps: fam.steps, chrom: mood.chrom * (o.ton.student || o.pentatonic ? 0.25 : 1), boost, rng }
+  const opts = { pitches: usable, bendOnly, family: o.family, steps: fam.steps, chrom: mood.chrom * (o.ton.student ? 0 : o.pentatonic ? 0.25 : 1), boost, rng }
+  // A sentence that develops another one of this turn needs that one first.
+  const waiting = n => n.from && n.from.m === undefined
+  while (out.some(waiting)) {
+    const known = out.filter(n => !waiting(n))
+    const pitched = samplePath(known, opts)
+    if (!pitched) return null
+    known.forEach((n, i) => { n.m = pitched[i]; n.fixed = pitched[i] })
+    out.forEach(n => { if (n.from && n.fixed === undefined) follow(n) })
+  }
   let path = samplePath(out, opts)
   if (!path) {
     out.forEach(n => { n.sigma += 4; if (n.approach) { delete n.fixed; n.approach = false } })
     path = samplePath(out, { ...opts, steps: fam.steps.map(s => s + 0.03) })
   }
   if (!path) return null
-  out.forEach((n, i) => { n.m = path[i]; n.kind = n.kinds[mod12(path[i])] })
+  out.forEach((n, i) => {
+    n.m = path[i]
+    n.kind = n.kinds[mod12(path[i])]
+    if (n.from?.art && (n.from.m === n.m || (n.from.art.startsWith('b') && o.map.get(n.m).bend.some(b => b.semis === Number(n.from.art[1]))))) n.art = n.from.art   // same gesture again
+    if (n.from && n.from.m === n.m) n.x = n.from.x
+  })
 
   const notes = articulate(out, { ...o, map, fam, mood, secBeat, rng })
-  return notes && { form: form.id, flavour, notes, density, figures: [...new Set(out.map(n => n.fig).filter(Boolean))] }
+  return notes && { form: form.id, flavour, notes, density, lead, figures: [...new Set(out.map(n => n.fig).filter(Boolean))] }
 }
 
 /** Identity of a phrase: same notes at the same places. */
@@ -331,15 +357,24 @@ export const phraseKey = notes => notes.map(n => `${n.t}:${n.m}`).join()
  *   memory     { motif, motifChance, figures, prints, said: Set of phraseKey() — never repeated }
  * @returns {{ notes: object[], beats, form, flavour, finish, mood, score }|null}
  */
-export function phrase(o, rng, { drafts = 14 } = {}) {
+export function phrase(o, rng, options) {
+  const steps = phraseSteps(o, rng, options)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** The same, pausing after every draft, so a phone can write a phrase between other work. */
+export function* phraseSteps(o, rng, { drafts = 14 } = {}) {
   const map = pitchMap(o.cells, { bends: o.voice !== 'sax' })
   const ctx = { ...o, map }
   const flavours = o.ton.mode === 'blues' ? [{ v: 'minor', w: 1 }, { v: 'major', w: 0.7 }, { v: 'mix', w: 1.1 }] : [{ v: 'minor', w: 1 }]
   const flavour = o.flavour ?? rng.weighted(flavours).v
   const made = []
-  for (let k = 0; k < drafts * 3 && made.length < drafts; k++) {
+  for (let k = 0; k < drafts * 2 && made.length < drafts; k++) {
+    if (k) yield
     const d = draft(ctx, rng, flavour)
-    if (d && !o.memory?.said?.has(phraseKey(d.notes))) made.push({ ...d, ...critique(d.notes, { ...ctx, density: d.density }) })
+    if (d && !o.memory?.said?.has(phraseKey(d.notes))) made.push({ ...d, ...critique(d.notes, { ...ctx, density: d.density, lead: d.lead }) })
   }
   if (!made.length) return null
   // Not always the top one: a player who only plays the "best" line plays the same line.

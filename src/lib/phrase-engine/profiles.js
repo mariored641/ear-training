@@ -33,7 +33,7 @@ export const MOODS = {
   sing:   { density: 0.8,  long: 1.8, reg: 0.15, span: 1.0, bend: 1.4, slur: 1.2, chrom: 0.7, vel: -3,  fig: 0.8 },
   groove: { density: 1.0,  long: 0.7, reg: -0.1, span: 0.8, bend: 0.9, slur: 0.9, chrom: 1.0, vel: 0,   fig: 1.2 },
   fire:   { density: 1.45, long: 0.5, reg: 0.3,  span: 1.3, bend: 1.2, slur: 1.2, chrom: 1.1, vel: 9,   fig: 1.1 },
-  tense:  { density: 1.05, long: 1.0, reg: 0.1,  span: 1.1, bend: 1.0, slur: 1.0, chrom: 2.0, vel: 3,   fig: 1.0 },
+  tense:  { density: 1.05, long: 1.0, reg: 0.1,  span: 1.1, bend: 1.0, slur: 1.0, chrom: 1.4, vel: 3,   fig: 1.0 },
 }
 export const MOOD_IDS = Object.keys(MOODS)
 

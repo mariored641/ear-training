@@ -94,6 +94,8 @@ export function palette(chord, ton, family, flavour = 'minor') {
       const lydian = d === 6 && chord.i3 === 4 && chord.t11 !== 6 && family !== 'jazz' && family !== 'latin'
       if ((overChordTone || lydian) && !(altered && d === 1) && ton.mode !== 'blues') kinds[p] = 'avoid'
       else kinds[p] = d === 2 || d === 9 || (d === 6 && chord.t11 === 6) ? 'color' : 'scale'
+    } else if (ton.student) {
+      continue                                   // the student chose the notes: nothing is added to them
     } else if (family === 'country' ? d === 3 && chord.i3 === 4
       : family === 'blues' || family === 'rock' || family === 'funk' ? key === 6 || (key === 3 && ton.mode !== 'minor')
       : false) {
@@ -114,7 +116,7 @@ export const KIND_WEIGHTS = {
     scale: [0.14, 0.5, 1], avoid: [0.01, 0.1, 0.5], blue: [0, 0.02, 0.05], chrom: [0.001, 0.01, 0.12],
   },
   blues: {
-    root: [1.2, 1, 1], guide: [1.2, 1.05, 0.9], fifth: [1, 1, 1], color: [0.45, 0.7, 0.8],
+    root: [1.15, 1, 1], guide: [1.4, 1.15, 0.95], fifth: [1, 1, 1], color: [0.45, 0.7, 0.8],
     scale: [0.35, 0.8, 1], avoid: [0.06, 0.35, 0.7], blue: [0.12, 0.3, 0.55], chrom: [0.0005, 0.004, 0.03],
   },
   rock: {

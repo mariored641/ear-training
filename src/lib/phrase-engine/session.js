@@ -9,7 +9,7 @@ import { Rng, rngFor } from '../gen-engine/rng.js'
 import { tonality } from './harmony.js'
 import { areaCells, handArea } from './neck.js'
 import { TPB } from './rhythm.js'
-import { phrase, phraseKey } from './compose.js'
+import { phraseSteps, phraseKey } from './compose.js'
 import { fingerprint } from './critic.js'
 import { MOOD_IDS } from './profiles.js'
 
@@ -49,6 +49,8 @@ export class PhraseSession {
     this.said = new Set()
     this.figures = []
     this.motif = null
+    this.peaks = []
+    this.last = null           // where the last phrase ended
     this.near = null
     this.open = false
     this.set(o)
@@ -63,7 +65,15 @@ export class PhraseSession {
   }
 
   /** @returns next phrase, `fromBeat` = where in the progression it starts. */
-  next({ fromBeat = 0, beats }) {
+  next(where) {
+    const steps = this.nextSteps(where)
+    let step = steps.next()
+    while (!step.done) step = steps.next()
+    return step.value
+  }
+
+  /** next(), one draft at a time. Nothing is remembered until the last step. */
+  * nextSteps({ fromBeat = 0, beats }) {
     const o = this.o, turn = this.turn++
     const rng = rngFor(this.seed, 'phrase', turn)
     // Energy breathes over eight turns; mood 'auto' follows it.
@@ -72,17 +82,17 @@ export class PhraseSession {
     const mood = MOOD_IDS.includes(o.mood) ? o.mood
       : rng.weighted([
         { id: 'calm', w: 1.2 - energy }, { id: 'sing', w: 1.1 }, { id: 'groove', w: 0.9 },
-        { id: 'fire', w: energy * energy * 1.4 }, { id: 'tense', w: 0.3 },
+        { id: 'fire', w: energy * energy * 1.4 }, { id: 'tense', w: 0.18 },
       ]).id
     const finish = this.open ? (rng.chance(0.75) ? 'close' : 'open') : rng.chance(0.55) ? 'open' : 'close'
     const cells = handArea(this.cells, rng, this.near)
     if (!cells.length) return null
-    const result = phrase({
+    const result = yield* phraseSteps({
       ...o, beats, mood, energy, finish, cells, ton: this.ton,
       bpb: o.beatsPerBar,
       lane: laneAt(this.chart, fromBeat, beats),
       lane2: o.echo ? laneAt(this.chart, fromBeat + beats, beats) : null,
-      memory: { said: this.said, prints: this.prints, figures: this.figures, motif: this.motif, motifChance: turn % 4 === 0 ? 0.05 : 0.28 },
+      memory: { said: this.said, prints: this.prints, figures: this.figures, motif: this.motif, motifChance: turn % 4 === 0 ? 0.05 : 0.3, peaks: this.peaks, last: this.last },
     }, new Rng(rng.int(1, 2 ** 31 - 1)))
     if (!result) return null
     this.open = finish === 'open'
@@ -96,6 +106,9 @@ export class PhraseSession {
     this.said.add(phraseKey(notes))
     this.prints = [...this.prints, fingerprint(notes)].slice(-REMEMBER)
     this.figures = [...this.figures, ...figures].slice(-7)
+    this.last = notes[notes.length - 1].m
+    const top = notes.reduce((a, n) => (n.m > a.m ? n : a))
+    this.peaks = [...this.peaks, { m: top.m, bent: top.bend?.type === 'up' }].slice(-3)
     const first = notes.filter(n => n.seg === notes[0].seg).slice(0, 8)
     this.motif = first.length >= 3 ? first : null
   }

@@ -67,11 +67,25 @@ test('two hundred phrases, never the same one twice, and seeds differ', () => {
   assert.equal(a, play(CASES.blues, 1, 1)[0].notes.map(n => n.m).join(), 'same seed, same phrase')
 })
 
+test('ideas are developed inside a turn: every form is really played, and a retold idea keeps its rhythm', () => {
+  const forms = {}
+  let told = 0, same = 0
+  for (const name of ['blues', 'rock', 'jazz', 'funk']) for (const p of play(CASES[name], 60)) {
+    forms[p.form] = (forms[p.form] ?? 0) + 1
+    if (p.form !== 'pair') continue
+    const at = s => p.notes.filter(n => n.seg === s).map(n => n.t % 48).slice(0, 3).join()
+    told++
+    if (at(0) === at(1)) same++
+  }
+  for (const f of ['long', 'pair', 'ask', 'riff']) assert.ok(forms[f] > 5, `${f}: ${JSON.stringify(forms)}`)
+  assert.ok(same / told > 0.8, `${same}/${told}`)
+})
+
 test('a scale chosen by the student is respected', () => {
   const scale = [9, 0, 2, 4, 7]                      // A minor pentatonic
-  for (const p of play(CASES.small, 20, 3, { scale })) {
+  for (const p of [...play(CASES.small, 40, 3, { scale }), ...play({ ...CASES.lesson }, 40, 4, { scale })]) {
     const out = p.notes.filter(n => !scale.includes(n.m % 12) && n.bend?.type !== 'curl')
-    assert.ok(out.length <= 1, `outside the scale: ${out.map(n => n.m)}`)
+    assert.equal(out.length, 0, `outside the scale: ${out.map(n => n.m)}`)
   }
 })
 

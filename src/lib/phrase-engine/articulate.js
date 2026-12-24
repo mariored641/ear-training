@@ -80,7 +80,7 @@ export function articulate(line, o) {
         }
       }
     }
-    if (!sax && (art === 'c' || (!n.fig && !note.bend && !note.link && fam.curl && isBlueThird(n, o) && n.d >= 4 && rng.chance(fam.curl)))) {
+    if (!sax && !note.bend && (art === 'c' || (!n.fig && !note.link && fam.curl && isBlueThird(n, o) && n.d >= 4 && rng.chance(fam.curl)))) {
       note.bend = { type: 'curl', semis: 0.5 }
     }
     const lead = !prev || n.breath

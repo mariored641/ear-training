@@ -32,6 +32,7 @@ export class PhraseTrader {
     this.abs = null            // beats since the tune started (null = not in the tune yet)
     this.lastLoopBeat = null
     this.prepared = null       // { start, phrase, events, next }
+    this.writing = null        // { start, steps }: the next phrase, one draft per tick
     this.current = null        // what the screen shows: { start, phrase }
   }
 
@@ -42,6 +43,7 @@ export class PhraseTrader {
     if (this.session) this.session.set(input)
     else this.session = this.makeSession(input, (Date.now() % 2147483647) || 1)
     if (this.prepared && !this.prepared.started) this.prepared = null      // write it again for the new settings
+    this.writing = null
   }
 
   start() {
@@ -85,7 +87,7 @@ export class PhraseTrader {
     const pos = this.getPos()
     if (!pos?.playing || !pos.inProgression || pos.phase === 'ending') {
       if (this.abs !== null) { this.silence(); this.reset(); this.onChange(null) }
-      else if (pos?.playing && !this.prepared) this.prepare(0)                // count-in: have the first line ready
+      else if (pos?.playing && !this.prepared) this.write(0, false)           // count-in: have the first line ready
       return
     }
     const total = this.formBeats
@@ -102,7 +104,8 @@ export class PhraseTrader {
     const spb = pos.secondsPerBeat
     if (!this.prepared) {
       const k = Math.ceil((this.abs - 0.25) / period)
-      this.prepare(Math.max(0, k) * period)
+      const start = Math.max(0, k) * period
+      this.write(start, this.abs > start - 0.4 / spb)                          // almost time: finish it now
     }
     const p = this.prepared
     if (!p) return
@@ -120,10 +123,18 @@ export class PhraseTrader {
     if (p.next >= p.events.length && this.abs >= p.start + this.turnBeats + 0.5) this.prepared = null
   }
 
-  prepare(start) {
+  /** One more draft of the phrase that starts at `start` (all of them when `finish`). */
+  write(start, finish) {
+    if (this.writing?.start !== start) this.writing = { start, steps: this.session.nextSteps({ fromBeat: start % this.formBeats, beats: this.turnBeats }) }
+    let step
+    do step = this.writing.steps.next(); while (finish && !step.done)
+    if (!step.done) return
+    this.writing = null
+    if (step.value) this.ready(start, step.value)
+  }
+
+  ready(start, phrase) {
     const { tempo, swing } = this.settings
-    const phrase = this.session.next({ fromBeat: start % this.formBeats, beats: this.turnBeats })
-    if (!phrase) return
     const events = perform(phrase.notes, { tempo, swing, seed: phrase.turn + 1 })
     this.prepared = { start, phrase, events, at: phrase.notes.map(n => n.t / 12), next: 0, started: false }
   }

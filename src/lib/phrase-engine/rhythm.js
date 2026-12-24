@@ -95,7 +95,7 @@ export function closeRhythm(notes, ticks, { rng, long }) {
   if (!notes.length) return notes
   const last = notes[notes.length - 1]
   const room = ticks - last.t
-  const ring = rng.weighted([{ d: 6, w: 0.35 }, { d: 12, w: 0.6 }, { d: 18, w: 0.7 * long }, { d: 24, w: 0.6 * long }, { d: 36, w: 0.3 * long }]).d
+  const ring = rng.weighted([{ d: 6, w: 0.12 }, { d: 12, w: 0.7 }, { d: 18, w: 0.7 * long }, { d: 24, w: 0.6 * long }, { d: 36, w: 0.3 * long }]).d
   last.d = Math.max(3, Math.min(room, ring))
   return notes
 }
@@ -113,7 +113,7 @@ export function turnForm({ beats, bpb, family, rng, energy }) {
   if (T <= 2 * bar) {
     const id = rng.weighted([
       { id: 'long', w: family === 'jazz' ? 1.7 : 0.9 },
-      { id: 'pair', w: 1.2 },
+      { id: 'pair', w: family === 'rock' ? 0.8 : 1.1 },
       { id: 'ask', w: 0.9 },
       { id: 'riff', w: { rock: 0.7, funk: 0.8, blues: 0.6 }[family] ?? 0.25 },
     ]).id

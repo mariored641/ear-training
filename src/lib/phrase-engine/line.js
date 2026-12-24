@@ -10,6 +10,7 @@
 import { mod12 } from '../gen-engine/theory.js'
 import { KIND_WEIGHTS } from './harmony.js'
 
+const REACH = 12 // widest move, in semitones
 const DIRS = 5 // 0 none/repeat · 1 step up · 2 step down · 3 leap up · 4 leap down
 
 function moveWeight(steps, from, to, dir) {
@@ -52,35 +53,36 @@ export function samplePath(notes, { pitches, bendOnly, family, steps, chrom, boo
       return w * Math.exp(-((p - n.target) ** 2) / (2 * n.sigma * n.sigma))
     })
   })
-  const outside = (i, a) => notes[i].fixed === undefined && ['chrom', 'blue', 'avoid'].includes(notes[i].kinds[mod12(pitches[a])])
+  // Everything trans() needs, looked up instead of recomputed: this is the hot loop of the engine.
+  const moves = Array.from({ length: DIRS }, (_, d) => Float64Array.from({ length: 2 * REACH + 1 }, (_, k) => moveWeight(steps, 0, k - REACH, d)))
+  const tension = notes.map(n => pitches.map(p => {          // 0 none · 1 chromatic · 2 blue or avoid
+    const kind = n.fixed === undefined ? n.kinds[mod12(p)] : ''
+    return kind === 'chrom' ? 1 : kind === 'blue' || kind === 'avoid' ? 2 : 0
+  }))
+  const live = emit.map(row => row.flatMap((e, k) => (e > 0 ? [k] : [])))
   const trans = (i, a, b, dir) => {        // from note i-1 (pitch a) to note i (pitch b)
-    let w = moveWeight(steps, pitches[a], pitches[b], dir)
+    const iv = pitches[b] - pitches[a], size = Math.abs(iv)
+    let w = size > REACH ? 0 : moves[dir][iv + REACH]
     if (!w && notes[i].fixed !== undefined && notes[i - 1].fixed !== undefined) return 1
-    if (outside(i - 1, a)) {               // a tension resolves by step
-      const iv = Math.abs(pitches[b] - pitches[a])
-      const kind = notes[i - 1].kinds[mod12(pitches[a])]
-      if (kind === 'chrom') w *= iv === 1 ? 1.6 : 0.01
-      else w *= iv >= 1 && iv <= 3 ? 1.1 : 0.25
-    }
+    const t = tension[i - 1][a]            // a tension resolves by step
+    if (t === 1) w *= size === 1 ? 1.6 : 0.01
+    else if (t === 2) w *= size >= 1 && size <= 3 ? 1.1 : 0.25
     if (notes[i].breath) w = Math.sqrt(w) + 0.02   // across a breath the ear forgives a jump
     return w
   }
 
   const alpha = [new Float64Array(P * DIRS)]
-  for (let a = 0; a < P; a++) alpha[0][a * DIRS] = emit[0][a]
+  for (const a of live[0]) alpha[0][a * DIRS] = emit[0][a]
   for (let i = 1; i < notes.length; i++) {
     const cur = new Float64Array(P * DIRS), prev = alpha[i - 1]
     let sum = 0
-    for (let b = 0; b < P; b++) {
-      const e = emit[i][b]
-      if (!e) continue
-      for (let a = 0; a < P; a++) {
-        const nd = dirOf(pitches[b] - pitches[a])
-        for (let d = 0; d < DIRS; d++) {
-          const pa = prev[a * DIRS + d]
-          if (!pa) continue
-          const v = pa * trans(i, a, b, d) * e
-          cur[b * DIRS + nd] += v
+    for (const a of live[i - 1]) {
+      for (let d = 0; d < DIRS; d++) {
+        const pa = prev[a * DIRS + d]
+        if (!pa) continue
+        for (const b of live[i]) {
+          const v = pa * trans(i, a, b, d) * emit[i][b]
+          cur[b * DIRS + dirOf(pitches[b] - pitches[a])] += v
           sum += v
         }
       }
