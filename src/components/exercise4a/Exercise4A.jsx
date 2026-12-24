@@ -13,6 +13,8 @@ import {
 } from '../../constants/harmonicDefaults';
 import './Exercise4A.css';
 import { readLastState, useRemember } from '../../utils/lastState';
+import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4A = () => {
   const { t } = useTranslation();
@@ -28,6 +30,7 @@ const Exercise4A = () => {
   // Settings
   const remembered = readLastState('exercise-4a', 1, { settings: DEFAULT_SETTINGS_4A, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4A, ...(remembered.settings || {}) });
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4a', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -42,20 +45,11 @@ const Exercise4A = () => {
   const [isComplete, setIsComplete] = useState(false);
   const [hasPlayedCAtStart, setHasPlayedCAtStart] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
-  const [isAudioReady, setIsAudioReady] = useState(false);
 
-  // Initialize audio on mount
+  // Load the sound right away. The question does not wait for it: without a connection the play button tries again.
   useEffect(() => {
     isMountedRef.current = true;
-
-    const initAudio = async () => {
-      await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
-      if (isMountedRef.current) {
-        setIsAudioReady(true);
-      }
-    };
-    initAudio();
+    HarmonicAudioPlayer.init().catch(() => {});
 
     return () => {
       isMountedRef.current = false;
@@ -65,10 +59,15 @@ const Exercise4A = () => {
 
   // Start new question
   useEffect(() => {
-    if (!isComplete && isAudioReady) {
+    if (!isComplete) {
       generateNewQuestion(currentQuestion > 1);
     }
-  }, [currentQuestion, isAudioReady]);
+  }, [currentQuestion]);
+
+  // A chord that was just switched off has no button any more: ask another one
+  useEffect(() => {
+    if (correctChord !== null && !isCorrect && !settings.availableChords[correctChord]) generateNewQuestion(false);
+  }, [settings.availableChords]);
 
   const generateNewQuestion = async (autoplay = true) => {
     if (!isMountedRef.current) return;
@@ -85,7 +84,8 @@ const Exercise4A = () => {
 
     // Filter out last used chord to avoid repetition
     const lastChord = usedChords[usedChords.length - 1];
-    const candidates = available.filter(chord => chord !== lastChord);
+    const others = available.filter(chord => chord !== lastChord);
+    const candidates = others.length ? others : available;
 
     // Select random chord
     const randomChord = candidates[Math.floor(Math.random() * candidates.length)];
@@ -121,14 +121,18 @@ const Exercise4A = () => {
       : preferred;
   };
 
+  /** Stop what sounds, and wait for the instrument. False when it cannot be loaded, or when something newer plays: the exercise goes on. */
+  const takeTurn = async () => {
+    HarmonicAudioPlayer.stop();
+    await delay(100);
+    return HarmonicAudioPlayer.readyWith().catch(() => false);
+  };
+
   const playC = async (voicingOverride = null) => {
     const cChord = CHORD_DEFINITIONS['C'];
     const voicing = resolveVoicing(voicingOverride !== null ? voicingOverride : settings.voicing);
 
-    // Stop any previous sounds
-    HarmonicAudioPlayer.stop();
-    await delay(100);
-
+    if (!await takeTurn()) return;
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(cChord, 1.5, voicing);
     await delay(1600); // Wait for chord to finish
@@ -141,10 +145,7 @@ const Exercise4A = () => {
     const chordNotes = CHORD_DEFINITIONS[chord];
     const voicing = resolveVoicing(voicingOverride !== null ? voicingOverride : settings.voicing);
 
-    // Stop any previous sounds
-    HarmonicAudioPlayer.stop();
-    await delay(100);
-
+    if (!await takeTurn()) return;
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(chordNotes, 1.5, voicing);
     await delay(1600); // Wait for chord to finish
@@ -254,7 +255,7 @@ const Exercise4A = () => {
     currentQuestionAttemptsRef.current = 0;
 
     // Force new question generation with updated settings
-    setTimeout(() => {
+    later(() => {
       generateNewQuestion();
     }, 0);
   };
@@ -273,7 +274,7 @@ const Exercise4A = () => {
     }
   };
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const delay = pause;
 
   // Summary screen
   if (isComplete) {

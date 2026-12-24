@@ -5,6 +5,7 @@
 import { buildNeckModel, viewShape, viewFretRange, spellingForKey } from './neckModel.js'
 import { shapeShortLabel } from '../../constants/neckShapes.js'
 import { locateChord, viewsForRepetition, sanitizeView, normalizeFretRange } from './exportPlan.js'
+import { chordBeats } from '../../utils/backingState.js'
 
 const FALLBACK_VIEW = sanitizeView({ displayMode: 'notes' })
 
@@ -105,7 +106,7 @@ export function progressFraction({ live, repetitions }) {
   if (live.playbackPhase === 'intro') return 0
   const chords = live.chords || []
   const bpb = live.beatsPerBar || 4
-  const total = chords.reduce((s, c) => s + (c.beats ?? bpb), 0) || bpb
+  const total = chordBeats(chords, bpb).reduce((s, beats) => s + beats, 0) || bpb
   const pos = (live.currentBar || 0) * bpb + (live.currentBeat || 0)
   const done = (live.loopCount || 0) * total + (live.loopCount >= repetitions ? 0 : pos)
   return Math.min(1, Math.max(0, done / (repetitions * total)))

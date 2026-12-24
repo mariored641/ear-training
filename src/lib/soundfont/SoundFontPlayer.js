@@ -27,6 +27,7 @@ import {
   getDefaultLibrary, isPackLibrary, isStalePackKey, presetOrFallback, DEFAULT_REVERB, LEGACY_CACHE_KEYS,
 } from './SoundFontRegistry'
 import { MasterBus } from './masterBus'
+import { countClicks } from './clicks'
 import masterBusUrl from './masterBus.js?url'
 import { HAND_TO_GM } from '../style-engine/latinKit'
 import i18n from '../../i18n/index.js'
@@ -389,7 +390,12 @@ async function loadPacks(library, presets, onProgress) {
   const toLoad = []
   const jobKey = key => `${library.id}|${key}`          // a pending load belongs to the library it was asked for
   for (const key of keys) {
-    if (_currentLibrary === library && _packSfonts.has(key)) continue
+    if (_currentLibrary === library && _packSfonts.has(key)) {
+      const id = _packSfonts.get(key)                    // used again: last in line for freeUnusedPacks()
+      _packSfonts.delete(key)
+      _packSfonts.set(key, id)
+      continue
+    }
     if (_packLoads.has(jobKey(key))) waits.push(_packLoads.get(jobKey(key)))
     else toLoad.push(key)
   }
@@ -448,6 +454,38 @@ export async function ensurePresets(presets, onProgress) {
     return
   }
   if (isPackLibrary(_currentLibrary)) await loadPacks(_currentLibrary, presets, onProgress)
+}
+
+/** Output level of the synth, before the master bus. */
+export const SYNTH_GAIN = 1.5
+
+/** Files of the instruments that may stay loaded, in bytes. Decoded, an instrument takes some twelve times its file. */
+const KEEP_LOADED = 15e6
+
+/**
+ * Make room before a style starts. Everything a student ever tried used to stay loaded: 345 MB after all styles, too much
+ * for an older phone. `presets` stay, and so do the instruments used last; the others come back from the device's cache.
+ * Call it only between two songs: FluidSynth ends every sounding voice before it lets an instrument go.
+ */
+export async function freeUnusedPacks(presets) {
+  if (!_synth || !_manifest || !isPackLibrary(_currentLibrary)) return
+  const wanted = new Set((presets || []).map(p => playableKey(p)))
+  const size = key => _manifest.packs[key]?.bytes ?? 0
+  let loaded = [..._packSfonts.keys()].reduce((sum, key) => sum + size(key), 0)
+  const drop = []
+  for (const key of _packSfonts.keys()) {
+    if (loaded <= KEEP_LOADED) break
+    if (wanted.has(key)) continue
+    drop.push([key, _packSfonts.get(key)])
+    loaded -= size(key)
+  }
+  if (!drop.length) return
+  for (let channel = 0; channel < 16; channel++) _synth.midiAllSoundsOff(channel)
+  for (const [key, id] of drop) {
+    _packSfonts.delete(key)
+    await _synth.unloadSFontAsync(id).catch(err => console.warn(`[SFP] could not unload ${key}:`, err?.message))
+  }
+  reapplyChannelPresets()
 }
 
 /** האם כל ה-presets כבר טעונים (בלי לטעון) */
@@ -567,6 +605,10 @@ function ensureSynth(onProgress) {
       _audioNode = _synth.createAudioNode(_audioCtx, 1024)
       _useWorklet = false
     }
+
+    // The level every library and the master bus were set for. The synth's own default is a third of it, so whoever
+    // forgot to set it played 6 to 9 dB softer, but only until a backing track had run.
+    _synth.setGain(SYNTH_GAIN)
 
     // 4. synth → master bus → analyser (crackling detection, capture) → speakers
     _analyser = _audioCtx.createAnalyser()
@@ -839,6 +881,11 @@ export function programChange(channel, program, bank = 0) {
     .catch(err => console.warn(`[SFP] could not load preset ${presetKey(preset)}:`, err?.message))
 }
 
+/** The program a channel was given last, whatever instrument stands in for it. */
+export function channelProgram(channel) {
+  return _channelPresets.get(channel)?.program
+}
+
 /** עצירת כל הצלילים */
 export function allNotesOff(channel) {
   if (!_synth) return
@@ -873,6 +920,15 @@ export function setChannelVolume(channel, gain) {
   _synth.midiControl(channel, 7, cc7)
 }
 
+/**
+ * Make a channel ready for one held sound: its level, in the centre, in the usual room. A band style that ran before
+ * leaves its own volume, pan and sends behind.
+ */
+export function plainChannel(channel, volume) {
+  setChannelVolume(channel, volume)
+  for (const [cc, value] of [[10, 64], [91, 40], [93, 0]]) midiControl(channel, cc, value)
+}
+
 // ---- Crackling Detection ----
 
 /** Start monitoring audio for crackling (logs to console) */
@@ -886,13 +942,7 @@ export function startCracklingMonitor() {
     const samples = new Float32Array(bufLen)
     _analyser.getFloatTimeDomainData(samples)
 
-    // Detect sudden amplitude jumps (clicks/pops)
-    let clicksThisFrame = 0
-    for (let i = 1; i < bufLen; i++) {
-      const delta = Math.abs(samples[i] - samples[i - 1])
-      if (delta > 0.3) clicksThisFrame++
-    }
-
+    const clicksThisFrame = countClicks(samples)
     totalClicks += clicksThisFrame
     if (clicksThisFrame > 0) {
       console.warn(`[SFP Crackling] ${clicksThisFrame} clicks detected (total: ${totalClicks})`)

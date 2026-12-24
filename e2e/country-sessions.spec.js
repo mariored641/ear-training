@@ -22,7 +22,7 @@ test('country picker: five bands, separate example, mixer, live signal after cou
     await expect(page.getByRole('button', { name: style.tempo + ' bpm' })).toBeVisible()
     await page.getByTitle('Mixer').click()
     await expect(page.locator('.mixer-channel-label')).toHaveCount(new Set(style.tracks.map(t => t.group)).size)
-    await expect(page.locator('.mixer')).toContainText(style.id === 'country_bluegrass' ? 'Banjo' : 'Electric')
+    await expect(page.locator('.mixer')).toContainText({ country_bluegrass: 'Banjo', country_nashville: 'Pedal steel' }[style.id] ?? 'Electric')
     await page.getByTitle('Mixer').click()
     await page.locator('.bp-tab--play').click()
     await expect(page.locator('.bp-tab--play.playing')).toBeVisible()

@@ -6,6 +6,10 @@
  */
 
 export const STYLE_TRIM_DB = Object.freeze({
+  ambient_choir: -1.0,
+  ambient_pad: 3.4,
+  ambient_strings: 1.4,
+  ambient_synthstr: 2.4,
   blues_british: 4.8,
   blues_chicago: 4.8,
   blues_minor: 5.5,

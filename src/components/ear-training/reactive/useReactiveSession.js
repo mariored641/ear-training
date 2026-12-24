@@ -12,6 +12,7 @@ import { usePersistentState } from '../../../utils/lastState';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as SFP from '../../../lib/soundfont/SoundFontPlayer';
+import { onThisPage } from '../../../utils/pageSounds';
 import i18n from '../../../i18n';
 import { buildRandomPool, buildDiatonicPool, pickNextChord, pickRandomKey } from './reactiveChordPool';
 import { SOUNDS, REVEAL_WINDOW_SEC } from './reactiveConstants';
@@ -91,6 +92,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
   // ---- end-of-session bell (uses an extra channel) ----
   const playEndBell = useCallback(() => {
     const bellCh = 14;
+    SFP.plainChannel(bellCh, 0.7);
     SFP.programChange(bellCh, END_BELL_PROGRAM);
     const now = SFP.getAudioContext?.()?.currentTime ?? 0;
     SFP.noteOn(bellCh, 76, 80);
@@ -163,7 +165,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
     if (!SFP.isReady() || !SFP.arePresetsLoaded(presets)) {
       setIsInitializing(true);
       try {
-        await SFP.init(() => {}, { presets });
+        await onThisPage(SFP.init(() => {}, { presets }));
       } catch (e) {
         setInitError(e?.message || i18n.t('earTraining.reactive.soundInitError'));
         setIsInitializing(false);
@@ -173,9 +175,11 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
     }
     SFP.resumeAudio?.();
     SFP.setMasterStyle();                 // a backing track may have left its own level
+    SFP.setGain(SFP.SYNTH_GAIN);
 
     // 2. apply sound (program change on the chosen channel)
     channelRef.current = soundDef.channel;
+    SFP.plainChannel(soundDef.channel, 0.7);
     SFP.programChange(soundDef.channel, soundDef.gm);
 
     // 3. resolve key for diatonic mode
@@ -208,7 +212,7 @@ export function useReactiveSession({ mode, tier, sound, chordDuration, sessionMi
 
     setIsPlaying(true);
     // tiny delay so program change settles before noteOn
-    setTimeout(() => playNextChord(), 80);
+    nextChordTimerRef.current = setTimeout(playNextChord, 80);
   }, [sound, mode, diatonicKey, sessionMinutes, playNextChord, stopSession]);
 
   const revealNow = useCallback(() => setRevealShown(true), []);

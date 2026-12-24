@@ -1,9 +1,11 @@
-import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import MultipleChoiceShell from '../shared/MultipleChoiceShell';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { VOICED_BY_DIFFICULTY, VOICED_PROGRESSIONS } from '../../../constants/voicedProgressions';
+import { pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: 'כיוון — עולה / יורד / חוזר' },
@@ -41,13 +43,10 @@ function classifyStepLeap(degs) {
 const ExerciseV2 = () => {
   const { t } = useTranslation();
   const [instrument, setInstrument] = useStoredState('ear-training:V2:instrument', 'piano');
+  useInstrument(instrument);
   const [advancement, setAdvancement] = useStoredState('ear-training:V2:advancement', 'auto');
   const [reference, setReference] = useStoredState('ear-training:V2:reference', 'cadence');
   const questionRef = useRef(null);
-
-  useEffect(() => {
-    if (harmonicAudioPlayer.setInstrument) harmonicAudioPlayer.setInstrument(instrument);
-  }, [instrument]);
 
   const generateQuestion = useCallback((level) => {
     const list = VOICED_PROGRESSIONS;
@@ -115,17 +114,17 @@ const ExerciseV2 = () => {
     const ref = ctx?.reference ?? reference;
     if (ref === 'cadence') {
       await harmonicAudioPlayer.playCadence('PAC', 'C', null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (ref === 'chord') {
       const { CHORD_DEFINITIONS } = await import('../../../constants/harmonicDefaults');
       const notes = CHORD_DEFINITIONS['C'];
       if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (ref === 'note') {
       const audioPlayer = (await import('../../../utils/AudioPlayer')).default;
       if (!audioPlayer.initialized) await audioPlayer.init();
       await audioPlayer.playNote('C4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
     await harmonicAudioPlayer.playWithEmphasis(
       q.progression.voicings,

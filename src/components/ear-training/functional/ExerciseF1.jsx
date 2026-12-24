@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState } from 'react';
 import MultipleChoiceShell from '../shared/MultipleChoiceShell';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
@@ -6,6 +6,7 @@ import { CADENCE_LABELS } from '../../../constants/cadenceDefinitions';
 import { KEYS } from '../shared/KeySelector';
 import KeySelector from '../shared/KeySelector';
 import { readLastState, useRemember } from '../../../utils/lastState';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: 'PAC / HC' },
@@ -27,14 +28,11 @@ const POOLS = {
 
 const ExerciseF1 = () => {
   const [instrument, setInstrument] = useStoredState('ear-training:F1:instrument', 'piano');
+  useInstrument(instrument);
   const [advancement, setAdvancement] = useStoredState('ear-training:F1:advancement', 'auto');
   const remembered = readLastState('exercise-f1', 1, { keyTonic: 'C' });
   const [keyTonic, setKeyTonic] = useState(remembered.keyTonic || 'C');
   useRemember('exercise-f1', 1, { keyTonic });
-
-  useEffect(() => {
-    if (harmonicAudioPlayer.setInstrument) harmonicAudioPlayer.setInstrument(instrument);
-  }, [instrument]);
 
   const generateQuestion = useCallback((level) => {
     const pool = POOLS[level] || POOLS[1];

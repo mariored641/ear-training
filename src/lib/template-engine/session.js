@@ -58,21 +58,50 @@ export class TemplateSession {
 
   setTempo() {}
 
-  /** New chords apply from the next pass (the current one keeps its plan). */
+  /** New chords count from the next bar, over the bars that are planned already. A chart of another length waits for the next pass. */
   setProgression(progression) {
-    this._chartPending = progression
+    if (!this._forgetAhead()) return
+    if (Math.max(1, Math.round(chartSpans(progression).total / this.bpb)) !== this.M) {
+      this._chartPending = progression
+      return
+    }
+    const planned = this.passCount
+    this._setChart(progression)
+    this.passCount = planned
+    this._chartPending = null
+  }
+
+  /** Another number of passes. The one that is playing is always finished. */
+  setPasses(n) {
+    this.passes = n
+    this._forgetAhead()
+  }
+
+  /** Passes, and the ending, are planned a bar or two ahead. Drop what has not begun. False once the ending plays. */
+  _forgetAhead() {
+    const cur = this.seq[this.cursor - 1]
+    if (!cur) return true
+    if (cur.ending) return false
+    const ahead = this.seq.findIndex((e, i) => i >= this.cursor && (e.ending || e.pass !== cur.pass))
+    if (ahead < 0) return true
+    this.seq.length = ahead
+    this.passIndex = cur.pass + 1
+    this.passCount = Math.floor(cur.absBar / this.M) + 1
+    this.endingQueued = false
+    this.tl.setEnding(Infinity, null)
+    return true
+  }
+
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    this._ensure(this.cursor + 1)
+    const next = this.seq[this.cursor]
+    return next && !next.ending && next.b === 0 && next.pass > 0 ? next.pass : null
   }
 
   requestEnd() {
     this.endRequested = true
-    // drop passes planned ahead of the cursor (look-ahead) — the ending replaces them
-    const cur = this.seq[this.cursor - 1]
-    if (!cur || this.endingQueued) return
-    const keepUntil = this.seq.findIndex((e, i) => i >= this.cursor && e.pass !== cur.pass)
-    if (keepUntil > 0) {
-      this.seq.length = keepUntil
-      this.passIndex = cur.pass + 1
-    }
+    this._forgetAhead()               // the ending takes the place of passes that were planned ahead
   }
 
   countIn() {

@@ -15,6 +15,8 @@ import {
 import './Exercise4B.css';
 import { formatNoteName } from '../../i18n/musicTerms.js';
 import { readLastState, useRemember } from '../../utils/lastState';
+import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4B = () => {
   const { t, i18n } = useTranslation();
@@ -29,6 +31,7 @@ const Exercise4B = () => {
   const remembered = readLastState('exercise-4b', 1, { settings: DEFAULT_SETTINGS_4B, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4B, ...(remembered.settings || {}) });
   const settingsRef = useRef(settings);
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4b', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -44,21 +47,12 @@ const Exercise4B = () => {
   const [isComplete, setIsComplete] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [isPlayingMelody, setIsPlayingMelody] = useState(false);
-  const [isAudioReady, setIsAudioReady] = useState(false);
   const [flashingButton, setFlashingButton] = useState(null); // { chordIndex, rowIndex, noteName }
 
-  // Initialize audio on mount
+  // Load the sound right away. The question does not wait for it: without a connection the play button tries again.
   useEffect(() => {
     isMountedRef.current = true;
-
-    const initAudio = async () => {
-      await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
-      if (isMountedRef.current) {
-        setIsAudioReady(true);
-      }
-    };
-    initAudio();
+    HarmonicAudioPlayer.init().catch(() => {});
 
     return () => {
       isMountedRef.current = false;
@@ -119,11 +113,13 @@ const Exercise4B = () => {
     return melody;
   }, [settings.progressionId, settings.notesPerChord, settings.octaveRange]);
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const delay = pause;
 
   const playMelody = useCallback(async (melody) => {
     if (!melody) return;
 
+    const run = HarmonicAudioPlayer.run;            // a stop(), also that of a new question, ends this playback
+    if (!await HarmonicAudioPlayer.readyWith().catch(() => false)) return;
     setIsPlayingMelody(true);
     const noteDuration = 0.5; // 500ms per note (120 BPM)
 
@@ -152,6 +148,7 @@ const Exercise4B = () => {
       // Play melody note with selected instrument (guitar or piano)
       HarmonicAudioPlayer.playMelodyNote(note, noteDuration);
       await delay(noteDuration * 1000);
+      if (run !== HarmonicAudioPlayer.run) return;
     }
 
     setIsPlayingMelody(false);
@@ -165,6 +162,8 @@ const Exercise4B = () => {
     }
 
     // Reset state (but keep session statistics)
+    HarmonicAudioPlayer.stop();
+    setIsPlayingMelody(false);
     setIdentifiedPositions({});
     setColumnStatus({});
     setFeedbackMessage('');
@@ -187,10 +186,10 @@ const Exercise4B = () => {
 
   // Start new question
   useEffect(() => {
-    if (!isComplete && isAudioReady) {
+    if (!isComplete) {
       generateNewQuestion(currentQuestion > 1);
     }
-  }, [currentQuestion, isAudioReady, isComplete, generateNewQuestion]);
+  }, [currentQuestion, isComplete, generateNewQuestion]);
 
   const calculatePosition = (chordIndex, rowIndex) => {
     let position = 0;
@@ -325,7 +324,7 @@ const Exercise4B = () => {
 
     if (correctCount === totalNotes) {
       // All notes identified!
-      setTimeout(() => {
+      later(() => {
         handleMelodyComplete();
       }, 300);
     }

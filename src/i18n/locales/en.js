@@ -1306,6 +1306,7 @@ const en = {
     },
     instruments: {
       banjo: 'Banjo',
+      steel: 'Pedal steel',
       electric: 'Electric',
       piano: 'Piano',
       bass: 'Bass',

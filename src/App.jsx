@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import HomePage from './components/home/HomePage';
 import GrainOverlay from './components/common/GrainOverlay';
+import PageSounds from './components/common/PageSounds';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import LanguageSwitcher from './components/common/LanguageSwitcher';
 import { ToolsProvider } from './components/global-tools/ToolsContext';
@@ -104,6 +105,7 @@ function App() {
     <Router>
       <ToolsProvider>
         <GrainOverlay />
+        <PageSounds />
         <LanguageSwitcher />
         <React.Suspense fallback={<div className="container">{t('common.loading')}</div>}>
           <Routes>

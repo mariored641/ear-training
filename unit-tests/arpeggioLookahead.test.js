@@ -214,32 +214,32 @@ test('the live fretboard follows quantized transport opacity, not a timer', () =
 })
 
 test('the last chord looks ahead to the first chord of the loop', () => {
-  const chords = [{ beats: 4 }, { beats: 4 }, { beats: 2 }]
-  assert.equal(nextChordIndex(2, 3), 0)
-  assert.equal(nextChordIndex(0, 3), 1)
+  const chords = [{ beats: 4 }, { beats: 4 }, { beats: 2 }, { beats: 2 }]
+  assert.equal(nextChordIndex(3, 4), 0)
+  assert.equal(nextChordIndex(0, 4), 1)
   const spans = chordSpans(chords, 4)
-  assert.equal(spans[2].startBeat, 8)
-  assert.equal(spans[2].endBeat, 10)
-  const end = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 9, secondsPerBeat: 0.5 })
-  assert.equal(end.index, 2)
+  assert.equal(spans[3].startBeat, 10)
+  assert.equal(spans[3].endBeat, 12)
+  const end = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 11, secondsPerBeat: 0.5 })
+  assert.equal(end.index, 3)
   assert.equal(end.nextIndex, 0)
   assert.equal(end.preview, true)
   assert.ok(end.opacity < 0.02)
   // Halfway through that one-beat preview the breath is fully lit, then gone
   // again before the loop wraps and the first chord turns gold.
-  const lit = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 9.5, secondsPerBeat: 0.5 })
+  const lit = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 11.5, secondsPerBeat: 0.5 })
   assert.ok(lit.opacity > 0.95)
-  const leaving = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 9.99, secondsPerBeat: 0.5 })
+  const leaving = lookaheadState({ chords, beatsPerBar: 4, loopBeat: 11.99, secondsPerBeat: 0.5 })
   assert.equal(leaving.nextIndex, 0)
   assert.ok(leaving.opacity < 0.05)
   // Exactly at the loop point the first chord is current again, not breathing.
-  const wrapped = chordAtLoopBeat(spans, 10)
+  const wrapped = chordAtLoopBeat(spans, 12)
   assert.equal(wrapped.index, 0)
   assert.equal(wrapped.beatWithinChord, 0)
-  assert.equal(lookaheadState({ chords, beatsPerBar: 4, loopBeat: 10, secondsPerBeat: 0.5 }).preview, false)
+  assert.equal(lookaheadState({ chords, beatsPerBar: 4, loopBeat: 12, secondsPerBeat: 0.5 }).preview, false)
   // A position a little past the end is the same place in the next lap.
-  assert.equal(chordAtLoopBeat(spans, 14.5).index, 1)
-  assert.equal(chordAtLoopBeat(spans, 14.5).beatWithinChord, 0.5)
+  assert.equal(chordAtLoopBeat(spans, 16.5).index, 1)
+  assert.equal(chordAtLoopBeat(spans, 16.5).beatWithinChord, 0.5)
 })
 
 test('a note in both chords stays gold; only new notes take the breath', () => {

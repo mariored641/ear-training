@@ -72,7 +72,7 @@ export default function RhythmDictation({ settings, onActiveChange }) {
   // Sound choice / bass note: reload sound; engine will pick it up on next beat.
   useEffect(() => {
     if (appState !== S.IDLE && appState !== S.DONE) {
-      rhythmAudio.loadSound(soundChoice, bassNote);
+      rhythmAudio.loadSound(soundChoice);
     }
   }, [soundChoice, bassNote, appState]);
 

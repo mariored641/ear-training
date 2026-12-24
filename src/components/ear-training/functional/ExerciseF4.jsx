@@ -16,6 +16,8 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { KNOWN_PROGRESSIONS, PROGRESSIONS_BY_DIFFICULTY } from '../../../constants/progressionLibrary';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
+import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 598-606 ────────────────────────────────────
 const LEVELS = [
@@ -88,6 +90,7 @@ const ExerciseF4 = () => {
   const [key, setKey]                  = useState(remembered.key || 'C');
   useRemember('exercise-f4', 1, { numQuestions, displayMode, key });
   const [instrument, setInstrument]    = useStoredState('ear-training:F4:instrument', 'piano');
+  useInstrument(instrument);
   const [reference, setReference]      = useStoredState('ear-training:F4:reference', 'cadence');
 
   const [question, setQuestion]        = useState(() => makeQuestion(1));
@@ -126,22 +129,22 @@ const ExerciseF4 = () => {
     if (reference !== 'none') {
       if (reference === 'cadence') {
         await harmonicAudioPlayer.playCadence('PAC', key, null, 'major', 0.7);
-        await new Promise(r => setTimeout(r, 200));
+        await pause(200);
       } else if (reference === 'chord') {
         const tonicChord = transposeChordName('C', keyShift);
         const notes = resolveChord(tonicChord);
         if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-        await new Promise(r => setTimeout(r, 1000));
+        await pause(1000);
       } else if (reference === 'note') {
         if (!audioPlayer.initialized) await audioPlayer.init();
         await audioPlayer.playNote(key + '4', 1.0);
-        await new Promise(r => setTimeout(r, 1100));
+        await pause(1100);
       }
     }
     for (const ch of prog.chords) {
       const notes = resolveChord(ch);
       if (notes) harmonicAudioPlayer.playChord(notes, 1.0, 'strummed');
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
   }, [reference, key]);
 
@@ -152,9 +155,9 @@ const ExerciseF4 = () => {
     setFeedback(ok ? 'correct' : 'wrong');
     if (ok && !attempted) setFirstTry(prev => prev + 1);
     setAttempted(true);
-    setTimeout(() => setFeedback(null), 600);
+    later(() => setFeedback(null), 600);
     if (ok) {
-      setTimeout(() => {
+      later(() => {
         if (questionIndex + 1 >= numQuestions) { setDone(true); }
         else { setQuestionIndex(p => p + 1); nextQuestion(); }
       }, 800);

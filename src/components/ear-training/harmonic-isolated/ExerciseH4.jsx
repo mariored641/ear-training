@@ -12,6 +12,8 @@ import { loadStoredLevel } from '../shared/LevelNavigator';
 import { readLastState, useRemember, usePersistentState } from '../../../utils/lastState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
+import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Level definitions — per spec.md lines 381-391 ──────────────────────────
 const LEVELS = [
@@ -81,6 +83,7 @@ const ExerciseH4 = () => {
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
   useRemember('exercise-h4', 1, { numQuestions });
   const [instrument, setInstrument] = useStoredState('ear-training:H4:instrument', 'piano');
+  useInstrument(instrument);
   const [userBaseType, setUserBaseType] = usePersistentState('exercise-h4', 'userBaseType', 'dom7');
   const [activeChips, setActiveChips]   = usePersistentState('exercise-h4', 'activeChips', ALL_TENSIONS);
 
@@ -159,7 +162,7 @@ const ExerciseH4 = () => {
   useEffect(() => {
     setQuestionIndex(0); setFirstTry(0); setDone(false);
     lastQuestionRef.current = null;
-    const tid = setTimeout(() => generateAndPlay(false), 100);
+    const tid = later(() => generateAndPlay(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions]);
 
@@ -176,7 +179,7 @@ const ExerciseH4 = () => {
   const playCompare = async () => {
     if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
     await harmonicAudioPlayer.playWithTensions(currentChord, [], { duration: 1.2, voicing: 'strummed' });
-    await new Promise(r => setTimeout(r, 400));
+    await pause(400);
     await harmonicAudioPlayer.playWithTensions(currentChord, correctTensions, { duration: 2.0, voicing: 'strummed' });
   };
 
@@ -191,10 +194,10 @@ const ExerciseH4 = () => {
     setSubmitted(true);
     setFeedback(correct ? 'correct' : 'wrong');
     if (correct) setFirstTry(p => p + 1);
-    setTimeout(() => {
+    later(() => {
       setFeedback(null);
       if (questionIndex + 1 >= numQuestions) { setDone(true); }
-      else { setQuestionIndex(p => p + 1); setTimeout(generateAndPlay, 100); }
+      else { setQuestionIndex(p => p + 1); later(generateAndPlay, 100); }
     }, 1000);
   };
 
@@ -220,7 +223,7 @@ const ExerciseH4 = () => {
           onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/harmonic-isolated')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(generateAndPlay, 100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(generateAndPlay, 100); }}
           onBack={() => navigate('/category/ear-training/harmonic-isolated')}
           levelLabel={localizedLevel} />
       </>

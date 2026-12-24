@@ -135,14 +135,16 @@ function playPart(tr, ctx, memory) {
   const line = ctx.walkDown && tr.group === 'bass' ? '1-7-6f5-' : pattern(tr.bars, role)
   const notes = []
   const isBass = tr.group === 'bass'
-  const isGuitar = tr.group === 'guitar' || tr.instrument === 'electric'
+  const isSteel = tr.instrument === 'steel'
+  const isGuitar = tr.group === 'guitar' || tr.instrument === 'electric' || isSteel
   const time = i => stepTime(i, line.length, swing)
   for (const { chord, next, from, to } of spans) {
     const shape = isBass ? null : grip(chord, memory.get(tr.channel), tr.instrument === 'banjo' ? 65 : isGuitar ? 60 : 62)
     memory.set(tr.channel, shape)
     function strike(mark, pos, end) {
       const up = mark === 'u' || (isGuitar && pos % 1 >= 0.5 && mark !== 'P')
-      const tones = [...new Set(pitches(mark, tr, chord, next, shape, ctx.blues))]
+      const octave = isSteel ? 12 : 0                      // a steel answers above the guitars
+      const tones = [...new Set(pitches(mark, tr, chord, next, shape, ctx.blues))].map(n => n + octave)
       if (up) tones.reverse()
       const muted = mark === 'x' || mark === 'm'
       const lag = (isBass ? 3 : tr.channel === 5 ? 13 : 7) + rng.gauss() * 3
@@ -151,7 +153,20 @@ function playPart(tr, ctx, memory) {
         - (mark === 'x' ? 27 : muted ? 12 : up ? 6 : 0) + rng.gauss() * 3
       const gate = GATES[mark] ?? (end - pos >= 1 ? 0.97 : 0.84)
       const spread = (ctx.country && /[JheyrZz]/.test(mark)) ? 2 : isGuitar ? (up ? 5 : 8) : 2
+      // A steel player picks once: the common string rings on, and a pedal bends the other one onto the new note.
+      const held = isSteel && mark === 'z' ? notes.filter(n => n.position >= from && n.position < pos && pos - n.position - n.duration < 0.2) : []
       tones.forEach((pitch, i) => {
+        const same = held.find(n => n.pitch === pitch)
+        const bent = !same && held.find(n => n.pitch - pitch === 1 || n.pitch - pitch === -2)
+        if (same || bent) {
+          const until = pos + (end - pos) * gate
+          if (same) same.duration = until - same.position
+          else {
+            bent.duration = pos - bent.position
+            notes.push({ pitch, slide: bent.pitch - pitch, position: pos, duration: until - pos, velocity: bent.velocity })
+          }
+          return
+        }
         const position = pos + Math.max(0, lag + i * spread) * ms
         const ring = (tr.letRing || (isGuitar && tr.program === 27)) && /[158TVF]/.test(mark)
         const release = ring ? Math.min(to, pos + 1.42) : pos + (end - pos) * gate
@@ -206,6 +221,15 @@ export class BandSession {
   }
   requestEnd() { this.endRequested = true }
 
+  /** Another number of rounds. The one that is playing is always finished. */
+  setPasses(n) { this.passes = n }
+
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    const ending = (this.passes > 0 && this.pass >= this.passes) || this.endRequested || this.ended
+    return this.bar === 0 && this.pass > 0 && !ending ? this.pass : null
+  }
+
   countIn() {
     return { notes: { ch9: drumCountIn(4) }, meta: { phase: 'intro', t: -1, srcBar: -1, section: null } }
   }
@@ -213,7 +237,7 @@ export class BandSession {
   nextBar() {
     if (this.ended) return null
     const { style, bar, t, pass, length, beats, ms } = this
-    const ending = (this.passes > 0 && pass >= this.passes) || (this.endRequested && !bar && t > 0)
+    const ending = !bar && t > 0 && (this.endRequested || (this.passes > 0 && pass >= this.passes))
     const form = length % 12 === 0 ? 12 : 8
     const index = t % form
     const turn = index === form - 1

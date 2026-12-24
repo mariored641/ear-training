@@ -26,6 +26,7 @@ export default function CallAndResponse({ settings, onActiveChange }) {
   const [roundCount, setRoundCount] = useState(0);
 
   const activeRef = useRef(false); // tracks whether session is running
+  const nextRoundRef = useRef(null); // scheduleRound with the settings of now, for the round after this one
 
   useEffect(() => { onActiveChange(appState !== S.IDLE); }, [appState, onActiveChange]);
 
@@ -42,7 +43,7 @@ export default function CallAndResponse({ settings, onActiveChange }) {
   // Sound choice / bass note: reload sound; engine will pick it up on next beat.
   useEffect(() => {
     if (appState !== S.IDLE) {
-      rhythmAudio.loadSound(soundChoice, bassNote);
+      rhythmAudio.loadSound(soundChoice);
     }
   }, [soundChoice, bassNote, appState]);
 
@@ -79,11 +80,12 @@ export default function CallAndResponse({ settings, onActiveChange }) {
       onRoundEnd: (nextSec) => {
         if (activeRef.current) {
           setCurrentBeat({ phase: null, idx: -1 });
-          scheduleRound(nextSec);
+          nextRoundRef.current(nextSec);
         }
       },
     });
   }, [bpm, numBars, level, soundChoice, bassNote]);
+  useEffect(() => { nextRoundRef.current = scheduleRound; }, [scheduleRound]);
 
   // ── Start ──────────────────────────────────────────────────────
   const handleStart = useCallback(async () => {

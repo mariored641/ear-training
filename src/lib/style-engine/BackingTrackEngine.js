@@ -32,6 +32,7 @@
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import { BackingTrackClock } from './BackingTrackClock.js'
 import { BackingTrackEngineCore } from './BackingTrackEngineCore.js'
+import { PEDAL_STEEL } from './pedalSteel.js'
 
 const browserIO = {
   init:             (onProgress, opts) => SFP.init(onProgress, opts),
@@ -46,6 +47,7 @@ const browserIO = {
   midiControl:      (channel, cc, value) => SFP.midiControl(channel, cc, value),
   createClock:      () => new BackingTrackClock(SFP.getAudioContext()),
   hasPowerChords:   () => !!SFP.getCurrentLibrary()?.powerChords,     // asked per note: the A/B lab swaps libraries mid-song
+  hasPedalSteel:   channel => !!SFP.getCurrentLibrary()?.pedalSteel && SFP.channelProgram(channel) === PEDAL_STEEL,
 }
 
 export class BackingTrackEngine extends BackingTrackEngineCore {
