@@ -1284,6 +1284,12 @@ export function useBackingTrackEngine() {
     selectedKeyRef.current = newKey
   }, [])
 
+  /** Say which key the chart is in, without moving its chords (setKey transposes them). */
+  const declareKey = useCallback((root, type) => {
+    selectedKeyRef.current = { root, type }
+    setSelectedKeyState(selectedKeyRef.current)
+  }, [])
+
   // ── Stop ────────────────────────────────────────────────────────────────────
   /**
    * @param {boolean} hard  If true, stop immediately. Default false = soft stop
@@ -1913,6 +1919,7 @@ export function useBackingTrackEngine() {
     sfMsg,
     selectedKey,
     setKey,
+    declareKey,
     loopCount,
     setPracticeConfig,
     playbackPhase,

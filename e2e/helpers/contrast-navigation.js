@@ -60,7 +60,7 @@ export async function walkPlayer(page, base, capture) {
  await page.goto(base+'/backing-tracks',{waitUntil:'domcontentloaded'}); await page.getByTestId('ps-play').waitFor();
  await page.addStyleTag({content:'*,*::before,*::after { transition: none !important; animation: none !important; }'});
  await closeDrawer(page); await capture('player-chart');
- await page.locator('.chord-bar-btn').first().click(); await page.getByTestId('cp-half').click(); await page.getByTestId('cp-note-F#').click(); await page.getByTestId('cp-bass').click(); await capture('player-chord-pad');
+ await page.locator('.chord-bar-btn').first().click(); await page.getByTestId('cp-half').click(); await page.getByTestId('cp-note-F#').click(); await page.getByTestId('cp-bass').click(); await capture('player-chord-pad'); await page.getByTestId('cp-key').click(); await capture('player-chord-pad-key'); await page.getByTestId('cp-key').click();
  await page.getByTestId('cp-done').click(); await showNeck(page);
  for(const mode of ['free','positions']) { await openTab(page,'neck'); await page.getByTestId('lf-mode-'+mode).click(); await capture('player-'+mode+'-settings'); await closeDrawer(page); await capture('player-'+mode); }
  await openTab(page,'neck'); await page.getByTestId('lf-polyscale').click();

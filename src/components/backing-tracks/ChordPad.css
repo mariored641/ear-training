@@ -10,12 +10,28 @@
 .cp button { font: 600 16px/1 'Heebo', system-ui, sans-serif; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .cp button:disabled { opacity: 0.35; cursor: default; }
 .cp button:focus-visible { outline: 3px solid var(--on-wood-accent); outline-offset: 1px; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cp .cp-key { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px; border-radius: 8px; background: rgb(var(--shade) / 0.28); font-size: 15px; font-weight: 500; }
+.cp .cp-key.active { background: var(--selected-bg); color: var(--selected-ink); }
+.cp-key b { font-weight: 700; }
+.cp-key svg { width: 20px; height: 20px; fill: currentColor; }
+.cp-where { font-size: 14px; color: var(--on-wood); white-space: nowrap; }
+
+/* The key list lies over the piano and the types, so opening it moves nothing. */
+.cp-body { position: relative; display: flex; flex-direction: column; gap: inherit; }
+.cp-body:has(.cp-keys) > :not(.cp-keys) { visibility: hidden; }
+.cp-keys { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; }
+.cp-keys h3 { margin: 0; font: 600 14px/1.2 'Heebo', sans-serif; color: var(--on-wood); text-align: center; }
+.cp-keys > div { flex: 1 1 0; min-height: 0; display: grid; grid-template: 1fr 1fr / repeat(6, minmax(0, 1fr)); gap: 5px; }
+.cp .cp-keys button { border-radius: 7px; background: rgb(var(--shade) / 0.28); font-size: 17px; }
+.cp .cp-keys button.active { background: var(--selected-bg); color: var(--selected-ink); }
+.cp-keys p { margin: 0; font-size: 14px; line-height: 1.3; text-align: center; color: var(--on-wood); }
+
 .cp-top, .cp-nav { display: flex; align-items: center; gap: 6px; }
 .cp-tool { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 8px; background: rgb(var(--shade) / 0.28); }
 .cp-tool svg { width: 24px; height: 24px; fill: currentColor; }
-.cp-now { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cp-now { flex: 1; min-width: 0; text-align: center; }
 .cp-now b { font: 400 27px/1 var(--font-chord); padding-top: 4px; }
-.cp-now span { font-size: 13px; color: var(--on-wood); }
 .cp .cp-done { flex: none; height: 46px; padding: 0 18px; border-radius: 8px; background: var(--selected-bg); color: var(--selected-ink); }
 
 .cp-piano { position: relative; display: flex; gap: 2px; height: 108px; }
@@ -69,15 +85,17 @@
 .cp-next svg { width: 24px; height: 24px; fill: currentColor; }
 
 @media (max-width: 380px) { .cp .cp-types button { font-size: 13px; } .cp .cp-opt { padding: 0 8px; font-size: 14px; } }
-@media (max-height: 700px) { .cp { gap: 6px; } .cp-piano { height: 94px; } .cp .cp-black { height: 48px; } .cp .cp-types button { height: 36px; } }
+@media (max-height: 700px) { .cp { gap: 6px; } .cp .cp-key { height: 34px; } .cp-piano { height: 86px; } .cp .cp-black { height: 48px; } .cp .cp-types button { height: 36px; } }
 @media (max-height: 500px) {
   .cp { gap: 5px; padding-block: 5px; }
   .cp-tool, .cp .cp-done, .cp .cp-opt, .cp .cp-next { height: 38px; }
-  .cp-piano { height: 80px; }
-  .cp .cp-black { height: 42px; padding-bottom: 5px; }
+  .cp .cp-key { height: 28px; }
+  .cp-piano { height: 70px; }
+  .cp .cp-black { height: 36px; padding-bottom: 4px; }
   .cp .cp-white { padding-bottom: 6px; gap: 2px; }
   .cp-white b { font-size: 15px; }
   .cp-black b { font-size: 13px; }
-  .cp .cp-types button { height: 31px; }
+  .cp .cp-types button { height: 28px; }
+  .cp-keys h3, .cp-keys p { font-size: 12px; }
   .cp-now b { font-size: 22px; }
 }

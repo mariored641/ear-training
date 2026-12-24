@@ -19,6 +19,7 @@ const STATES = {
   poly: async page => { await id(page, 'ps-view-neck').click(); if (!(await page.locator('.ps.open').count())) await id(page, 'ps-tab-neck').click(); await id(page, 'lf-polyscale').click() },
   chart: async page => { await lesson(page, 4); await id(page, 'ps-view-chart').click(); await closeDrawer(page) },
   pad: async page => { await closeDrawer(page); await page.locator('.chord-bar-btn').first().click(); for (const n of ['D', 'G', 'C']) { await id(page, `cp-note-${n}`).click(); await id(page, 'cp-next').click() } await page.locator('.chord-bar-btn').nth(3).click({ position: { x: 60, y: 30 } }) },
+  key: async page => { await STATES.pad(page); await id(page, 'cp-key').click() },
 }
 const only = (process.env.STATES || Object.keys(STATES).join()).split(',')
 const browser = await chromium.launch({ args: ['--mute-audio'] })

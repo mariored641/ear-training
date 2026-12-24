@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { formatNoteName } from '../../i18n/musicTerms'
 import { persistLanguage } from '../../i18n'
+import { noteToPc } from '../../constants/neckShapes.js'
 import { setTheme, useTheme } from '../../theme'
 import { useNeck, NeckStage, NeckModeSwitch, PositionPicker, ScalePicker, NeckOptions, Segmented } from './LiveFretboard.jsx'
 import { PolyscalePopup } from './PolyscalePopup.jsx'
@@ -126,7 +127,7 @@ const KeyControl = ({ p, onPicked }) => {
   return (
     <div className="ps-keys" role="group" aria-label={t('backing.transposition')} dir="ltr">
       {KEYS.map(k => (
-        <button key={k} type="button" className={p.selectedKey.root === k ? 'active' : ''} aria-pressed={p.selectedKey.root === k} onClick={() => { p.setKey(k, p.selectedKey.type); onPicked?.() }}>
+        <button key={k} type="button" className={noteToPc(p.selectedKey.root) === noteToPc(k) ? 'active' : ''} aria-pressed={noteToPc(p.selectedKey.root) === noteToPc(k)} onClick={() => { p.setKey(k, p.selectedKey.type); onPicked?.() }}>
           {formatNoteName(k, i18n.language).split(' — ').at(i18n.language === 'he' ? 0 : -1)}
         </button>
       ))}
@@ -306,6 +307,7 @@ export function PlayerDrawer({ p }) {
             chords={p.chords}
             beatsPerBar={p.beatsPerBar}
             selectedKey={p.selectedKey}
+            onKey={p.declareKey}
             cursor={cursor}
             onCursor={setCursor}
             onChange={p.replaceChords}

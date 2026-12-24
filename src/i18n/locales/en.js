@@ -1076,6 +1076,8 @@ const en = {
       polyscaleHint: 'A different scale for each chord',
       choose: 'Choose',
       neckMap: 'Neck map: tap to move to a position',
+      inKey: 'Key:',
+      keyHint: 'Chords already entered stay as they are. To move the whole progression to another key, use the Track tab.',
       barN: 'Bar {{n}}',
       undo: 'Undo',
       prevBar: 'Back',

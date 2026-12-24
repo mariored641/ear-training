@@ -222,7 +222,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     setVolume,
     currentChordSymbol, currentBeat, beatsPerBar, getTransportPosition,
     sfStatus, sfMsg,
-    selectedKey, setKey,
+    selectedKey, setKey, declareKey,
     loopCount,
     setPracticeConfig,
     activeStyle, activePartName,
@@ -459,7 +459,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
       <PlayerDrawer
         p={{
           headerSlot, isPlaying, isLoading, playStop: handlePlayStop, status: playStatus, loading: sfStatus === 'loading' ? sfMsg || t('backing.loadingSoundFont') : null,
-          tempo, setTempo, baseTempo, maxLoops, setMaxLoops, selectedKey, setKey,
+          tempo, setTempo, baseTempo, maxLoops, setMaxLoops, selectedKey, setKey, declareKey,
           styleName, StyleIcon: ActiveGenreIcon, renderGenre, renderSongs, mixer: mixerPanel, practice: practicePanel, practiceActive,
           canShowNeck: !hideFretboard, neckOpen, setNeckView, neckProps, polyscale: polyscaleState, setPolyscale: setPolyscaleState,
           chords, beatsPerBar, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,

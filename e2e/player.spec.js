@@ -163,6 +163,34 @@ test.describe('chord pad', () => {
     expect(pad.y + pad.height).toBeLessThanOrEqual(831);
   });
 
+  test('the key is on the pad: changing it changes the suggestions, not the chords already entered', async ({ page }) => {
+    await page.getByTestId('cp-note-E').click();
+    expect((await names(page))[0]).toBe('Em7');
+    const before = await names(page);
+    await page.getByTestId('cp-key').click();
+    await expect(page.getByTestId('cp-keys')).toBeVisible();
+    await page.getByTestId('cp-key').click();                           // the same button closes it
+    await expect(page.getByTestId('cp-keys')).toHaveCount(0);
+    await page.getByTestId('cp-key').click();
+    await page.getByTestId('cp-key-E-major').click();
+    await expect(page.getByTestId('cp-keys')).toHaveCount(0);
+    expect(await names(page)).toEqual(before);
+    await page.getByTestId('cp-next').click();
+    await page.getByTestId('cp-note-E').click();
+    await page.getByTestId('cp-next').click();
+    await page.getByTestId('cp-note-F#').click();
+    expect((await names(page)).slice(0, 3)).toEqual(['Em7', 'Emaj7', 'F♯m7']);
+    for (let i = 0; i < 3; i++) await page.getByTestId('cp-undo').click(); // F♯m7, Emaj7, the key
+    expect(await names(page)).toEqual(before);
+    await expect(page.getByTestId('cp-key')).toContainText('C');
+    // The neck follows the new key.
+    await page.getByTestId('cp-key').click();
+    await page.getByTestId('cp-key-F#-minor').click();
+    await page.getByTestId('cp-done').click();
+    await showNeck(page);
+    await expect(page.locator('.ps-scale')).toContainText(/F♯|F#/);
+  });
+
   test('a computer keyboard enters chords too', async ({ page }) => {
     await page.keyboard.type('d');
     await page.keyboard.press('ArrowRight');
