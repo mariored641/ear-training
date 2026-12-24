@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as SFP from '../../lib/soundfont/SoundFontPlayer.js'
 import { usePersistentState } from '../../utils/lastState'
+import { chordBeats } from '../../utils/backingState.js'
 import { oldChordToSymbol } from '../../utils/chordSymbol.js'
 import { PhraseTrader, LEAD_CHANNELS } from '../../lib/phrase-engine/PhraseTrader.js'
 import { styleProfile } from '../../lib/phrase-engine/profiles.js'
@@ -31,11 +32,14 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   const traderRef = useRef(null)
 
   const profile = useMemo(() => styleProfile({ id: genre, family: category, tempo }), [genre, category, tempo])
-  const settings = useMemo(() => ({
+  const settings = useMemo(() => {
+    const beats = chordBeats(chords, beatsPerBar)
+    return {
     ...profile,
-    chords: chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar })),
+    chords: chords.map((c, i) => ({ symbol: oldChordToSymbol(c), beats: beats[i] })),
     key: selectedKey, beatsPerBar, tempo, voice: 'guitar', mode, bars, level, mood, ...neck,
-  }), [profile, chords, selectedKey, beatsPerBar, tempo, mode, bars, level, mood, neck])
+    }
+  }, [profile, chords, selectedKey, beatsPerBar, tempo, mode, bars, level, mood, neck])
 
   // The neck panel reports where the student is practising.
   const setNeck = useCallback(next => {
@@ -43,6 +47,8 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   }, [])
 
   const preset = leadPreset(profile)
+  // Have the lead sound downloaded before Play, so the first phrase is not silent on a slow phone.
+  useEffect(() => { if (enabled) SFP.prefetchPresets([preset]) }, [enabled, preset.program, preset.bank]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!enabled || !isPlaying) return undefined
     let live = true
