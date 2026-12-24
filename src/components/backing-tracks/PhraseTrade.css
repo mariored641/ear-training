@@ -1,25 +1,13 @@
-.pt-root { padding: 8px 14px; border-bottom: 1px solid color-mix(in srgb, var(--brass) 18%, transparent); }
-.pt-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.pt-group { display: flex; align-items: center; gap: 6px; }
-.pt-btn { background: rgb(var(--shade, 0 0 0) / 0.3); border: 1px solid var(--brass-dark); border-radius: 4px; color: var(--on-wood, #d9c8a4); padding: 4px 12px; font: 600 12px var(--font-display); white-space: nowrap; cursor: pointer; }
-.pt-btn:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: 2px; }
-.pt-switch { min-height: 36px; font-size: 14px; }
-.pt-switch.active { background: color-mix(in srgb, var(--patina, #5cbfa4) 40%, transparent); border-color: var(--patina, #5cbfa4); color: var(--on-wood, #d9c8a4); }
-.pt-turn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 17px; color: var(--on-wood, #d9c8a4); }
-.pt-turn.you { color: var(--brass-glow); font-weight: 700; }
-.pt-turn.app { color: var(--patina, #5cbfa4); }
-.pt-count { display: inline-flex; gap: 4px; }
-.pt-count i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
+/* Trade phrases: chip in the status line, whose turn it is, and the section in the practice tab. */
+.pt-chip { flex: 0 0 auto; min-height: 32px; padding: 3px 14px; border: 1px solid var(--brass-dark); border-radius: 16px; background: rgb(var(--shade, 0 0 0) / 0.3); color: var(--on-wood, #d9c8a4); font: 600 14px var(--font-display); white-space: nowrap; cursor: pointer; }
+.pt-chip.active { background: var(--patina, #5cbfa4); border-color: var(--patina, #5cbfa4); color: var(--control-ink, #1a130a); }
+.pt-chip:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: 2px; }
+.pt-turn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 34px; font: 600 19px var(--font-display); color: var(--on-wood, #d9c8a4); }
+.pt-turn.you { font-weight: 700; }
+.pt-count { display: inline-flex; gap: 5px; }
+.pt-count i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
 .pt-count i.done { background: currentColor; }
-.pt-settings { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
-.pt-seg { display: inline-flex; border: 1px solid var(--brass-dark); border-radius: 5px; overflow: hidden; }
-.pt-seg button { min-height: 32px; min-width: 34px; padding: 3px 10px; background: rgb(var(--shade, 0 0 0) / 0.3); border: 0; color: var(--on-wood, #d9c8a4); font-family: var(--font-display); font-size: 13px; cursor: pointer; }
-.pt-seg button + button { border-inline-start: 1px solid var(--brass-dark); }
-.pt-seg button.active { background: linear-gradient(180deg, var(--brass-bright), var(--brass) 60%, var(--control-accent-low)); color: var(--control-ink, #1a130a); font-weight: 700; }
-.pt-seg button:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: -2px; }
-@media (max-width: 600px) { .pt-root { padding: 8px; } }
+.pt-volume { flex: 1; min-width: 0; accent-color: var(--brass); }
 
-/* While phrases are being traded the neck matters; the pickers wait behind "settings". */
-.lf-trading .lf-neck-mode, .lf-trading .lf-positions, .lf-trading .lf-controls { display: none; }
 /* The phrase on the neck: the cell colour says "now" or "part of the line". */
-.lf-panel .asf-note.marked { background-image: none; color: var(--control-ink, #1a130a); box-shadow: 0 0 0 2px rgba(20, 12, 4, 0.55), 0 0 9px rgba(233, 196, 120, 0.55); }
+.lf-neck .asf-note.marked { background-image: none; color: var(--control-ink, #1a130a); box-shadow: 0 0 0 2px rgb(var(--shade, 0 0 0) / 0.5); }

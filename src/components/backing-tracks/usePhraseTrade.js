@@ -26,7 +26,6 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   const [level, setLevel] = usePersistentState(STORE, 'level', 2)
   const [mood, setMood] = usePersistentState(STORE, 'mood', 'auto')
   const [volume, setVolume] = usePersistentState(STORE, 'volume', 0.9)
-  const [open, setOpen] = useState(false)       // while playing, the settings are folded away
   const [neck, setNeckState] = useState({ area: {}, scale: null, pentatonic: false })
   const [phrase, setPhrase] = useState(null)
   const traderRef = useRef(null)
@@ -70,6 +69,6 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   const getView = useCallback(() => traderRef.current?.view() ?? null, [])
   return {
     enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume,
-    open, setOpen, setNeck, phrase, getView, active: enabled && isPlaying, preset,
+    setNeck, phrase, getView, active: enabled && isPlaying, preset,
   }
 }

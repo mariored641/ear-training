@@ -1143,7 +1143,6 @@ const en = {
       title: 'Trade phrases',
       hint: 'An improviser plays a phrase, then leaves you room to answer',
       pressPlay: 'Press play to start',
-      settings: 'Settings',
       countIn: 'Here we go…',
       listen: 'Listen',
       yourTurn: 'Your turn',
