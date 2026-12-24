@@ -6,7 +6,8 @@ const chord = (quality, ...extensions) => ({ quality, extensions })
 const NATURAL = { 9: ['9'], 11: ['11'], 13: ['13'] }
 
 /** 'b9#11' → ['b9', '#11']. A sharp or flat five is the same key on the piano as b13 / #11, but musicians hear it as the fifth. */
-const altered = text => [...text.matchAll(/([b#+])(5|9|11|13)/g)].map(m => (m[1] === '+' ? '#' : m[1]) + m[2])
+const ORDER = ['b5', 'b9', '#9', '#11', '#5', 'b13']
+const altered = text => [...text.matchAll(/([b#+])(5|9|11|13)/g)].map(m => (m[1] === '+' ? '#' : m[1]) + m[2]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))
 
 function dominant(rest) {
   const top = rest.match(/^(7|9|11|13)/)?.[1]
