@@ -249,6 +249,46 @@
       "status": "done",
       "notes": "פסנתר, גיטרה, בס ו-12 תופים ב-public/audio/own-v1, במקום Salamander, ‏FluidR3, ‏MusyngKite ותופים בלי רישיון ברור. נבנה ב-recorded/exercises.py. באוויר מ־24.12.",
       "created": "2026-12-24"
+    },
+    {
+      "id": 26,
+      "title": "למחוק מהאתר את הספריות הישנות",
+      "area": "library",
+      "priority": 2,
+      "who": "mario",
+      "status": "open",
+      "notes": "24MB של JJazzLab ו־MuseScore ב־public/soundfonts/packs-v1, רק בשביל /test/sf2-lab. מחכה ל\"כן\" של מריו. בביצוע: להסיר גם את הדף, את הרשומות ב־SoundFontRegistry.js ואת הבדיקות שנשענות עליהן, ולוודא שאף סגנון לא נופל אליהן.",
+      "created": "2026-12-24"
+    },
+    {
+      "id": 27,
+      "title": "אוברדרייב: הנוכחי מול הגרסה שמריו דירג",
+      "area": "0:29",
+      "priority": 3,
+      "who": "mario",
+      "status": "open",
+      "notes": "8 מ־12 לטובת הגרסה שדורגה, לא מוכרע. להשמיע לו את שתיהן בדף האזנה ולפעול לפי האוזן שלו.",
+      "created": "2026-12-24"
+    },
+    {
+      "id": 28,
+      "title": "אייפון על מצב שקט",
+      "area": "app",
+      "priority": 2,
+      "who": "claude",
+      "status": "open",
+      "notes": "ב־Safari צליל של Web Audio עשוי להיות מושתק כשמתג הצלצול כבוי. לא נבדק. כיוון: navigator.audioSession.type = \"playback\" בנגינה, ו־\"play-and-record\" לפני כל getUserMedia (FeedbackPage, useMicrophone, looperEngine/recorder, PitchDetector, rhythmOnsetDetector). בלי הצד השני ההקלטה עלולה להישבר, לכן לא נוגעים בלי אייפון ביד.",
+      "created": "2026-12-24"
+    },
+    {
+      "id": 29,
+      "title": "הגנת העומס של Vercel מול כיתה מאותה רשת",
+      "area": "app",
+      "priority": 3,
+      "who": "claude",
+      "status": "open",
+      "notes": "ב־24.12 מטחי curl אוטומטיים הפעילו 403 עם X-Vercel-Mitigated: challenge על הרשת בבית. תלמיד בודד לא הגיע לזה בבדיקות. לבדוק ב־Vercel Firewall מה הסף, ולא לירות בקשות על האתר החי.",
+      "created": "2026-12-24"
     }
   ]
 }
