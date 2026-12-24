@@ -3,29 +3,21 @@
 
 ---
 
-## ⚠️ פעולה ראשונה חובה — בכל סשן, לפני כל דבר אחר
+## ⚠️ תחילת סשן
 
-Claude Code פותח כל סשן בתוך git worktree מבודד. זה גורם לבעיות — שינויים לא מגיעים ל-main, והסשן הבא לא רואה אותם.
-
-**לכן: הפעולה הראשונה בכל סשן היא:**
+**לא ממזגים ענף ל-`main` ולא דוחפים בלי אישור מפורש של Mario.** ענף שלא מוזג הוא בדרך כלל עבודה שמחכה לאישור שלו, לא משהו שנשכח. כל push ל-`main` עולה מיד לאתר של התלמידים.
 
 ```bash
-# 1. בדוק איפה אתה
-git branch --show-current
-
-# 2. אם אתה בworktree (branch שמתחיל ב-claude/ או worktree-) — בצע:
-cd C:/Users/DELL/Documents/ear-training
-
-# 3. בדוק אם יש שינויים לא-ממוזגים מworktrees קודמים
-git log --oneline --all | head -20
-
-# 4. אם יש commits בbranches שטרם הגיעו ל-main — מזג אותם:
-git merge <branch-name>
-
-# 5. עבוד מכאן ישירות על main — כל השינויים הולכים לתיקיה הראשית
+git fetch origin
+git status -sb                                   # איפה אני, ומה לא שמור
+git log --oneline HEAD..origin/main              # מה חסר לי מ-main
+git branch -r --no-merged origin/main            # ענפים שמחכים: לדווח, לא למזג
+git worktree list                                # סשנים אחרים שעובדים במקביל
 ```
 
-**כלל עבודה:** כל עריכת קבצים תהיה על הנתיב `C:/Users/DELL/Documents/ear-training/src/...` — לא על נתיבי worktree.
+- **התיקייה הראשית:** בנייח `D:\Users\Documents\business\systems\ear-training`, בנייד `C:\Users\DELL\Documents\ear-training`.
+- יש בה שינויים לא שמורים שלא אתה עשית? לא למחוק, לא ל-reset ולא לעשות להם commit. לשאול את Mario.
+- כמה סשנים במקביל: כל אחד ב-worktree ובענף משלו (`business\.claude\worktrees\<שם>`), מחלקים קבצים ביניהם, ודוחפים ל-`main` אחד אחרי השני. עבודה לא שמורה לא משאירים בתיקייה זמנית, כי היא נמחקת בלילה.
 
 ---
 
@@ -278,7 +270,7 @@ Production: https://ear-training-rose.vercel.app
 
 ## כללי עבודה
 
-- **"דחוף לגיטהאב"** = `git add <קבצים ספציפיים> && git commit -m "..." && git push origin main` (מתוך `C:/Users/DELL/Documents/ear-training`)
+- **"דחוף לגיטהאב"** = `git add <קבצים ספציפיים> && git commit -m "..." && git push origin main` (אחרי אישור של Mario)
 - ⚠️ **אל תשתמש ב-`git add .`** — יש בפרויקט קובץ `nul` (שם שמור ב-Windows) ו-worktrees מוטמעים שגורמים לשגיאה. תמיד ציין קבצים ספציפיים
 - לפני push — הרץ `npm run build`. אל תדחוף קוד שבור
 - **אל תסרוק את הפרויקט בתחילת סשן** — קרא את CLAUDE.md הזה ותתחיל לעבוד
