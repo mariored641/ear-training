@@ -222,6 +222,28 @@ export const CHORD_ALIASES = {
 }
 
 /**
+ * Chords with several tensions ('13b9', '7b9#11', 'm69') have no type of their own: the one tension that
+ * changes the sound most decides, in the same order as oldChordToSymbol().
+ */
+function nearestType(text) {
+  if (/^(7|9|11|13).*sus/.test(text)) return '7sus4'
+  if (/^m(6|69)$/.test(text)) return 'min6'
+  if (/^m(in)?13/.test(text)) return 'min7(9)'
+  if (/^maj(7|9|13)#5$/.test(text)) return 'Maj7aug'
+  if (/^maj(7|9|13).*#11/.test(text)) return 'Maj7#11'
+  if (/^maj(7|9|13)/.test(text)) return 'Maj7(9)'
+  if (!/^(7|9|11|13)/.test(text)) return null
+  if (text.includes('#9')) return '7(#9)'
+  if (text.includes('b9')) return '7(b9)'
+  if (text.includes('alt') || text.includes('#5')) return '7aug'
+  if (text.includes('b5')) return '7b5'
+  if (text.includes('b13')) return '7(b13)'
+  if (text.startsWith('13')) return '7(13)'
+  if (text.includes('#11')) return '7#11'
+  return '7(9)'
+}
+
+/**
  * Parse a chord symbol string like 'Dm7', 'F#maj7', 'Bb13' into
  * { rootPitch: 0-11, typeName: YamChord name }.
  *
@@ -251,6 +273,9 @@ export function parseChordSymbol(chordStr) {
   for (const [alias, name] of Object.entries(CHORD_ALIASES)) {
     if (alias.toLowerCase() === lc) return { rootPitch, typeName: name }
   }
+
+  const near = nearestType(typeStr)
+  if (near) return { rootPitch, typeName: near }
 
   // Unknown type — default to Maj
   console.warn(`YamChordMap: unknown chord type "${typeStr}" in "${chordStr}", defaulting to Maj`)

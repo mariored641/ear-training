@@ -20,6 +20,8 @@ export function oldChordToSymbol(chord) {
   const hasFlat9   = exts.includes('b9')
   const hasAdd9    = exts.includes('add9')
 
+  const has6       = exts.includes('6')
+
   let suffix
   switch (quality) {
     case 'major':
@@ -28,10 +30,14 @@ export function oldChordToSymbol(chord) {
       else if (hasMaj7)               suffix = 'maj7'
       else if (has7 && hasSharp9)     suffix = '7#9'
       else if (has7 && hasFlat9)      suffix = '7b9'
+      else if (has7 && exts.includes('alt')) suffix = '7alt'
+      else if (has7 && exts.includes('b5'))  suffix = '7b5'
+      else if (has7 && exts.includes('b13')) suffix = '7b13'
       else if (has7 && has13)         suffix = '13'
       else if (has7 && hasSharp11)    suffix = '7#11'
       else if (has7 && has9)          suffix = '9'
       else if (has7)                  suffix = '7'
+      else if (has6)                  suffix = has9 ? '69' : '6'
       else if (has9 || hasAdd9)       suffix = 'add9'
       else                            suffix = ''
       break
@@ -41,6 +47,7 @@ export function oldChordToSymbol(chord) {
       else if (has7 && has11)    suffix = 'min11'
       else if (has7 && has9)     suffix = 'm9'
       else if (has7)             suffix = 'm7'
+      else if (has6)             suffix = 'm6'
       else if (has9 || hasAdd9)  suffix = 'madd9'
       else                       suffix = 'm'
       break
@@ -57,6 +64,9 @@ export function oldChordToSymbol(chord) {
       break
     case 'minMaj7':
       suffix = has9 ? 'mmaj9' : 'mmaj7'
+      break
+    case 'power':
+      suffix = '5'
       break
     case 'sus2':
       suffix = 'sus2'
