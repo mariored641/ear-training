@@ -235,6 +235,26 @@ for (const id of KINDS) {
   })
 }
 
+test('without an ending the last bar still takes another number of repeats', async () => {
+  const run = async (first, ...presses) => {
+    const { engine, beats } = band('gen_pop_ballad', ['C'], first)
+    engine.setArrangement({ ending: 'none' })
+    let starts = 0
+    engine.onBeat = ({ loopBeat }) => {
+      if (loopBeat < 0) return
+      if (loopBeat === 0) starts++
+      if (starts === 1 && loopBeat >= 1 && presses[loopBeat - 1] !== undefined) engine.setPlannedPasses(presses[loopBeat - 1])
+    }
+    await engine.play()
+    for (let i = 0; i < 20 * beats && engine.clock.tick(); i++);
+    return engine.clock.isRunning ? 'goes on' : starts
+  }
+  assert.equal(await run(1), 1)
+  assert.equal(await run(1, 3), 3)
+  assert.equal(await run(0, 1, 0), 'goes on')
+  assert.equal(await run(0, 2, 1), 1)
+})
+
 test('the turnaround of the ending is in the key that was chosen in mid-song', async () => {
   const { engine, chart, beats } = band('gen_jazz_swing', ['C', 'C', 'C', 'C'], 1)
   let changed = false, ending = null

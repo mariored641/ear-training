@@ -99,3 +99,46 @@ test('another instrument in the middle of a cadence: the cadence is played to it
   })
   expect(quietest).toBeGreaterThan(0.005)
 })
+
+test('4A: a chord that was switched off in the settings is not asked for any more', async ({ page }) => {
+  await listen(page, {})
+  await page.addInitScript(() => { Math.random = () => 0.05 })                     // the second chord of the list: C sharp
+  await page.goto('/exercise/4a')
+  await page.locator('.chord-btn').first().waitFor()
+  await page.locator('.settings-btn, [aria-label*="ettings"]').first().click()
+  await page.locator('.quick-select-btn').first().click()                          // C major scale
+  await page.locator('.close-btn').first().click()
+  const buttons = page.locator('.chord-btn:not(.disabled)')
+  await expect(buttons).toHaveCount(6)
+  for (let i = 0; i < 6 && !await page.locator('.chord-btn.correct').count(); i++) {
+    await buttons.nth(i).click()
+    await page.waitForTimeout(650)
+  }
+  await expect(page.locator('.chord-btn.correct')).toHaveCount(1)
+})
+
+test('4A without any sound: a right answer still leads to the next question', async ({ page }) => {
+  await listen(page, {})
+  await page.route('**/audio/own-v1/**', r => r.abort())
+  await page.addInitScript(() => { Math.random = () => 0.05 })
+  await page.goto('/exercise/4a')
+  await page.locator('.chord-btn').filter({ hasText: /^C[♯#]$/ }).first().click()
+  await expect(page.locator('.chord-btn.correct')).toHaveCount(1)
+  await expect(page.locator('.progress-text')).toContainText('2', { timeout: 6000 })
+  await expect(page.locator('.chord-btn.correct')).toHaveCount(0)
+})
+
+test('4B: play pressed twice while the sound loads plays the melody once', async ({ page }) => {
+  await listen(page, {})
+  await page.addInitScript(settings => localStorage.setItem('et.state.v1.exercise-4b', JSON.stringify({ v: 1, data: { settings, activeLevel: 'custom' } })), { ...DEFAULT_SETTINGS_4B, instrument: 'guitar' })
+  await page.route('**/audio/own-v1/**', async r => { await new Promise(done => setTimeout(done, 1500)); await r.continue().catch(() => {}) })
+  await page.goto('/exercise/4b')
+  const play = page.locator('.play-btn.primary')
+  await play.click()
+  await page.waitForTimeout(200)
+  await play.click()
+  await expect.poll(async () => (await played(page)).filter(i => i === 'guitar').length, { timeout: 15000 }).toBeGreaterThan(6)
+  await page.waitForTimeout(3000)
+  expect((await played(page)).filter(i => i === 'guitar').length).toBe(8)          // two notes on each of four chords
+  await expect(play).toBeEnabled()
+})

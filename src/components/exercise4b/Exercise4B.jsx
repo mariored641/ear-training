@@ -118,7 +118,8 @@ const Exercise4B = () => {
   const playMelody = useCallback(async (melody) => {
     if (!melody) return;
 
-    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
+    const run = HarmonicAudioPlayer.run;            // a stop(), also that of a new question, ends this playback
+    if (!await HarmonicAudioPlayer.readyWith().catch(() => false)) return;
     setIsPlayingMelody(true);
     const noteDuration = 0.5; // 500ms per note (120 BPM)
 
@@ -147,6 +148,7 @@ const Exercise4B = () => {
       // Play melody note with selected instrument (guitar or piano)
       HarmonicAudioPlayer.playMelodyNote(note, noteDuration);
       await delay(noteDuration * 1000);
+      if (run !== HarmonicAudioPlayer.run) return;
     }
 
     setIsPlayingMelody(false);
@@ -160,6 +162,8 @@ const Exercise4B = () => {
     }
 
     // Reset state (but keep session statistics)
+    HarmonicAudioPlayer.stop();
+    setIsPlayingMelody(false);
     setIdentifiedPositions({});
     setColumnStatus({});
     setFeedbackMessage('');

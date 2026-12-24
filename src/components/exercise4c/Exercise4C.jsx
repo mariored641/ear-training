@@ -65,10 +65,16 @@ const Exercise4C = () => {
     }
   }, [currentQuestion]);
 
+  // A chord that was just switched off has no button any more: ask another progression
+  useEffect(() => {
+    if (currentProgression?.some(({ chord }) => !settings.availableChords[chord])) generateNewQuestion(false);
+  }, [settings.availableChords]);
+
   const generateNewQuestion = async (autoplay = true) => {
     if (!isMountedRef.current) return;
 
     // Reset state
+    HarmonicAudioPlayer.stop();
     setCurrentPositionIndex(0);
     setMarkedChords([]);
     setFeedbackMessage('');
@@ -145,7 +151,8 @@ const Exercise4C = () => {
   const playProgression = async (progression = currentProgression) => {
     if (!progression) return;
 
-    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
+    const run = HarmonicAudioPlayer.run;            // a stop(), also that of a new question, ends this playback
+    if (!await HarmonicAudioPlayer.readyWith().catch(() => false)) return;
     const chordDuration = 2.0; // 2 seconds per chord
 
     for (let i = 0; i < progression.length; i++) {
@@ -162,6 +169,7 @@ const Exercise4C = () => {
       HarmonicAudioPlayer.playChord(chordNotes, chordDuration, voicing);
 
       await delay(chordDuration * 1000 + 200); // Chord duration + gap
+      if (run !== HarmonicAudioPlayer.run) return;
     }
   };
 

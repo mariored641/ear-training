@@ -64,6 +64,11 @@ const Exercise4A = () => {
     }
   }, [currentQuestion]);
 
+  // A chord that was just switched off has no button any more: ask another one
+  useEffect(() => {
+    if (correctChord !== null && !isCorrect && !settings.availableChords[correctChord]) generateNewQuestion(false);
+  }, [settings.availableChords]);
+
   const generateNewQuestion = async (autoplay = true) => {
     if (!isMountedRef.current) return;
 
@@ -79,7 +84,8 @@ const Exercise4A = () => {
 
     // Filter out last used chord to avoid repetition
     const lastChord = usedChords[usedChords.length - 1];
-    const candidates = available.filter(chord => chord !== lastChord);
+    const others = available.filter(chord => chord !== lastChord);
+    const candidates = others.length ? others : available;
 
     // Select random chord
     const randomChord = candidates[Math.floor(Math.random() * candidates.length)];
@@ -115,15 +121,18 @@ const Exercise4A = () => {
       : preferred;
   };
 
+  /** Stop what sounds, and wait for the instrument. False when it cannot be loaded, or when something newer plays: the exercise goes on. */
+  const takeTurn = async () => {
+    HarmonicAudioPlayer.stop();
+    await delay(100);
+    return HarmonicAudioPlayer.readyWith().catch(() => false);
+  };
+
   const playC = async (voicingOverride = null) => {
     const cChord = CHORD_DEFINITIONS['C'];
     const voicing = resolveVoicing(voicingOverride !== null ? voicingOverride : settings.voicing);
 
-    // Stop any previous sounds
-    HarmonicAudioPlayer.stop();
-    await delay(100);
-
-    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
+    if (!await takeTurn()) return;
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(cChord, 1.5, voicing);
     await delay(1600); // Wait for chord to finish
@@ -136,11 +145,7 @@ const Exercise4A = () => {
     const chordNotes = CHORD_DEFINITIONS[chord];
     const voicing = resolveVoicing(voicingOverride !== null ? voicingOverride : settings.voicing);
 
-    // Stop any previous sounds
-    HarmonicAudioPlayer.stop();
-    await delay(100);
-
-    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
+    if (!await takeTurn()) return;
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(chordNotes, 1.5, voicing);
     await delay(1600); // Wait for chord to finish

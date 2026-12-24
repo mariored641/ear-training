@@ -155,7 +155,7 @@ export class BackingTrackEngineCore {
     this.onSectionChange = null // ({ section, pass, timelineBar }) → void  (generative styles)
 
     // Generative styles (kind: 'generative') — see src/lib/gen-engine/
-    this._gen         = null   // runtime: { session, started, done, metas, meta, baseTempo, scale, uiSection }
+    this._gen         = null   // runtime: { session, started, metas, meta, baseTempo, scale, uiSection }
     this._genPlan     = null   // arrangement plan (JSON) or null → auto-suggested
     this._genSeed     = 1
     this._mixerGains  = {}     // mixer fader per channel (0..1), as last set by setChannelVolume
@@ -330,7 +330,7 @@ export class BackingTrackEngineCore {
     if (beat === 0 && this._chartChanged) this._takeNewChart(at)       // edited by the student since the last bar
     const g = this._gen
     if (g) {
-      const pass = beat === 0 && g.started && !g.done ? g.session.nextPass() : null
+      const pass = beat === 0 && g.started ? g.session.nextPass() : null
       if (pass) this._startPass(pass, at)
       return
     }
@@ -1084,7 +1084,7 @@ export class BackingTrackEngineCore {
       tempo,
     })
     this._gen = {
-      session, started: false, done: false,
+      session, started: false,
       metas: new Map(), meta: null,
       baseTempo: tempo, scale: 1, uiSection: null,
     }
@@ -1118,7 +1118,6 @@ export class BackingTrackEngineCore {
 
     this._nextBeatAt = audioTime + beatDuration
     if (beat === 0) {
-      if (g.done) { this._hardStop(); return }
       const res = (!g.started && !this._skipIntro) ? g.session.countIn() : g.session.nextBar()
       g.started = true
       if (!res) { this._hardStop(); return }
@@ -1127,7 +1126,6 @@ export class BackingTrackEngineCore {
       g.meta = meta
       g.metas.set(bar, meta)
       if (g.metas.size > 8) g.metas.delete(g.metas.keys().next().value)
-      if (meta.last) g.done = true
 
       this._pendingNotes = { phrases: res.notes, windowAudioTime: audioTime, beatDuration, generative: true }
       this._windowStartProgBeat = bar * this._beatsPerBar

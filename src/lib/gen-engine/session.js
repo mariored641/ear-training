@@ -175,7 +175,7 @@ export class GenSession {
 
   /** Decide what comes after the bar that is playing: the next one, or the ending. Asked again when the plan changes before the ending. */
   _follow() {
-    if (!this._bar || this._endIdx || !['body', 'ending'].includes(this.phase)) return
+    if (!this._bar || this._endIdx) return          // nothing played yet, or the ending has begun
     this.cursor = this._advance(this._bar)
     this.phase = this.cursor ? 'body' : this._endingType() === 'none' ? 'done' : 'ending'
   }
