@@ -47,20 +47,12 @@ const Exercise4B = () => {
   const [isComplete, setIsComplete] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [isPlayingMelody, setIsPlayingMelody] = useState(false);
-  const [isAudioReady, setIsAudioReady] = useState(false);
   const [flashingButton, setFlashingButton] = useState(null); // { chordIndex, rowIndex, noteName }
 
-  // Initialize audio on mount
+  // Load the sound right away. The question does not wait for it: without a connection the play button tries again.
   useEffect(() => {
     isMountedRef.current = true;
-
-    const initAudio = async () => {
-      await HarmonicAudioPlayer.init();
-      if (isMountedRef.current) {
-        setIsAudioReady(true);
-      }
-    };
-    initAudio();
+    HarmonicAudioPlayer.init().catch(() => {});
 
     return () => {
       isMountedRef.current = false;
@@ -126,8 +118,8 @@ const Exercise4B = () => {
   const playMelody = useCallback(async (melody) => {
     if (!melody) return;
 
-    setIsPlayingMelody(true);
     if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
+    setIsPlayingMelody(true);
     const noteDuration = 0.5; // 500ms per note (120 BPM)
 
     // Play notes in melody order — read instrument per-iteration so live changes
@@ -190,10 +182,10 @@ const Exercise4B = () => {
 
   // Start new question
   useEffect(() => {
-    if (!isComplete && isAudioReady) {
+    if (!isComplete) {
       generateNewQuestion(currentQuestion > 1);
     }
-  }, [currentQuestion, isAudioReady, isComplete, generateNewQuestion]);
+  }, [currentQuestion, isComplete, generateNewQuestion]);
 
   const calculatePosition = (chordIndex, rowIndex) => {
     let position = 0;

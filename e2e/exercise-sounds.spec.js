@@ -32,6 +32,8 @@ const sounds = page => expect.poll(() => level(page), { timeout: 12000, interval
 
 test('piano exercise: plays our own piano, no other site is asked', async ({ page }) => {
   const seen = await open(page, '/exercise/M1')
+  await page.getByRole('button', { name: /Play Again/ }).waitFor()
+  await page.waitForTimeout(600)
   await page.getByRole('button', { name: /Play Again/ }).click()
   await sounds(page)
   expect([...seen.own].filter(p => p.startsWith('/audio/own-v1/piano/')).length).toBeGreaterThan(9)
@@ -123,6 +125,8 @@ for (const [route, name] of [['/exercise/F1', 'a cadence'], ['/exercise/V1', 'a 
 test('a right answer and out: the next question does not start over the next screen', async ({ page }) => {
   await open(page, '/exercise/M1')
   const play = page.getByRole('button', { name: /Play Again/ })
+  await play.waitFor()
+  await page.waitForTimeout(600)                                 // the question is written 100 ms after the page appears
   await play.click()
   await sounds(page)
   await expect(play).toBeEnabled({ timeout: 15000 })             // the question has been played

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { DEFAULT_SETTINGS_4B } from '../src/constants/harmonicDefaults.js'
 
 /** Which recordings really sound: every audio buffer remembers the file it was decoded from. */
 async function listen(page, saved) {
@@ -53,4 +54,48 @@ test('an exercise without a choice plays the piano, also after one that was left
   await press(page)
   await expect.poll(async () => (await played(page)).length, { timeout: 12000 }).toBeGreaterThan(2)
   expect(new Set(await played(page))).toEqual(new Set(['piano']))
+})
+
+test('4B opened while the guitar cannot be loaded: the question is there, and it plays when the connection is back', async ({ page }) => {
+  await listen(page, {})
+  await page.addInitScript(settings => localStorage.setItem('et.state.v1.exercise-4b', JSON.stringify({ v: 1, data: { settings, activeLevel: 'custom' } })), { ...DEFAULT_SETTINGS_4B, instrument: 'guitar' })
+  await page.route('**/audio/own-v1/guitar/**', r => r.abort())
+  await page.goto('/exercise/4b')
+  const play = page.locator('.play-btn.primary')
+  await play.waitFor()
+  await page.waitForTimeout(1000)
+  await page.unroute('**/audio/own-v1/guitar/**')
+  await play.click()
+  await expect.poll(async () => (await played(page)).filter(i => i === 'guitar').length, { timeout: 12000 }).toBeGreaterThan(3)
+})
+
+test('another instrument in the middle of a cadence: the cadence is played to its end', async ({ page }) => {
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode) {
+        const tap = this.context.createAnalyser();
+        (window.testTaps ??= []).push(tap)
+        connect.call(this, tap)
+      }
+      return connect.call(this, to, ...rest)
+    }
+  })
+  await listen(page, { 'ear-training:F0:instrument': 'guitar', 'ear-training:F0:reference': 'cadence' })
+  await page.goto('/exercise/F0')
+  await press(page)
+  await expect.poll(async () => (await played(page)).length, { timeout: 12000 }).toBeGreaterThan(5)
+  await page.waitForTimeout(150)
+  await page.getByRole('button', { name: 'Piano', exact: true }).click()
+  await page.waitForTimeout(700)
+  const quietest = await page.evaluate(async () => {            // the second and third chords
+    let low = 1
+    for (let i = 0; i < 25; i++) {
+      const loud = Math.max(...window.testTaps.map(tap => { const block = new Float32Array(tap.fftSize); tap.getFloatTimeDomainData(block); return Math.max(...block.map(Math.abs)) }))
+      low = Math.min(low, loud)
+      await new Promise(done => setTimeout(done, 40))
+    }
+    return low
+  })
+  expect(quietest).toBeGreaterThan(0.005)
 })

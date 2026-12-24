@@ -27,19 +27,19 @@ export class OwnSampler {
   constructor(buffers, options = {}) {
     this.make = () => new Tone.Sampler({ urls: buffers, ...options }).toDestination();
     this.sampler = this.make();
-    this.used = false;
+    this.until = 0;       // when the last note it was given ends, in audio time
   }
 
-  triggerAttackRelease(...args) {
-    this.used = true;
-    this.sampler.triggerAttackRelease(...args);
+  triggerAttackRelease(notes, duration, time, velocity) {
+    this.until = Math.max(this.until, this.sampler.toSeconds(time) + this.sampler.toSeconds(duration));
+    this.sampler.triggerAttackRelease(notes, duration, time, velocity);
   }
 
   silence() {
-    if (!this.used) return;
+    if (!this.until) return;
     this.dispose();
     this.sampler = this.make();
-    this.used = false;
+    this.until = 0;
   }
 
   /** Fades out first: cut in the middle of a note it would click. */
@@ -62,6 +62,7 @@ export class InstrumentChoice {
     this.wanted = 'piano';
     this.loaded = null;   // what `sampler` plays
     this.sampler = null;
+    this.leaving = new Set(); // samplers of an earlier choice that still play what they were given
     this.loading = null;
   }
 
@@ -79,7 +80,7 @@ export class InstrumentChoice {
         });
         if (instrument !== this.wanted) continue;
         if (!buffers) return;
-        this.sampler?.dispose();
+        if (this.sampler) this.retire(this.sampler);
         this.sampler = new OwnSampler(buffers, this.options(instrument));
         this.loaded = instrument;
       }
@@ -87,7 +88,25 @@ export class InstrumentChoice {
     return this.loading;
   }
 
+  /** The choice changed in the middle of a cadence: it is played to its end, and the new instrument has the next one. */
+  retire(sampler) {
+    const left = sampler.until - Tone.now();
+    if (left <= 0) {
+      sampler.dispose();
+      return;
+    }
+    this.leaving.add(sampler);
+    setTimeout(() => { if (this.leaving.delete(sampler)) sampler.dispose(); }, (left + 1) * 1000);
+  }
+
+  silence() {
+    this.sampler?.silence();
+    this.leaving.forEach(sampler => sampler.dispose());
+    this.leaving.clear();
+  }
+
   dispose() {
+    this.silence();
     this.sampler?.dispose();
     this.sampler = null;
     this.loaded = null;

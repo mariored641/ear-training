@@ -270,7 +270,7 @@ class HarmonicAudioPlayer {
    */
   stop() {
     this.run++;
-    this.sampler?.silence();
+    this.choice.silence();
     this.pianoSampler?.silence();
   }
 

@@ -214,6 +214,38 @@ for (const id of KINDS) {
   })
 }
 
+for (const id of KINDS) {
+  test(`repeats and stop also count when they are pressed in the last bar of a round (${id})`, async () => {
+    const run = async (first, press) => {
+      const { engine, beats } = band(id, ['C'], first)
+      let starts = 0, pressed = false
+      engine.onBeat = ({ loopBeat }) => {
+        if (loopBeat < 0 || !['main', 'fill'].includes(engine._playbackPhase)) return
+        if (loopBeat === 0) starts++
+        if (!pressed && loopBeat === 1) { pressed = true; press(engine) }
+      }
+      await engine.play()
+      for (let i = 0; i < 20 * beats && engine.clock.tick(); i++);
+      return engine.clock.isRunning ? 'goes on' : starts
+    }
+    assert.equal(await run(0, e => e.setPlannedPasses(1)), 1)
+    assert.equal(await run(1, e => e.setPlannedPasses(3)), 3)
+    assert.equal(await run(1, e => e.setPlannedPasses(0)), 'goes on')
+    assert.equal(await run(0, e => e.stop()), 1)
+  })
+}
+
+test('the turnaround of the ending is in the key that was chosen in mid-song', async () => {
+  const { engine, chart, beats } = band('gen_jazz_swing', ['C', 'C', 'C', 'C'], 1)
+  let changed = false, ending = null
+  engine.onBeat = ({ loopBeat }) => { if (!changed && loopBeat === 1) { changed = true; chart(['Gb', 'Gb', 'Gb', 'Gb']) } }
+  engine.onPhaseChange = ({ phase }) => { if (phase === 'ending') ending ??= engine.clock.now }
+  await engine.play()
+  for (let i = 0; i < 20 * beats && engine.clock.tick(); i++);
+  const bass = engine.events.filter(n => n.ch === 1 && n.on > ending - 0.05).sort((x, y) => x.on - y.on)
+  assert.equal(bass[0].pitch % 12, 8, 'A flat, the second degree of G flat')
+})
+
 test('practice mode still finds its rounds after an edit in the last bar', async () => {
   const { engine, chart, beats } = band('tpl_dreamy_d_mixo', ['C', 'C'])
   const announced = []

@@ -45,20 +45,12 @@ const Exercise4C = () => {
   const [totalIdentifications, setTotalIdentifications] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
-  const [isAudioReady, setIsAudioReady] = useState(false);
   const [positionAttempts, setPositionAttempts] = useState({}); // Track attempts per position
 
-  // Initialize audio on mount
+  // Load the sound right away. The question does not wait for it: without a connection the play button tries again.
   useEffect(() => {
     isMountedRef.current = true;
-
-    const initAudio = async () => {
-      await HarmonicAudioPlayer.init();
-      if (isMountedRef.current) {
-        setIsAudioReady(true);
-      }
-    };
-    initAudio();
+    HarmonicAudioPlayer.init().catch(() => {});
 
     return () => {
       isMountedRef.current = false;
@@ -68,10 +60,10 @@ const Exercise4C = () => {
 
   // Start new question
   useEffect(() => {
-    if (!isComplete && isAudioReady) {
+    if (!isComplete) {
       generateNewQuestion(currentQuestion > 1);
     }
-  }, [currentQuestion, isAudioReady]);
+  }, [currentQuestion]);
 
   const generateNewQuestion = async (autoplay = true) => {
     if (!isMountedRef.current) return;

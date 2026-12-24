@@ -118,7 +118,7 @@ class AudioPlayer {
    */
   stop() {
     this.run++;
-    this.choice.sampler?.silence();
+    this.choice.silence();
   }
 
   /**
