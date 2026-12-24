@@ -150,6 +150,7 @@ export class GenSession {
     this.t = 0
     this._endIdx = 0
     this._endPlan = null
+    this._bar = null                // cursor of the bar that is playing
     this.phase = 'body'
     this.cursor = this._firstCursor(0)
   }
@@ -162,11 +163,34 @@ export class GenSession {
     if (bars.length !== this.bars.length) return false
     this.bars = bars
     this.endChord = endingChord(bars)
+    if (!this._endIdx) this._endPlan = null       // its turnaround belongs to the old chords
     return true
   }
 
   /** Finish the current pass, then play the ending. */
-  requestEnd() { this.endRequested = true }
+  requestEnd() {
+    this.endRequested = true
+    this._follow()
+  }
+
+  /** Decide what comes after the bar that is playing: the next one, or the ending. Asked again when the plan changes before the ending. */
+  _follow() {
+    if (!this._bar || this._endIdx) return          // nothing played yet, or the ending has begun
+    this.cursor = this._advance(this._bar)
+    this.phase = this.cursor ? 'body' : this._endingType() === 'none' ? 'done' : 'ending'
+  }
+
+  /** Another number of passes. The one that is playing is always finished. */
+  setPasses(n) {
+    this.totalPasses = n
+    this._follow()
+  }
+
+  /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
+  nextPass() {
+    const c = this.cursor
+    return this.phase === 'body' && c && c.pass > (this._lastPass ?? 0) ? c.pass : null
+  }
 
   /** Synthetic intro section, or null. */
   _autoIntro() {
@@ -376,10 +400,10 @@ export class GenSession {
     const next = this._advance(cur)
     const next2 = next ? this._advance(next) : null
     const out = this._genBar(cur, next, next2)
-    this.cursor = next
     this.t++
     this._lastPass = cur.pass
-    if (!next) this.phase = this._endingType() === 'none' ? 'done' : 'ending'
+    this._bar = cur
+    this._follow()
     if (this.phase === 'done') out.meta.last = true
     return out
   }

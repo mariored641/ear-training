@@ -150,3 +150,244 @@ test('changing the style mid-song starts the new one cleanly, and leaving the pa
   expect(await page.evaluate(() => window.testNotes.length), 'no more notes after leaving').toBe(count)
   expect(await level()).toBeLessThan(.02)
 })
+
+test('pedal steel: the ballad loads it and bends one string while the other rings', async ({ page }) => {
+  test.setTimeout(60000)
+  const packs = new Set()
+  page.on('response', r => { if (r.url().endsWith('.sf3') && r.ok()) packs.add(r.url().slice(-11)) })
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testSteel = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (/^midiNoteO/.test(message?.method ?? '') && message.args[0] === 4) window.testSteel.push({ on: message.method === 'midiNoteOn', key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Nashville Ballad' }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  // Keys below 40 are the slides (src/lib/style-engine/pedalSteel.js).
+  await expect.poll(() => page.evaluate(() => window.testSteel.some(n => n.on && n.key < 40)), { timeout: 40000 }).toBe(true)
+  const notes = await page.evaluate(() => window.testSteel)
+  const slide = notes.findIndex(n => n.on && n.key < 40), from = notes[slide].key + 49
+  expect(notes.slice(0, slide + 1).some(n => n.on && n.key === from)).toBe(true)       // the string it was bent from
+  const held = new Set()
+  for (const n of notes.slice(0, slide)) n.on ? held.add(n.key) : held.delete(n.key)
+  held.delete(from)
+  expect(held.size).toBe(1)                                                             // the other string still rings
+  expect([...packs]).toContain('000-107.sf3')
+})
+
+test('practice mode: the band is in the new key from the first bar of the round, together with the screen', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    localStorage.setItem('et.state.v1.backing-practice', JSON.stringify({ v: 1, data: { tempoEnabled: false, tempoAmount: 5, tempoEvery: 1, transposeEnabled: true, transposeSemitones: 2, transposeEvery: 1 } }))
+    window.testBass = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'midiNoteOn' && message.args[0] === 1) window.testBass.push({ t: performance.now(), key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Funk' }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  // The first chord on the screen turns from C to D: which note did the bass play around that moment?
+  await expect(page.locator('.chord-bar-btn .chord-name').first()).toHaveText(/^D(?!b)/, { timeout: 25000 })
+  const turned = await page.evaluate(() => performance.now())
+  await page.waitForTimeout(400)
+  const bass = await page.evaluate(() => window.testBass)
+  const downbeat = bass.filter(n => Math.abs(n.t - turned) < 400).sort((a, b) => Math.abs(a.t - turned) - Math.abs(b.t - turned))[0]
+  expect(downbeat.key % 12).toBe(2)
+  expect(bass[0].key % 12).toBe(0)
+})
+
+test('ambient: a pad chosen first is as loud as one chosen after a band', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    const create = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () { return window.testAnalyser = create.call(this) }
+  })
+  await page.goto('/backing-tracks')
+  const listen = async style => {
+    await page.locator('.bp-style-name').click()
+    await page.locator('.bp-genre-item').filter({ hasText: style }).first().click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(1500)
+    const rms = await page.evaluate(async () => {
+      const block = new Float32Array(window.testAnalyser.fftSize)
+      let sum = 0, n = 0
+      for (let i = 0; i < 60; i++) { window.testAnalyser.getFloatTimeDomainData(block); for (const v of block) { sum += v * v; n++ } await new Promise(r => setTimeout(r, 40)) }
+      return Math.sqrt(sum / n)
+    })
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
+    for (let i = 0; i < 2 && await stop.isVisible().catch(() => false); i++) { await stop.click().catch(() => {}); await page.waitForTimeout(200) }
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20000 })
+    return 20 * Math.log10(rms)
+  }
+  const first = await listen('Warm Pad')
+  await listen('Sunset Strip')
+  const after = await listen('Warm Pad')
+  expect(first).toBeGreaterThan(-24)
+  expect(Math.abs(first - after)).toBeLessThan(1.5)
+})
+
+test('trying style after style does not pile up instruments, and an earlier style still plays when it comes back', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testLoads = { load: 0, unload: 0 }
+    const create = AudioContext.prototype.createAnalyser
+    AudioContext.prototype.createAnalyser = function () { return window.testAnalyser = create.call(this) }
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'loadSFont') window.testLoads.load++
+          if (message?.method === 'unloadSFont') window.testLoads.unload++
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.goto('/backing-tracks')
+  const play = async label => {
+    await page.locator('.bp-style-name').click()
+    await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(3500)
+    const peak = await page.evaluate(async () => {
+      const block = new Float32Array(window.testAnalyser.fftSize)
+      let peak = 0
+      for (let i = 0; i < 40; i++) { window.testAnalyser.getFloatTimeDomainData(block); for (const v of block) peak = Math.max(peak, Math.abs(v)); await new Promise(r => setTimeout(r, 40)) }
+      return peak
+    })
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
+    for (let i = 0; i < 2 && await stop.isVisible().catch(() => false); i++) { await stop.click().catch(() => {}); await page.waitForTimeout(150) }
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20000 })
+    expect(peak, `${label} sounds`).toBeGreaterThan(0.05)
+  }
+  for (const label of ['Sunset Strip', 'Mambo', 'Bluegrass', 'Bebop', 'Sunset Strip']) await play(label)
+  const { load, unload } = await page.evaluate(() => window.testLoads)
+  console.log('instruments loaded', load, 'and let go', unload)
+  expect(unload).toBeGreaterThan(0)
+  expect(load - unload).toBeLessThan(20)
+})
+
+/** Every note the app sends to the synth, and packs that take their time. */
+async function openSlow(page, slowMs) {
+  await page.addInitScript(() => {
+    localStorage.setItem('ear-training:language', 'en')
+    window.testNotes = []
+    const Node = window.AudioWorkletNode
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, options) {
+        super(ctx, name, options)
+        const post = this.port.postMessage.bind(this.port)
+        this.port.postMessage = (message, ...rest) => {
+          if (message?.method === 'midiNoteOn') window.testNotes.push({ ch: message.args[0], key: message.args[1] })
+          return post(message, ...rest)
+        }
+      }
+    }
+  })
+  await page.route('**/*.sf3', async r => { await new Promise(done => setTimeout(done, slowMs)); await r.continue().catch(() => {}) })
+  await page.goto('/backing-tracks')
+}
+const notes = page => page.evaluate(() => window.testNotes.length)
+
+test('leaving while a style is still loading: the band does not start on the next screen', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 2500)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.waitForTimeout(800)
+  await page.evaluate(() => { history.pushState({}, '', '/positions'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.waitForTimeout(9000)
+  expect(await notes(page)).toBe(0)
+})
+
+test('another style chosen while the first one loads: the new one plays, once', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 1500)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.waitForTimeout(500)
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: 'Bluegrass' }).first().click()      // the style without drums
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => notes(page), { timeout: 15000 }).toBeGreaterThan(30)
+  await page.waitForTimeout(4000)
+  const played = await page.evaluate(() => window.testNotes.slice(20))
+  expect(played.filter(n => n.ch === 9 && [35, 36, 38, 42].includes(n.key)), 'no drummer of the first style').toEqual([])
+})
+
+const pick = async (page, label) => {
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
+  await expect(page.locator('.bp-style-name')).toContainText(label)
+}
+
+for (const label of ['Funk', 'Jazz Waltz']) {
+  test(`another key chosen in mid-song: the band goes with the screen (${label})`, async ({ page }) => {
+    test.setTimeout(60000)
+    await openSlow(page, 0)
+    await pick(page, label)
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await expect.poll(() => page.evaluate(() => window.testNotes.filter(n => n.ch !== 9).length), { timeout: 20000 }).toBeGreaterThan(20)
+    await page.locator('.bp-info-btn').first().click()
+    await page.locator('.bp-transpose-key').filter({ hasText: /^(G♭|Gb|F♯|F#)$/ }).click()
+    await page.waitForTimeout(3500)                         // the bar that is playing, and the look-ahead
+    const from = await notes(page)
+    await page.waitForTimeout(6000)
+    const keys = await page.evaluate(from => window.testNotes.slice(from).filter(n => n.ch !== 9).map(n => n.key % 12), from)
+    expect(keys.length).toBeGreaterThan(10)
+    // G flat major shares only two notes with C major
+    expect(keys.filter(k => [0, 2, 4, 7, 9].includes(k)).length / keys.length).toBeLessThan(0.2)
+  })
+}
+
+test('a saved pad opened while a band plays: the band is gone', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 0)
+  await pick(page, 'Warm Pad')
+  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByRole('button', { name: 'My Progressions' }).click()
+  await page.getByRole('button', { name: 'Save current progression' }).click()
+  await page.getByPlaceholder('Progression name…').fill('Evening pad')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Evening pad')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await pick(page, 'Funk')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => notes(page), { timeout: 25000 }).toBeGreaterThan(40)
+  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByRole('button', { name: 'My Progressions' }).click()
+  await page.getByText('Evening pad').click()
+  await page.waitForTimeout(3000)
+  const from = await notes(page)
+  await page.waitForTimeout(9000)
+  const after = await page.evaluate(from => window.testNotes.slice(from), from)
+  expect(after.length, 'the pad plays').toBeGreaterThan(2)
+  expect(after.filter(n => n.ch === 9 || n.ch === 1), 'no drums, no bass').toEqual([])
+})

@@ -66,6 +66,7 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 0:89 | Warm Pad | 406 | our synthesis | Ten detuned oscillators, sub, ensemble and hall |
 | 0:105 | Banjo | 406 | CC0 recording: ganjo, banjo-pick | A real banjo, note by note, up to four takes per key, with a metal finger pick |
 | 0:106 | Mandolin | 328 | CC0 recording: strumstick, banjo-pick | Short steel strings in pairs on a small body, for bluegrass chops |
+| 0:107 | Pedal Steel | 640 | CC0 recording: fsbs-direct | Solid-body guitar under a volume pedal; keys 0-39 slide down onto the note, 96-127 slide up |
 | 128:0 | Studio Kit | 1458 | CC0 recording: jazzkit, vcsl | Boston studio kit, more kick and close snare, short cross-stick, every General MIDI key |
 | 128:16 | Rock Kit | 1433 | CC0 recording: rockkit, jazzkit, vcsl | 24-inch kick, snare and toms hit hard in a room, Boston hats and cymbals |
 | 128:24 | Electronic Kit | 382 | our synthesis | clean modern 808/909 kicks & toms, bridged-T + clap snares, stereo studio polish, 6-osc metallic hats |
@@ -73,7 +74,7 @@ Set `CSF_REPO_ROOT` to an up-to-date checkout when the repository around this fo
 | 128:40 | Brush Kit | 1339 | CC0 recording: brushkit, jazzkit, vcsl | Brushes: taps, slaps and real circular stirs |
 | 128:48 | Latin Kit | 1961 | CC0 recording: jazzkit, vcsl | Light kit, full percussion, hand technique on congas and bongos |
 
-36 instruments, 23.6 MB together.
+37 instruments, 24.3 MB together.
 <!-- /packs -->
 
 `generator/` holds the synthesis edition of 2026-12-20. Its writer, `generator/sf3.py`, is the one everything uses. `generator/build.py` refuses to overwrite packs listed in `generator/masters.json`, which today is all of them.

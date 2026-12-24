@@ -25,7 +25,7 @@
 | [ganjo](https://github.com/sfzinstruments/ganjo/tree/ccff5cd5cd3b513873a48994c07724d9d3c39e1c) | Six-string banjo | Banjo | CC0-1.0 |
 | [vcsl](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) | Pianos, vibraphone, bells and hand percussion | Studio Grand, Studio Kit, Rock Kit, Jazz Kit, Brush Kit, Latin Kit | CC0-1.0 |
 | [vsco](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) | Orchestral strings, brass and woodwinds | String Section, Brass Section | CC0-1.0 |
-| [fsbs-direct](https://github.com/freepats/electric-guitar-FSBS-direct/tree/4c1d54601836c3e1a262b0bb0f3dea0c0a881ad3) | Electric guitar, direct, pickup selection noted per file | Overdrive Guitar, Distortion Guitar | CC0-1.0 |
+| [fsbs-direct](https://github.com/freepats/electric-guitar-FSBS-direct/tree/4c1d54601836c3e1a262b0bb0f3dea0c0a881ad3) | Electric guitar, direct, pickup selection noted per file | Overdrive Guitar, Distortion Guitar, Pedal Steel | CC0-1.0 |
 | [meta-steel](https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889) | Steel-string acoustic guitar, six strings chromatic, 3 dynamics | Steel Acoustic Guitar | CC0-1.0 |
 | [meta-nylon](https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889) | Classical guitar, six strings, two picked dynamics and one with fingers | Nylon Guitar | CC0-1.0 |
 | [meta-bass](https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889) | Fender Jazz Bass through a REDDI and an Ampeg V4: pick, finger and vintage | Finger Bass, Pick Bass | CC0-1.0 |

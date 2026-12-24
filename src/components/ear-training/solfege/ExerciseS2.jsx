@@ -4,6 +4,8 @@ import NotationCard from '../shared/NotationCard';
 import { useStoredState } from '../shared/useStoredState';
 import audioPlayer from '../../../utils/AudioPlayer';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
+import { pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: 'שלב 1 — הבדל ברור (4 תווים)' },
@@ -64,6 +66,7 @@ function degreesToNotes(degrees) {
 }
 
 const ExerciseS2 = () => {
+  useInstrument('piano');
   const [reference, setReference] = useStoredState('ear-training:S2:reference', 'note');
   const generateQuestion = useCallback((level) => {
     const correct = makeMelody(level);
@@ -91,16 +94,16 @@ const ExerciseS2 = () => {
     if (ref === 'cadence') {
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
       await harmonicAudioPlayer.playCadence('PAC', 'C', null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (ref === 'chord') {
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
       const { CHORD_DEFINITIONS } = await import('../../../constants/harmonicDefaults');
       const tonicNotes = CHORD_DEFINITIONS['C'];
       if (tonicNotes) harmonicAudioPlayer.playChord(tonicNotes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (ref === 'note') {
       await audioPlayer.playNote('C4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
     const notes = degreesToNotes(q.melody);
     await audioPlayer.playSequence(notes, 110);

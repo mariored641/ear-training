@@ -19,6 +19,7 @@ import { getMelody } from '../../utils/melodyGeneration';
 import { checkNotePosition } from '../../utils/fretboardCalculations';
 import { DEFAULT_EXERCISE2_SETTINGS } from '../../constants/defaults';
 import './Exercise2.css';
+import { later } from '../../utils/pageSounds';
 
 const Exercise2 = () => {
   const { t } = useTranslation();
@@ -81,7 +82,7 @@ const Exercise2 = () => {
 
       // Play melody automatically only if autoPlay is true
       if (autoPlay) {
-        setTimeout(() => {
+        later(() => {
           // Only play if not already playing
           if (!isPlayingRef.current && currentMelodyRef.current) {
             isPlayingRef.current = true;
@@ -131,7 +132,7 @@ const Exercise2 = () => {
           }
         }));
 
-        setTimeout(() => {
+        later(() => {
           setSessionState(prev => ({ ...prev, highlightedNote: null }));
         }, 1000);
       }
@@ -199,7 +200,7 @@ const Exercise2 = () => {
 
       if (allMarked) {
         // Melody complete
-        setTimeout(() => {
+        later(() => {
           if (sessionState.currentQuestion >= settings.numQuestions) {
             setSessionState(prev => ({ ...prev, isComplete: true }));
           } else {
@@ -208,7 +209,7 @@ const Exercise2 = () => {
               ...prev,
               currentQuestion: nextQuestion
             }));
-            setTimeout(() => loadNewMelody(true, nextQuestion), 100);
+            later(() => loadNewMelody(true, nextQuestion), 100);
           }
         }, 1000);
       } else {
@@ -285,7 +286,7 @@ const Exercise2 = () => {
       highlightedNote: null,
       noteAttempts: {}
     });
-    setTimeout(() => loadNewMelody(), 100);
+    later(() => loadNewMelody(), 100);
   };
 
   const handleLevelChange = (id) => {
@@ -360,7 +361,7 @@ const Exercise2 = () => {
       });
 
       // Play melody after state update
-      setTimeout(() => {
+      later(() => {
         if (!isPlayingRef.current && currentMelodyRef.current) {
           isPlayingRef.current = true;
           playMelody(currentMelodyRef.current).finally(() => {

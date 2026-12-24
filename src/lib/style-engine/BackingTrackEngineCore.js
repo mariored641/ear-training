@@ -42,6 +42,8 @@
  * Callbacks:
  *   engine.onBeat        = ({ beat, bar, chord, loopBeat }) => ...
  *   engine.onChordChange = ({ from, to, bar, beat }) => ...
+ *   engine.onBeforePass  = ({ pass }) => ...   before the first notes of another round are written:
+ *                          the last moment for a new key or tempo (practice mode)
  */
 
 import {
@@ -64,6 +66,7 @@ import { hasTrackMix, GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../
 const isBarStyle = style => style?.kind === 'generative' || hasTrackMix(style)
 import { resolveTransportBeat } from '../arpeggioLookahead.js'
 import { joinPowerChords, STRUM_SECONDS } from './powerChords.js'
+import { slideKeys } from './pedalSteel.js'
 
 // ─── AccType → SoundFontPlayer MIDI channel ───────────────────────────────────
 // AccType names come from ChordEngine (BASS, CHORD1, RHYTHM, …)
@@ -93,7 +96,7 @@ function sameChord(a, b) {
 export class BackingTrackEngineCore {
   /**
    * @param {object} io  { init, isReady, resumeAudio, now, noteOn, noteOff,
-   *                       allNotesOff, setGain, setChannelVolume, createClock, hasPowerChords? }
+   *                       allNotesOff, setGain, setChannelVolume, createClock, hasPowerChords?, hasPedalSteel? }
    */
   constructor(io) {
     this._io = io
@@ -118,7 +121,10 @@ export class BackingTrackEngineCore {
 
     // Playback phase state machine: 'stopped' | 'intro' | 'main' | 'fill' | 'ending'
     this._playbackPhase  = 'stopped'
-    this._pendingStop    = false  // user pressed stop, waiting for ending
+    this._pendingStop    = false  // user pressed stop, or all rounds were played: waiting for ending
+    this._plannedPasses  = 0      // rounds of the chart before the ending (0 = until stopped)
+    this._chartChanged   = false  // a new chart that the next bar has to take over
+    this._run            = 0      // a stop cancels a play() that still waits for the audio to wake up
     this._skipIntro      = false  // skip style Intro part (when count-in is disabled)
     this._introOffsetBeats = 0   // progBeat at which the main section starts (after intro)
 
@@ -133,6 +139,7 @@ export class BackingTrackEngineCore {
     this._beatAnchor     = null
     this._soundingAnchor = null
     this._noteTimers     = []
+    this._releases       = new Set()  // note-offs still to come, see _rescaleReleases()
     this._partLoopCount  = 0
     this._lastChord      = null
 
@@ -144,13 +151,13 @@ export class BackingTrackEngineCore {
     this.onBeat        = null   // ({ beat, bar, chord, loopBeat }) → void
     this.onChordChange = null   // ({ from, to, bar, beat }) → void
     this.onPhaseChange = null   // ({ phase, partName }) → void
+    this.onBeforePass    = null // ({ pass }) → void  before the first notes of round `pass` (1, 2, …) are written
     this.onSectionChange = null // ({ section, pass, timelineBar }) → void  (generative styles)
 
     // Generative styles (kind: 'generative') — see src/lib/gen-engine/
-    this._gen         = null   // runtime: { session, started, done, metas, meta, baseTempo, scale, uiSection }
+    this._gen         = null   // runtime: { session, started, metas, meta, baseTempo, scale, uiSection }
     this._genPlan     = null   // arrangement plan (JSON) or null → auto-suggested
     this._genSeed     = 1
-    this._genPasses   = 0      // planned passes through the form (0 = until stop)
     this._mixerGains  = {}     // mixer fader per channel (0..1), as last set by setChannelVolume
     this._progression = []     // raw [{ symbol, beats }] as given to setChordProgression
     this._noteTokens  = new Map()
@@ -180,8 +187,9 @@ export class BackingTrackEngineCore {
     this._powerChannels = new Set(channels)
   }
 
-  /** The notes of one channel in one beat, with power chords joined where the instrument has them. */
-  _playedNotes(channel, notes, beatDuration) {
+  /** The notes of one channel in one beat, on the special keys of its instrument: slides and whole power chords. */
+  _playedNotes(channel, played, beatDuration) {
+    const notes = this._io.hasPedalSteel?.(channel) === false ? played : slideKeys(played)
     if (!this._powerChannels.has(channel) || this._io.hasPowerChords?.() === false) return notes
     return joinPowerChords(notes, STRUM_SECONDS / beatDuration)
   }
@@ -234,6 +242,8 @@ export class BackingTrackEngineCore {
    * @param {Array} progression  [{ symbol: 'Dm7', beats: 4 }, ...]
    */
   setChordProgression(progression) {
+    const now = this._progression
+    if (now.length === progression.length && now.every((c, i) => c.symbol === progression[i].symbol && c.beats === progression[i].beats)) return
     let cursor = 0
     this._chordItems = progression.map(item => {
       const chord     = parseChordSymbol(item.symbol)
@@ -243,6 +253,7 @@ export class BackingTrackEngineCore {
     })
     this._totalProgBeats = cursor
     this._progression = progression.map(item => ({ symbol: item.symbol, beats: item.beats }))
+    this._chartChanged = Boolean(this._clock)
     this._gen?.session.setProgression(this._progression)
   }
 
@@ -263,9 +274,10 @@ export class BackingTrackEngineCore {
     this._genSeed = seed
   }
 
-  /** Tell the arranger how many passes are planned (0 = loop until stopped). */
+  /** How many times to play the chart before the ending (0 = until stopped). */
   setPlannedPasses(n) {
-    this._genPasses = Number.isFinite(n) && n > 0 ? n : 0
+    this._plannedPasses = Number.isFinite(n) && n > 0 ? n : 0
+    this._gen?.session.setPasses(this._plannedPasses)
   }
 
   /** Override humanization config (use PRESETS.jazz etc. from Humanizer.js). */
@@ -275,6 +287,7 @@ export class BackingTrackEngineCore {
 
   /** Override tempo (updates live if playing). */
   setTempo(bpm) {
+    this._rescaleReleases(this._tempo / bpm)
     this._tempo = bpm
     if (this._gen) {
       this._gen.baseTempo = bpm
@@ -283,6 +296,72 @@ export class BackingTrackEngineCore {
       return
     }
     if (this._clock) this._clock.setTempo(bpm)
+  }
+
+  /**
+   * Held notes are measured in beats. After a change of tempo their ends move with the beats still to come,
+   * or a long note rings into the next chord (faster) or leaves a hole (slower).
+   */
+  _rescaleReleases(ratio) {
+    if (!this._clock || !Number.isFinite(ratio) || ratio === 1) return
+    const now = this._io.now()
+    const from = Math.max(now, this._nextBeatAt ?? now)      // the beat under way keeps its length
+    this._moveReleases(end => (end > from ? from + (end - from) * ratio : end))
+  }
+
+  /** Give the notes that still ring another end: move(end, start) → end, in audio time. */
+  _moveReleases(move) {
+    const now = this._io.now()
+    for (const r of this._releases) {
+      const at = move(r.at, r.start)
+      if (at === r.at) continue
+      r.at = at
+      clearTimeout(r.timer)
+      r.timer = setTimeout(r.end, Math.max(0, (at - now) * 1000))
+      this._noteTimers.push(r.timer)
+    }
+  }
+
+  /**
+   * Called just before a beat gets its length and its notes. A new round of the chart starts here: practice mode may
+   * give it another key or tempo, or it is one more than was asked for and the ending comes instead.
+   */
+  _beforeBeat(beat, bar, at) {
+    if (beat === 0 && this._chartChanged) this._takeNewChart(at)       // edited by the student since the last bar
+    const g = this._gen
+    if (g) {
+      const pass = beat === 0 && g.started ? g.session.nextPass() : null
+      if (pass) this._startPass(pass, at)
+      return
+    }
+    if (this._pendingStop || !this._chartPosition(beat, bar).newRound) return
+    this._pass++
+    if (this._plannedPasses && this._pass >= this._plannedPasses) this._pendingStop = true
+    else this._startPass(this._pass, at)
+  }
+
+  /** The app may change key or tempo here. */
+  _startPass(pass, at) {
+    this.onBeforePass?.({ pass })
+    if (!this._chartChanged) return
+    this._takeNewChart(at)
+    this._pendingNotes = null         // a round in another key starts its pattern again
+  }
+
+  /** From this bar on the new chords count: what still rings in the old ones ends, and the rest of the pattern is written again. */
+  _takeNewChart(at) {
+    this._chartChanged = false
+    this._moveReleases((end, start) => (end > at ? Math.max(at, start + 0.03) : end))
+    if (this._pendingNotes) this._pendingNotes.tempo = null
+  }
+
+  /** Where a beat falls in the chart, and whether a new round starts with it. */
+  _chartPosition(beat, bar) {
+    if (this._playbackPhase === 'intro') return { loopBeat: 0, newRound: false }   // the chart starts after the count-in
+    const beats = bar * this._beatsPerBar + beat - this._introOffsetBeats
+    const loopBeat = beats % this._totalProgBeats
+    const playing = this._playbackPhase === 'main' || this._playbackPhase === 'fill'
+    return { loopBeat, newRound: playing && beats > 0 && this._prevLoopBeat > loopBeat }
   }
 
   /** Set master output gain (0.0 – 10.0). */
@@ -361,7 +440,9 @@ export class BackingTrackEngineCore {
     }
 
     // Ensure AudioContext is running (browsers require a user gesture first)
+    const run = this._run
     await this._io.resumeAudio()
+    if (run !== this._run) return       // stopped, or the student has left the page, meanwhile
 
     // A soft stop may still be waiting for its ending: two clocks must never feed one engine.
     if (this._clock) this._hardStop()
@@ -377,6 +458,7 @@ export class BackingTrackEngineCore {
     this._clock.setTempo(this._tempo)
     this._clock.setTimeSignature(this._beatsPerBar)
 
+    this._clock.onBeforeBeat = ({ beat, bar, audioTime }) => this._beforeBeat(beat, bar, audioTime)
     this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
       this._onScheduleBeat(beat, bar, audioTime, beatDuration)
     }
@@ -396,6 +478,9 @@ export class BackingTrackEngineCore {
   _resetForPlay() {
     // Reset runtime state
     this._noteTimers              = []
+    this._releases.clear()
+    this._pass                    = 0
+    this._chartChanged            = false
     this._noteTokens.clear()
     this._partLoopCount           = 0
     this._mainPartIdx             = 0
@@ -446,11 +531,13 @@ export class BackingTrackEngineCore {
   }
 
   _hardStop() {
+    this._run++
     this._clock?.stop()
     this._clock = null
 
     this._noteTimers.forEach(clearTimeout)
     this._noteTimers   = []
+    this._releases.clear()
     this._pendingNotes = null
     this._playbackPhase = 'stopped'
     this._pendingStop   = false
@@ -499,26 +586,19 @@ export class BackingTrackEngineCore {
     if (this._playbackPhase === 'stopped') return
 
     const progBeat = bar * this._beatsPerBar + beat
+    this._nextBeatAt = audioTime + beatDuration
 
-    // During intro, loopBeat is meaningless — use 0 as placeholder
-    // After intro, offset by intro length so the progression starts at beat 0
-    const effectiveBeat = progBeat - this._introOffsetBeats
-    const loopBeat = this._playbackPhase === 'intro'
-      ? 0
-      : (effectiveBeat % this._totalProgBeats)
-
-    // Detect progression-loop boundary (loopBeat wrapped back to 0)
-    const isProgBoundary = (this._prevLoopBeat > loopBeat && effectiveBeat > 0 && this._playbackPhase !== 'intro')
+    const { loopBeat, newRound } = this._chartPosition(beat, bar)
     this._prevLoopBeat = loopBeat
 
     // partBeat: beats elapsed since the current window started.
     const partBeat = progBeat - this._windowStartProgBeat
 
     // ── Handle phase transitions at progression boundaries ──────────
-    if (isProgBoundary && (this._playbackPhase === 'main' || this._playbackPhase === 'fill')) {
+    if (newRound) {
       this._progressionLoopCount++
 
-      // Soft stop requested → play ending
+      // Soft stop requested, or all rounds played → play ending
       if (this._pendingStop) {
         this._pendingPartAdvance = false
         this._startEnding()
@@ -541,7 +621,7 @@ export class BackingTrackEngineCore {
 
     // ── Fill in the last bar(s) of the loop, before a part change ───
     // (an arranger plays the fill leading INTO the next section, not on its downbeat)
-    if (!isProgBoundary && this._playbackPhase === 'main' && !this._pendingStop &&
+    if (!newRound && this._playbackPhase === 'main' && !this._pendingStop &&
         this._progressionLoopCount === this._progressionLoopsPerPart - 1) {
       const fillName = this._nextFillName()
       const fillSize = fillName
@@ -973,11 +1053,18 @@ export class BackingTrackEngineCore {
 
     // Drums don't need noteOff (GM percussion is self-decaying)
     if (channel !== DRUM_CHANNEL) {
-      const offId = setTimeout(() => {
-        if (guard && this._noteTokens.get(key) !== token) return
-        this._io.noteOff(channel, note.pitch)
-      }, offDelay)
-      this._noteTimers.push(offId)
+      const release = {
+        start: noteOnAt,
+        at: noteOffAt,
+        end: () => {
+          this._releases.delete(release)
+          if (guard && this._noteTokens.get(key) !== token) return
+          this._io.noteOff(channel, note.pitch)
+        },
+      }
+      release.timer = setTimeout(release.end, offDelay)
+      this._releases.add(release)
+      this._noteTimers.push(release.timer)
     }
   }
 
@@ -993,11 +1080,11 @@ export class BackingTrackEngineCore {
       beatsPerBar: this._beatsPerBar,
       plan:        this._genPlan,
       seed:        this._genSeed,
-      passes:      this._genPasses,
+      passes:      this._plannedPasses,
       tempo,
     })
     this._gen = {
-      session, started: false, done: false,
+      session, started: false,
       metas: new Map(), meta: null,
       baseTempo: tempo, scale: 1, uiSection: null,
     }
@@ -1010,6 +1097,7 @@ export class BackingTrackEngineCore {
     this._clock = this._io.createClock()
     this._clock.setTempo(tempo)
     this._clock.setTimeSignature(this._beatsPerBar)
+    this._clock.onBeforeBeat = ({ beat, bar, audioTime }) => this._beforeBeat(beat, bar, audioTime)
     this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
       this._onScheduleBeatGen(beat, bar, audioTime, beatDuration)
     }
@@ -1028,8 +1116,8 @@ export class BackingTrackEngineCore {
     const g = this._gen
     if (!g || this._playbackPhase === 'stopped') return
 
+    this._nextBeatAt = audioTime + beatDuration
     if (beat === 0) {
-      if (g.done) { this._hardStop(); return }
       const res = (!g.started && !this._skipIntro) ? g.session.countIn() : g.session.nextBar()
       g.started = true
       if (!res) { this._hardStop(); return }
@@ -1038,7 +1126,6 @@ export class BackingTrackEngineCore {
       g.meta = meta
       g.metas.set(bar, meta)
       if (g.metas.size > 8) g.metas.delete(g.metas.keys().next().value)
-      if (meta.last) g.done = true
 
       this._pendingNotes = { phrases: res.notes, windowAudioTime: audioTime, beatDuration, generative: true }
       this._windowStartProgBeat = bar * this._beatsPerBar

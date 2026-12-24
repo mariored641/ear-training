@@ -138,9 +138,13 @@ Production: https://ear-training-rose.vercel.app
 - **משימות פתוחות של האוצרות** (לפי הסדר): `docs/style-curation.md` → "Round 2". להעיף Chart Pop (קודם למפות 8 טראקי שיעורים), להוריד את הקולות מ-Jazz Swing, לתקן מעבר B→C ב-Slow Blues (C ישר מול A/B/D בטריולות), גרוב גיטרה מתפתח ב-16 Beat Ballad. אחר כך: MIDI ארוך מ-BIAB על CMaj7.
 - לוח האזנה (מקומי, לא בגיט): `node scripts/render-audition.mjs` → `listening/audition/`, שרת: `node scripts/audition-server.mjs` (launch: `audition`, פורט 5199), דירוגים ב-`ratings.json`
 - Audio engine: BackingTrackEngine (FluidSynth WASM + Custom SF3 + native JSON style format)
-- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs`: 36 חבילות SF3 (מהדורת 23.12.2026, אושרה על ידי מריו ובאוויר; [מה השתנה ולמה](custom-soundfont-v1/docs/RELEASE-2026-12-23.md)), 100% שלנו: רק הקלטות CC0 וסינתזה עצמית. אסור להכניס CC-BY, ‏GPL או צליל שעבר דרך תוסף מסחרי (`unit-tests/backingSound.test.js` בודק). `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite, אז אחרי התקנת חבילות מפעילים מחדש את שרת הפיתוח. JJazzLab נשמר להשוואה.
+- **ספריית הסאונד הפעילה** ב־`custom-soundfont-v1/packs`: 37 חבילות SF3 (מהדורת 23.12.2026, אושרה על ידי מריו ובאוויר; [מה השתנה ולמה](custom-soundfont-v1/docs/RELEASE-2026-12-23.md)), 100% שלנו: רק הקלטות CC0 וסינתזה עצמית. אסור להכניס CC-BY, ‏GPL או צליל שעבר דרך תוסף מסחרי (`unit-tests/backingSound.test.js` בודק). `scripts/custom-soundfont.mjs` מפיק כתובת לפי התוכן בזמן הפעלת Vite, אז אחרי התקנת חבילות מפעילים מחדש את שרת הפיתוח. JJazzLab נשמר להשוואה.
 - **הדרך לרמקול:** מנוע ← `lib/style-engine/powerChords.js` (שורש+קווינטה באוברדרייב/דיסטורשן = תו אחד על מקש שורש+48) ← FluidSynth בחלל של הספרייה ← `lib/soundfont/masterBus.js` (AudioWorklet: איזון, קומפרסור, לימיטר ‎-1dBFS) ← analyser. הייצוא לווידאו עובר אותה שרשרת (`SFP.masterRecording`).
   - `constants/drumKits.js`: ערכת תופים לכל סגנון (bank 128: ‏0 סטודיו, 16 רוק, 32 ג'אז, 40 מברשות, 48 לטיני). `constants/styleLoudness.js`: תיקון עוצמה לכל סגנון (נמדד ב־`python custom-soundfont-v1/tools/loudness.py --write`) וחימום קל ללהקות הגיטרה (`WARM_STYLES`). **סגנון חדש צריך שורה בשניהם.**
+  - `lib/style-engine/pedalSteel.js`: פדל סטיל (0:107), תו עם `slide` נשלח למקש שגולש אליו. `lib/style-engine/ambient.js`: סגנונות האמביינט, בלי עיבוד.
+  - שינוי סולם או טמפו בין סיבובים: רק ב־`engine.onBeforePass`, לפני שהתווים נכתבים. ב־`onBeat` זה כבר מאוחר.
+  - אקורדים אל המנוע רק דרך `chartForBand(chords, beatsPerBar)`: תיבה על המסך = תיבה של הלהקה, גם ב־3/4 עם שני אקורדים (`chordBeats` ב־`utils/backingState.js`). שינוי של אקורד או סולם באמצע נגינה נכנס בתיבה הבאה, בכל סוגי הסגנונות (`engine.setChordProgression`).
+  - מספר החזרות (`engine.setPlannedPasses`) נספר במנוע, בכל סוגי הסגנונות. כל `await` בתוך `play()` ב־hook צריך אחריו `if (cancelled()) return false`, אחרת הלהקה מתחילה לנגן אחרי שהתלמיד כבר יצא.
   - `lib/style-engine/latinKit.js`: ארבעה סגנונות ימאהה נכתבו לקיט לטיני וממופים מחדש בטעינה.
   - ספרייה בלי קיט מסוים או בלי פסנתר עומד (0:3) נופלת לקיט הרגיל ולכנף (`presetOrFallback` ב־SoundFontRegistry).
   - קול סולו: להישאר עד קלידה 87 ב־0:29 וב־0:30 (‏88–111 הם אקורדי פאוור שלמים). ערוץ 10 (בספירה מ־0) פנוי. כיפוף: RPN 0 דרך `SFP.midiControl`.
@@ -233,11 +237,17 @@ Production: https://ear-training-rose.vercel.app
 
 | חטיבה | Player | סמפלים |
 |---|---|---|
-| שמיעה מוזיקלית — מלודי/סולפז'/גיטרה | `utils/AudioPlayer.js` | Salamander piano + gleitz guitar |
-| שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | Salamander piano + gleitz guitar |
+| שמיעה מוזיקלית — מלודי/סולפז'/גיטרה | `utils/AudioPlayer.js` | פסנתר וגיטרה שלנו (`constants/ownSamples.js`) |
+| שמיעה מוזיקלית — הרמוניה/פונקציונלי/תנועת קול | `utils/HarmonicAudioPlayer.js` | פסנתר וגיטרה שלנו (`constants/ownSamples.js`) |
 | קצב | `utils/RhythmAudioPlayer.js` | Tone.js synths (click/woodblock) |
-| הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock / bass / drums |
+| הכתבה ריתמית | `utils/rhythmTrainingAudio.js` | woodblock (סינתזה) / בס ותופים שלנו |
 | באקינג טראקס + ריאקטיבי | `lib/style-engine/BackingTrackEngine.js` + `lib/soundfont/SoundFontPlayer.js` | Custom SF3 packs (FluidSynth WASM + libsndfile) |
+
+**צלילי התרגילים** (`public/audio/own-v1`, ‏1.1MB): 14 תווי פסנתר, 13 גיטרה, 10 בס ו־12 תופים, מנוגנים מהספרייה שלנו ב־`python custom-soundfont-v1/recorded/exercises.py`. שום צליל לא נטען מאתר אחר (`unit-tests/ownSamples.test.js` בודק). שינוי צליל = שם תיקייה חדש, כי הדפדפן שומר את הקבצים לשנה. הפעלת אודיו רק דרך `utils/startAudio.js`: אחרי רענון הדפדפן חוסם קול עד הנגיעה הראשונה.
+
+**צליל שייך למסך שהתחיל אותו** (`utils/pageSounds.js`): בתרגיל לא כותבים `setTimeout` לפני נגינה אלא `later(fn, ms)` או `await pause(ms)`, והם מתים כשעוזבים את המסך. נגן חדש נרשם ב־`onLeavePage`. סמפלים מנגנים דרך `OwnSampler` ולא דרך `Tone.Sampler`: ב־Tone אי אפשר לעצור תו שכבר תוזמן.
+
+**הכלי שעל המסך הוא הכלי שנשמע:** כל תרגיל קורא ל־`useInstrument(instrument)` (`utils/useInstrument.js`). תרגיל בלי בחירה קורא ל־`useInstrument('piano')`, כי כולם חולקים שני נגנים.
 
 ---
 

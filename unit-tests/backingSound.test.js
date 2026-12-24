@@ -9,6 +9,9 @@ import { remapLatinKit, LATIN_KIT_CHANNEL, LATIN_KEYS, HAND_TO_GM } from '../src
 import { drumKitFor, DRUM_KITS, KIT } from '../src/constants/drumKits.js'
 import { STYLE_TRIM_DB, WARM_DB, masterForStyle } from '../src/constants/styleLoudness.js'
 import { MasterBus } from '../src/lib/soundfont/masterBus.js'
+import { countClicks } from '../src/lib/soundfont/clicks.js'
+import { BandSession } from '../src/lib/band/session.js'
+import { PEDAL_STEEL, slideKeys } from '../src/lib/style-engine/pedalSteel.js'
 import { GENRE_CATALOG } from '../src/data/backingStyleCatalog.js'
 import { BAND_STYLES } from '../src/lib/band/styles.js'
 import { OfflineEngine } from '../src/lib/style-engine/OfflineEngine.js'
@@ -187,7 +190,7 @@ test('every pack can be heard: none was levelled down to silence', () => {
 })
 
 test('loudness: every catalogue style has a measured trim in range', () => {
-  for (const id of styleIds.filter(s => !s.startsWith('ambient_'))) {
+  for (const id of styleIds) {
     assert.ok(id in STYLE_TRIM_DB, `${id}: run custom-soundfont-v1/tools/loudness.py --write`)
     assert.ok(STYLE_TRIM_DB[id] >= -6 && STYLE_TRIM_DB[id] <= 9)
   }
@@ -242,5 +245,48 @@ test('library: every pack states how it was made, from CC0 sources that are pinn
     assert.ok(['CC0 recording', 'our synthesis'].includes(p.made), `${key}: ${p.made}`)
     assert.equal(p.made === 'CC0 recording', p.sources.length > 0, key)
     for (const id of p.sources) assert.ok(sources[id], `${key} names an unknown source ${id}`)
+  }
+})
+
+test('click monitor: bright percussion is no click, a lost block is one', () => {
+  const RATE = 48000, block = new Float32Array(2048)
+  let seed = 7
+  const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1
+  for (let i = 0; i < block.length; i++) block[i] = 0.5 * noise() * Math.exp(-i / 900) + 0.2 * Math.sin(2 * Math.PI * 110 * i / RATE)
+  assert.equal(countClicks(block), 0)
+  const music = Float32Array.from({ length: 2048 }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 220 * (i < 1024 ? i : i + 77) / RATE))
+  assert.equal(countClicks(music), 1)
+})
+
+// ── pedal steel ──
+
+test('pedal steel: slides go to their own keys, everything else stays', () => {
+  const plain = [{ pitch: 67, velocity: 80 }]
+  assert.equal(slideKeys(plain), plain)
+  assert.deepEqual(slideKeys([{ pitch: 66, slide: 1, velocity: 80 }, { pitch: 69, slide: -2, velocity: 80 }, ...plain]).map(n => n.pitch), [18, 117, 67])
+})
+
+test('pedal steel: the common string rings through the bend, the other one is not picked again, chords never bleed', () => {
+  const style = BAND_STYLES.find(s => s.tracks.some(t => t.program === PEDAL_STEEL))
+  const channel = 'ch' + style.tracks.find(t => t.program === PEDAL_STEEL).channel
+  for (const chart of ['D', 'Dm7', 'D G', 'D A Bm G']) {
+    const session = new BandSession({ style, progression: chart.split(' ').map(symbol => ({ symbol, beats: 4 })), passes: 0, seed: 3 })
+    let slides = 0
+    for (let bar = 0; bar < 32; bar++) {
+      const notes = session.nextBar().notes[channel] ?? []
+      for (const n of notes.filter(n => n.slide)) {
+        slides++
+        assert.equal(n.slide, 1)
+        const before = notes.find(m => m.pitch === n.pitch + 1 && m.position < n.position)
+        assert.ok(Math.abs(before.position + before.duration - n.position) < 1e-6, 'the bent string hands over without a gap')
+        const common = notes.find(m => m !== before && m.position < n.position && m.position + m.duration > n.position + 0.5)
+        assert.ok(common, 'the other string rings on')
+      }
+      for (const n of notes) {
+        assert.ok(n.pitch >= 48 && n.pitch <= 87, `key ${n.pitch} exists with both slides`)
+        assert.ok(n.position + n.duration <= 4.001, 'nothing rings into the next bar')
+      }
+    }
+    assert.ok(chart === 'Dm7' || slides > 0, chart)
   }
 })

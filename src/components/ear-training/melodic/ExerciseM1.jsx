@@ -14,6 +14,8 @@ import audioPlayer from '../../../utils/AudioPlayer';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
 import { formatNoteName } from '../../../i18n/musicTerms';
+import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const PC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
@@ -101,7 +103,7 @@ function pickNote(notes, tonic, bag) {
   return { noteName: PC[pc], noteWithOct: PC[pc] + noteOct, interval: iv };
 }
 
-const delay = (ms) => new Promise(r => setTimeout(r, ms));
+const delay = pause;
 
 const ExerciseM1 = () => {
   const navigate = useNavigate();
@@ -116,6 +118,7 @@ const ExerciseM1 = () => {
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
   const [displayMode, setDisplayMode] = useState(remembered.displayMode || 'degrees');
   const [instrument, setInstrument] = useStoredState('ear-training:M1:instrument', 'piano');
+  useInstrument(instrument, 'piano');   // the piano gives the key
   const [reference, setReference] = useState(remembered.reference ?? null);
   const [activeChips, setActiveChips] = useState(Array.isArray(remembered.activeChips) ? remembered.activeChips : []);
   useRemember('exercise-m1', 1, { numQuestions, displayMode, reference, activeChips });
@@ -157,10 +160,9 @@ const ExerciseM1 = () => {
     if (isPlayingRef.current) return;
     isPlayingRef.current = true;
     setPlaying(true);
-    const { effectiveRef: ref, instrument: inst, cfg: c } = stateRef.current;
+    const { effectiveRef: ref, cfg: c } = stateRef.current;
     try {
       if (!audioPlayer.initialized) await audioPlayer.init();
-      if (audioPlayer.currentInstrument !== inst) await audioPlayer.setInstrument(inst);
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
 
       if (ref === 'cadence') {
@@ -181,7 +183,7 @@ const ExerciseM1 = () => {
       // ref === 'none': play only the note, no reference
       await audioPlayer.playNote(note.noteWithOct, 1.0);
     } finally {
-      setTimeout(() => { isPlayingRef.current = false; setPlaying(false); }, 200);
+      later(() => { isPlayingRef.current = false; setPlaying(false); }, 200);
     }
   };
 
@@ -216,7 +218,7 @@ const ExerciseM1 = () => {
     setDone(false);
     setCorrectNote(null);
     setSelected(null);
-    const tid = setTimeout(() => loadQuestion(false), 100);
+    const tid = later(() => loadQuestion(false), 100);
     return () => clearTimeout(tid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, numQuestions]);
@@ -248,9 +250,9 @@ const ExerciseM1 = () => {
     setFeedback(isOk ? 'correct' : 'wrong');
     if (isOk && !attempted) setFirstTry(p => p + 1);
     setAttempted(true);
-    setTimeout(() => setFeedback(null), 600);
+    later(() => setFeedback(null), 600);
     if (isOk) {
-      setTimeout(async () => {
+      later(async () => {
         if (questionIndex + 1 >= numQuestions) { setDone(true); }
         else { setQuestionIndex(p => p + 1); await loadQuestion(); }
       }, 800);
@@ -264,7 +266,7 @@ const ExerciseM1 = () => {
           levels={LEVELS} currentLevel={level} onLevelChange={setLevel}
           storageKey={storageKey} onBack={() => navigate('/category/ear-training/melodic')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(loadQuestion,100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(loadQuestion,100); }}
           onBack={() => navigate('/category/ear-training/melodic')}
           levelLabel={LEVELS.find(l => l.number === level)?.label} />
       </>

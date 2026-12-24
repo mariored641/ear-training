@@ -11,6 +11,8 @@ import { readLastState, useRemember } from '../../../utils/lastState';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
+import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 649-659 ────────────────────────────────────
 const LEVELS = [
@@ -140,14 +142,14 @@ async function playNormal(q) {
   if (q.type === 'sequence') {
     for (const n of q.notes) {
       harmonicAudioPlayer.playNote(n, 1.5);
-      await new Promise(r => setTimeout(r, 1700));
+      await pause(1700);
     }
   } else if (q.type === 'single') {
     harmonicAudioPlayer.playNote(q.bassNote, 2.0);
-    await new Promise(r => setTimeout(r, 2100));
+    await pause(2100);
   } else if (q.type === 'chord') {
     harmonicAudioPlayer.playChord(q.notes, 2.0, 'arpeggiated');
-    await new Promise(r => setTimeout(r, 2200));
+    await pause(2200);
   }
 }
 
@@ -156,15 +158,15 @@ async function playEmphasis(q) {
   if (q.type === 'sequence') {
     for (const n of q.notes) {
       harmonicAudioPlayer.playNote(n, 2.0);
-      await new Promise(r => setTimeout(r, 2200));
+      await pause(2200);
     }
   } else if (q.type === 'single') {
     harmonicAudioPlayer.playNote(q.bassNote, 3.0);
-    await new Promise(r => setTimeout(r, 3100));
+    await pause(3100);
   } else if (q.type === 'chord') {
     // Bass note only
     harmonicAudioPlayer.playNote(q.bassNote, 3.0);
-    await new Promise(r => setTimeout(r, 3100));
+    await pause(3100);
   }
 }
 
@@ -179,6 +181,7 @@ const ExerciseV1 = () => {
     defaultValue: LEVELS.find(l => l.number === level)?.label
   });
   const [instrument, setInstrument]    = useStoredState('ear-training:V1:instrument', 'piano');
+  useInstrument(instrument);
   const [reference, setReference]      = useStoredState('ear-training:V1:reference', 'cadence');
   const remembered = readLastState('exercise-v1', 1, { numQuestions: 10 });
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
@@ -195,28 +198,21 @@ const ExerciseV1 = () => {
   const lastQKeyRef = useRef(null);
   stateRef.current = { level, instrument, reference };
 
-  const handleInstrumentChange = async (val) => {
-    setInstrument(val);
-    if (harmonicAudioPlayer.initialized) {
-      await harmonicAudioPlayer.setInstrument(val);
-    }
-  };
-
   const playReference = async () => {
     const { reference: ref } = stateRef.current;
     if (ref === 'none') return;
     if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
     if (ref === 'cadence') {
       await harmonicAudioPlayer.playCadence('PAC', 'C', null, 'major', 0.7);
-      await new Promise(r => setTimeout(r, 200));
+      await pause(200);
     } else if (ref === 'chord') {
       const { CHORD_DEFINITIONS } = await import('../../../constants/harmonicDefaults');
       const notes = CHORD_DEFINITIONS['C'];
       if (notes) harmonicAudioPlayer.playChord(notes, 0.8, 'strummed');
-      await new Promise(r => setTimeout(r, 1000));
+      await pause(1000);
     } else if (ref === 'note') {
       harmonicAudioPlayer.playNote('C4', 1.0);
-      await new Promise(r => setTimeout(r, 1100));
+      await pause(1100);
     }
   };
 
@@ -245,7 +241,7 @@ const ExerciseV1 = () => {
   useEffect(() => {
     setQuestionIndex(0); setFirstTry(0); setDone(false);
     lastQKeyRef.current = null;
-    const tid = setTimeout(() => generate(false), 100);
+    const tid = later(() => generate(false), 100);
     return () => clearTimeout(tid);
   }, [level, numQuestions]);
 
@@ -256,11 +252,11 @@ const ExerciseV1 = () => {
     setFeedback(ok ? 'correct' : 'wrong');
     if (ok && !attempted) setFirstTry(p => p + 1);
     setAttempted(true);
-    setTimeout(() => setFeedback(null), 600);
+    later(() => setFeedback(null), 600);
     if (ok) {
-      setTimeout(() => {
+      later(() => {
         if (questionIndex + 1 >= numQuestions) setDone(true);
-        else { setQuestionIndex(p => p + 1); setTimeout(generate, 100); }
+        else { setQuestionIndex(p => p + 1); later(generate, 100); }
       }, 800);
     }
   };
@@ -272,7 +268,7 @@ const ExerciseV1 = () => {
           currentLevel={level} onLevelChange={setLevel} storageKey={storageKey}
           onBack={() => navigate('/category/ear-training/voice-leading')} />
         <SessionSummary total={numQuestions} firstTry={firstTry}
-          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); setTimeout(generate, 100); }}
+          onRetry={() => { setQuestionIndex(0); setFirstTry(0); setDone(false); later(generate, 100); }}
           onBack={() => navigate('/category/ear-training/voice-leading')}
           levelLabel={localizedLevel} />
       </>
@@ -329,7 +325,7 @@ const ExerciseV1 = () => {
         <QuestionsCounter value={numQuestions} onChange={setNumQuestions} min={3} max={20} />
         <BinaryToggle label={t('common.instrument')}
           options={[{ value:'piano', label:t('common.piano') }, { value:'guitar', label:t('common.guitar') }]}
-          value={instrument} onChange={handleInstrumentChange} />
+          value={instrument} onChange={setInstrument} />
         <BinaryToggle label={t('common.reference')}
           options={[
             { value: 'cadence', label: t('common.cadence') },

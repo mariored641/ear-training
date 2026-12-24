@@ -57,21 +57,25 @@ def measure(trims, secs):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--write', action='store_true'); ap.add_argument('--seconds', type=float, default=40)
+    ap.add_argument('--styles', default='', help='only these, comma separated; the others keep their value')
     a = ap.parse_args()
-    styles = sorted(p.stem for p in (ROOT / '.work/stems').glob('*.json') if not p.stem.startswith('zz'))
-    trims = {s: 0.0 for s in styles}
+    f = APP / 'src/constants/styleLoudness.js'
+    table = {k: float(v) for k, v in re.findall(r'^  (\w+): (-?[\d.]+),', f.read_text(encoding='utf8'), re.M)}
+    every = sorted(p.stem for p in (ROOT / '.work/stems').glob('*.json') if not p.stem.startswith('zz'))
+    styles = [s for s in every if s in a.styles.split(',')] if a.styles else every
+    trims = {s: table.get(s, 0.0) for s in styles}                  # start from the table in use: mostly one round is enough
     for r in range(ROUNDS + 1):
         res = measure(trims, a.seconds)
         L = np.array([v[0] for v in res.values()])
-        print(f'round {r}: loudness {L.min():.1f} to {L.max():.1f} LUFS, mean {L.mean():.1f}; highest peak {max(v[1] for v in res.values()):.2f} dBFS', flush=True)
-        if r == 0:
-            print('  as it is:', ', '.join(f'{s} {v[0]:.1f}' for s, v in sorted(res.items(), key=lambda x: x[1][0])))
-        if r < ROUNDS:
-            trims = {s: float(np.clip(trims[s] + TARGET - res[s][0], LOW, HIGH)) for s in styles}
+        off = {s: v[0] for s, v in res.items() if abs(v[0] - TARGET) > .3 and LOW < trims[s] < HIGH}
+        print(f'round {r}: loudness {L.min():.1f} to {L.max():.1f} LUFS, mean {L.mean():.1f}; highest peak {max(v[1] for v in res.values()):.2f} dBFS; {len(off)} to correct', flush=True)
+        if not off or r == ROUNDS:
+            break
+        trims.update({s: float(np.clip(trims[s] + TARGET - res[s][0], LOW, HIGH)) for s in off})
     print('  left over:', ', '.join(f'{s} {v[0]:.1f}' for s, v in res.items() if abs(v[0] - TARGET) > .5) or 'nothing over 0.5 dB')
     if a.write:
-        f = APP / 'src/constants/styleLoudness.js'
         t = f.read_text(encoding='utf8')
-        body = ''.join(f'  {s}: {trims[s]:.1f},\n' for s in styles)
+        table.update(trims)
+        body = ''.join(f'  {s}: {table[s]:.1f},\n' for s in sorted(table) if s in every)
         f.write_text(re.sub(r'(STYLE_TRIM_DB = Object\.freeze\(\{\n).*?(\}\))', lambda m: m[1] + body + m[2], t, flags=re.S), encoding='utf8', newline='\n')
         print('written', f)

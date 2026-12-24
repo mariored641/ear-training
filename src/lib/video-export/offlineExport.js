@@ -17,7 +17,7 @@ import { loadStyleById } from '../style-engine/StyleLoader.js'
 import { PRESETS as HUMAN_PRESETS } from '../style-engine/Humanizer.js'
 import * as SFP from '../soundfont/SoundFontPlayer.js'
 import {
-  GENRE_CATALOG, templateSounds, presetsForGenre, channelProgramsForGenre, oldChordToSymbol, usedChannelsOfStyle,
+  GENRE_CATALOG, templateSounds, presetsForGenre, channelProgramsForGenre, chartForBand, usedChannelsOfStyle,
   powerChordChannels, registerStyleInstruments, styleMaster, CHANNEL_KEY_TO_INDEX, DEFAULT_VOLUMES,
 } from '../../components/backing-tracks/useBackingTrackEngine.js'
 import { drumKitFor } from '../../constants/drumKits.js'
@@ -26,7 +26,7 @@ import { drawFrame, createAssets } from './renderFrame.js'
 import { sanitizeSettings, RESOLUTIONS } from './exportPlan.js'
 
 export const TAIL_SEC = 1.5          // let the last notes ring out (live exporter waits ~0.9 s)
-const MASTER_GAIN = 1.5              // same as useBackingTrackEngine.play()
+const MASTER_GAIN = SFP.SYNTH_GAIN   // same as useBackingTrackEngine.play()
 
 // Band arrangements use the bar scheduler. Keep its count-in, repetition
 // boundaries, final hit and channel assignments identical to live playback.
@@ -37,6 +37,7 @@ function driveBand(engine, tempo, repetitions, maxSec) {
   offline.setChordProgression(engine._progression)
   offline.setPlannedPasses(repetitions)
   if (SFP.getCurrentLibrary()?.powerChords) offline.setPowerChordChannels(engine._powerChannels)
+  offline._io.hasPedalSteel = () => !!SFP.getCurrentLibrary()?.pedalSteel
   const beats = []
   let currentBar = 0
   offline.onBeat = ({ beat, loopBeat, pass = 0 }) => {
@@ -143,7 +144,7 @@ export async function prepareEngine({ genre, tempo, chords }) {
   SFP.setMasterStyle(styleMaster(genre))
   engine.setPowerChordChannels(powerChordChannels(genre, style))
   engine.setTempo(tempo)
-  engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar })))
+  engine.setChordProgression(chartForBand(chords, beatsPerBar))
   engine.setSkipIntro(false)
   return { engine, style, beatsPerBar }
 }

@@ -1,6 +1,10 @@
 import * as Tone from 'tone';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS, getInversion, getChordWithTensions } from '../constants/harmonicDefaults';
 import { getCadence } from '../constants/cadenceDefinitions';
+import { PIANO } from '../constants/ownSamples';
+import { InstrumentChoice, OwnSampler, loadSet } from './ownSampler';
+import { onLeavePage, onThisPage, pause } from './pageSounds';
+import { isAudioAwake, startAudio } from './startAudio';
 
 function resolveChordNotes(chord) {
   if (Array.isArray(chord)) return chord;
@@ -17,106 +21,35 @@ function resolveChordNotes(chord) {
  */
 class HarmonicAudioPlayer {
   constructor() {
-    this.initialized = false;
-    this.instrument = 'piano';
-    this.sampler = null; // For chords and single notes (4A, 4C)
-    this.melodySampler = null; // For melody notes (4B)
+    // For chords and single notes. The guitar stands out above the piano chords.
+    this.choice = new InstrumentChoice(instrument => ({ release: 1, volume: instrument === 'guitar' ? 3 : 0 }));
     this.pianoSampler = null; // Always available for chords
+    this.run = 0; // stop() cancels what still waits for its sound
+    onLeavePage(() => this.stop());
   }
 
-  async init() {
-    if (this.initialized) return;
-
-    await Tone.start();
-
-    // Load piano sampler for chords (always available)
-    await this.loadPianoSampler();
-
-    // Load main instrument
-    await this.loadInstrument(this.instrument);
-
-    this.initialized = true;
+  /** The instrument asked for last: 'piano' | 'guitar' */
+  get instrument() {
+    return this.choice.wanted;
   }
 
-  async loadPianoSampler() {
-    if (this.pianoSampler) {
-      this.pianoSampler.dispose();
-    }
-
-    this.pianoSampler = new Tone.Sampler({
-      urls: {
-        C4: 'C4.mp3',
-        'D#4': 'Ds4.mp3',
-        'F#4': 'Fs4.mp3',
-        A4: 'A4.mp3',
-      },
-      baseUrl: 'https://tonejs.github.io/audio/salamander/',
-      release: 1
-    }).toDestination();
-
-    // Reduce chord volume to let melody stand out
-    this.pianoSampler.volume.value = -8;
-
-    await Tone.loaded();
+  get sampler() {
+    return this.choice.sampler;
   }
 
-  /**
-   * Load instrument sampler
-   * @param {string} instrument - 'piano' | 'guitar'
-   */
-  async loadInstrument(instrument) {
-    console.log('[HarmonicAudioPlayer] Loading instrument:', instrument);
-    this.instrument = instrument;
+  /** Awake, and loaded with the instrument asked for last? Exercises call init() before playing when it is not. */
+  get initialized() {
+    return isAudioAwake() && this.pianoSampler !== null && this.choice.ready;
+  }
 
-    // Dispose old sampler
-    if (this.sampler) {
-      console.log('[HarmonicAudioPlayer] Disposing old sampler');
-      this.sampler.dispose();
-      this.sampler = null;
-    }
+  /** The sounds load at once; the audio itself may have to wait for the first touch. */
+  init() {
+    return onThisPage(Promise.all([startAudio(), this.loadPiano(), this.choice.load()]));
+  }
 
-    if (instrument === 'piano') {
-      console.log('[HarmonicAudioPlayer] Creating piano sampler');
-      // Piano sampler with good harmonic clarity
-      this.sampler = new Tone.Sampler({
-        urls: {
-          C4: 'C4.mp3',
-          'D#4': 'Ds4.mp3',
-          'F#4': 'Fs4.mp3',
-          A4: 'A4.mp3',
-        },
-        baseUrl: 'https://tonejs.github.io/audio/salamander/',
-        release: 1
-      }).toDestination();
-
-      await Tone.loaded();
-      console.log('[HarmonicAudioPlayer] Piano sampler loaded');
-    } else if (instrument === 'guitar') {
-      console.log('[HarmonicAudioPlayer] Creating guitar sampler');
-      // Guitar sampler - using gleitz soundfonts (acoustic nylon guitar)
-      this.sampler = new Tone.Sampler({
-        urls: {
-          'E2': 'E2.mp3',
-          'A2': 'A2.mp3',
-          'D3': 'D3.mp3',
-          'G3': 'G3.mp3',
-          'B3': 'B3.mp3',
-          'E4': 'E4.mp3'
-        },
-        baseUrl: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/',
-        release: 1
-      }).toDestination();
-
-      // Boost guitar volume to stand out above chords
-      this.sampler.volume.value = 3;
-
-      await Tone.loaded();
-      console.log('[HarmonicAudioPlayer] Guitar sampler loaded');
-    }
-
-    // Update melody sampler reference
-    this.melodySampler = this.sampler;
-    console.log('[HarmonicAudioPlayer] Melody sampler updated, current instrument:', this.instrument);
+  async loadPiano() {
+    const buffers = await loadSet(PIANO);
+    this.pianoSampler ??= new OwnSampler(buffers, { release: 1, volume: -8 }); // soft: the melody stands out
   }
 
   /**
@@ -124,7 +57,8 @@ class HarmonicAudioPlayer {
    * @param {string} instrument - 'piano' | 'guitar'
    */
   async setInstrument(instrument) {
-    await this.loadInstrument(instrument);
+    this.choice.wanted = instrument;
+    if (!this.initialized) await this.init();
   }
 
   /**
@@ -145,10 +79,7 @@ class HarmonicAudioPlayer {
    * @param {number} time - When to play (Tone.js time)
    */
   playMelodyNote(note, duration = 1.5, time = undefined) {
-    // Use melody sampler if available, otherwise use main sampler
-    const samplerToUse = this.melodySampler || this.sampler;
-    if (!samplerToUse) return;
-    samplerToUse.triggerAttackRelease(note, duration, time);
+    this.playNote(note, duration, time);
   }
 
   /**
@@ -260,10 +191,7 @@ class HarmonicAudioPlayer {
    * @returns {Promise<void>}
    */
   async playCadence(type = 'PAC', tonic = 'C', instrument = null, mode = 'major', chordDuration = 1.2) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const chordNames = getCadence(type, tonic, mode);
     let t = Tone.now();
     chordNames.forEach((name, i) => {
@@ -273,7 +201,14 @@ class HarmonicAudioPlayer {
       t += chordDuration + 0.05;
     });
     const total = chordNames.length * (chordDuration + 0.05);
-    return new Promise(res => setTimeout(res, total * 1000));
+    return pause(total * 1000);
+  }
+
+  /** Awake and loaded with this instrument? False when stop() was called meanwhile: the student has left or moved on. */
+  async readyWith(instrument) {
+    const run = this.run;
+    await this.setInstrument(instrument ?? this.instrument);
+    return run === this.run;
   }
 
   /**
@@ -283,10 +218,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { voicing, duration, instrument }
    */
   async playInversion(chordName, inversion = 0, { voicing = 'strummed', duration = 1.5, instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const notes = getInversion(chordName, inversion);
     if (!notes) return;
     this.playChord(notes, duration, voicing);
@@ -299,10 +231,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { chordDuration, instrument }
    */
   async playWithEmphasis(progression, voice = 'bass', { chordDuration = 1.4, instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     if (!progression?.length) return;
     let t = Tone.now();
     progression.forEach(item => {
@@ -320,7 +249,7 @@ class HarmonicAudioPlayer {
       t += chordDuration + 0.05;
     });
     const total = progression.length * (chordDuration + 0.05);
-    return new Promise(res => setTimeout(res, total * 1000));
+    return pause(total * 1000);
   }
 
   /**
@@ -330,10 +259,7 @@ class HarmonicAudioPlayer {
    * @param {object} opts - { duration, voicing, instrument }
    */
   async playWithTensions(rootChord, tensions = [], { duration = 2.0, voicing = 'strummed', instrument = null } = {}) {
-    if (!this.initialized) await this.init();
-    if (instrument && instrument !== this.instrument) {
-      await this.setInstrument(instrument);
-    }
+    if (!await this.readyWith(instrument)) return;
     const notes = getChordWithTensions(rootChord, tensions);
     if (!notes) return;
     this.playChord(notes, duration, voicing);
@@ -343,12 +269,9 @@ class HarmonicAudioPlayer {
    * Stop all sounds
    */
   stop() {
-    if (this.sampler) {
-      this.sampler.releaseAll();
-    }
-    if (this.pianoSampler) {
-      this.pianoSampler.releaseAll();
-    }
+    this.run++;
+    this.choice.silence();
+    this.pianoSampler?.silence();
   }
 
   /**
@@ -356,16 +279,9 @@ class HarmonicAudioPlayer {
    */
   dispose() {
     this.stop();
-    if (this.sampler) {
-      this.sampler.dispose();
-      this.sampler = null;
-    }
-    if (this.pianoSampler) {
-      this.pianoSampler.dispose();
-      this.pianoSampler = null;
-    }
-    this.melodySampler = null;
-    this.initialized = false;
+    this.choice.dispose();
+    this.pianoSampler?.dispose();
+    this.pianoSampler = null;
   }
 }
 

@@ -1,5 +1,5 @@
 import { usePersistentState } from '../../../utils/lastState';
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import MultipleChoiceShell from '../shared/MultipleChoiceShell';
 import BinaryToggle from '../shared/BinaryToggle';
@@ -8,6 +8,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { loadStoredLevel } from '../shared/LevelNavigator';
 import { getChordLabel, TERMINOLOGY_TOGGLE_OPTIONS } from '../../../constants/chordTerminology';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: "מז'ור-מינור / שביעי" },
@@ -61,14 +62,11 @@ const ROOTS = ['C','D','E','F','G','A'];
 const ExerciseH3 = () => {
   const { t, i18n } = useTranslation();
   const [instrument, setInstrument] = useStoredState('ear-training:H3:instrument', 'piano');
+  useInstrument(instrument);
   const [advancement, setAdvancement] = useStoredState('ear-training:H3:advancement', 'auto');
   const [termMode, setTermMode] = useStoredState('ear-training:H3:termMode', 'hebrew');
   const [currentLevel, setCurrentLevel] = useState(() => loadStoredLevel('ear-training:H3:level', 1));
   const [chipsByLevel, setChipsByLevel] = usePersistentState('exercise-h3', 'chipsByLevel', {});
-
-  useEffect(() => {
-    if (harmonicAudioPlayer.setInstrument) harmonicAudioPlayer.setInstrument(instrument);
-  }, [instrument]);
 
   const terminologyMode = (i18n.resolvedLanguage || i18n.language) === 'en' && termMode === 'hebrew'
     ? 'english'

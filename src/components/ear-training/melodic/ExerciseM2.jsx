@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import MultipleChoiceShell from '../shared/MultipleChoiceShell';
 import { useStoredState } from '../shared/useStoredState';
 import audioPlayer from '../../../utils/AudioPlayer';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const PC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
@@ -151,9 +152,8 @@ function generateForLevel(level, t) {
 const ExerciseM2 = () => {
   const { t } = useTranslation();
   const [instrument, setInstrument] = useStoredState('ear-training:M2:instrument', 'piano');
+  useInstrument(instrument);
   const [advancement, setAdvancement] = useStoredState('ear-training:M2:advancement', 'auto');
-
-  useEffect(() => { audioPlayer.setInstrument(instrument); }, [instrument]);
 
   const generateQuestion = useCallback((level) => generateForLevel(level, t), [t]);
 

@@ -105,6 +105,7 @@ export class BackingTrackClock {
       const beat      = this._nextBeat
       const bar       = this._nextBar
       const audioTime = this._nextBeatTime
+      this.onBeforeBeat?.({ beat, bar, audioTime })   // may still change the tempo of this very beat
       const bd        = this.beatDuration   // snapshot (tempo may change)
 
       // 1. Notify engine — happens synchronously, ahead of actual beat

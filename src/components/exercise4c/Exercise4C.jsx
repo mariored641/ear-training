@@ -15,6 +15,8 @@ import {
 } from '../../constants/harmonicDefaults';
 import './Exercise4C.css';
 import { readLastState, useRemember } from '../../utils/lastState';
+import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4C = () => {
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ const Exercise4C = () => {
   const remembered = readLastState('exercise-4c', 1, { settings: DEFAULT_SETTINGS_4C, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4C, ...(remembered.settings || {}) });
   const settingsRef = useRef(settings);
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4c', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -42,21 +45,12 @@ const Exercise4C = () => {
   const [totalIdentifications, setTotalIdentifications] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
-  const [isAudioReady, setIsAudioReady] = useState(false);
   const [positionAttempts, setPositionAttempts] = useState({}); // Track attempts per position
 
-  // Initialize audio on mount
+  // Load the sound right away. The question does not wait for it: without a connection the play button tries again.
   useEffect(() => {
     isMountedRef.current = true;
-
-    const initAudio = async () => {
-      await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
-      if (isMountedRef.current) {
-        setIsAudioReady(true);
-      }
-    };
-    initAudio();
+    HarmonicAudioPlayer.init().catch(() => {});
 
     return () => {
       isMountedRef.current = false;
@@ -66,15 +60,21 @@ const Exercise4C = () => {
 
   // Start new question
   useEffect(() => {
-    if (!isComplete && isAudioReady) {
+    if (!isComplete) {
       generateNewQuestion(currentQuestion > 1);
     }
-  }, [currentQuestion, isAudioReady]);
+  }, [currentQuestion]);
+
+  // A chord that was just switched off has no button any more: ask another progression
+  useEffect(() => {
+    if (currentProgression?.some(({ chord }) => !settings.availableChords[chord])) generateNewQuestion(false);
+  }, [settings.availableChords]);
 
   const generateNewQuestion = async (autoplay = true) => {
     if (!isMountedRef.current) return;
 
     // Reset state
+    HarmonicAudioPlayer.stop();
     setCurrentPositionIndex(0);
     setMarkedChords([]);
     setFeedbackMessage('');
@@ -151,6 +151,8 @@ const Exercise4C = () => {
   const playProgression = async (progression = currentProgression) => {
     if (!progression) return;
 
+    const run = HarmonicAudioPlayer.run;            // a stop(), also that of a new question, ends this playback
+    if (!await HarmonicAudioPlayer.readyWith().catch(() => false)) return;
     const chordDuration = 2.0; // 2 seconds per chord
 
     for (let i = 0; i < progression.length; i++) {
@@ -167,6 +169,7 @@ const Exercise4C = () => {
       HarmonicAudioPlayer.playChord(chordNotes, chordDuration, voicing);
 
       await delay(chordDuration * 1000 + 200); // Chord duration + gap
+      if (run !== HarmonicAudioPlayer.run) return;
     }
   };
 
@@ -295,7 +298,7 @@ const Exercise4C = () => {
     setIsSettingsOpen(false);
 
     // Force new question generation with updated settings
-    setTimeout(() => {
+    later(() => {
       if (isMountedRef.current) {
         generateNewQuestion();
       }
@@ -316,7 +319,7 @@ const Exercise4C = () => {
     }
   };
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const delay = pause;
 
   // Summary screen
   if (isComplete) {

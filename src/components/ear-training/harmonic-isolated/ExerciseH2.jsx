@@ -5,6 +5,7 @@ import BinaryToggle from '../shared/BinaryToggle';
 import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { EXTENDED_CHORDS, getInversion } from '../../../constants/harmonicDefaults';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: "שלב 1 — שורש / היפוך 1 (מז'ור)" },
@@ -22,12 +23,8 @@ const SEVENTHS = ['CMaj7','Dm7','G7','Am7','FMaj7'];
 const ExerciseH2 = () => {
   const { t } = useTranslation();
   const [instrument, setInstrument] = useStoredState('ear-training:H2:instrument', 'piano');
+  useInstrument(instrument);
   const [voicing, setVoicing] = useStoredState('ear-training:H2:voicing', 'arpeggiated');
-
-  const handleInstrumentChange = async (val) => {
-    setInstrument(val);
-    if (harmonicAudioPlayer.initialized) await harmonicAudioPlayer.setInstrument(val);
-  };
 
   const generateQuestion = useCallback((level) => {
     let pool, maxInv;
@@ -66,7 +63,7 @@ const ExerciseH2 = () => {
       levels={LEVELS}
       generateQuestion={generateQuestion}
       onPlay={onPlay}
-      instrument={{ value: instrument, onChange: handleInstrumentChange }}
+      instrument={{ value: instrument, onChange: setInstrument }}
       questionKey={(q) => q.chord + '_' + q.inversion}
       extraControls={
         <BinaryToggle

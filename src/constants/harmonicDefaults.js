@@ -290,6 +290,13 @@ export const EXTENDED_CHORDS = (() => {
   return table;
 })();
 
+// The same chords under their flat names. A question about 'Bb7' or a reference in E flat found nothing here and stayed silent.
+for (const table of [CHORD_DEFINITIONS, EXTENDED_CHORDS]) {
+  for (const [sharp, flat] of Object.entries(FLAT_PC)) {
+    for (const name of Object.keys(table)) if (name.startsWith(sharp)) table[flat + name.slice(2)] = table[name];
+  }
+}
+
 // Get notes for any chord name — falls back through legacy CHORD_DEFINITIONS, then EXTENDED_CHORDS.
 export function getChordNotes(chordName) {
   if (CHORD_DEFINITIONS[chordName]) return CHORD_DEFINITIONS[chordName];

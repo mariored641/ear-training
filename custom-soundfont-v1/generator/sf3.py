@@ -39,6 +39,7 @@ GEN_START_COARSE = 4
 GEN_VIB_LFO_TO_PITCH = 6
 GEN_INITIAL_FILTER_FC = 8
 GEN_INITIAL_FILTER_Q = 9
+GEN_MOD_ENV_TO_PITCH = 7
 GEN_MOD_ENV_TO_FILTER = 11
 GEN_END_COARSE = 12
 GEN_CHORUS_SEND = 15     # these two were swapped until 2026-12-23: every pack that asked for
@@ -147,6 +148,8 @@ class Zone:
     fenv_hold: float = 0.0
     fenv_decay: float = 0.0                  # time to fall all the way
     fenv_sustain: float = 1.0                # 0..1 of the depth
+    glide_cents: float = 0.0                 # start this far from the pitch (-200 = a tone below) and slide onto it ...
+    glide_time: float = 0.12                 # ... in this many seconds; uses the envelope of fenv, so one of the two
     root: int | None = None                  # these two override the sample's own values; merge_streams() sets them
     loop: tuple[int, int] | None = None      # [start, end) in frames of the sample
 
@@ -580,6 +583,13 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
             imod_recs.append(_mod_rec(MOD_SRC_VEL_CONCAVE, GEN_INITIAL_ATTENUATION,
                                       max(0, min(1440, int(round(z.vel_att_cb))))))
 
+        if z.glide_cents:
+            if z.fenv_cents:
+                raise ValueError(f"Zone of '{z.sample.name}': a glide and a filter envelope share one envelope")
+            igen_recs.append(_gen_rec(GEN_MOD_ENV_TO_PITCH, int(round(-z.glide_cents))))
+            igen_recs.append(_gen_rec(GEN_ATTACK_MOD_ENV, _sec_to_tc(z.glide_time)))
+            igen_recs.append(_gen_rec(GEN_SUSTAIN_MOD_ENV, 0))
+            igen_recs.append(_gen_rec(GEN_RELEASE_MOD_ENV, _sec_to_tc(20.0)))     # stay on the pitch while the note dies
         if z.fenv_cents:
             igen_recs.append(_gen_rec(GEN_MOD_ENV_TO_FILTER, max(-12000, min(12000, int(round(z.fenv_cents))))))
             igen_recs.append(_gen_rec(GEN_ATTACK_MOD_ENV, _sec_to_tc(z.fenv_attack)))
@@ -648,8 +658,8 @@ def write_sf3(patch: Patch, path: str | os.PathLike) -> dict:
             igen_recs.append(_gen_rec(GEN_INITIAL_ATTENUATION, stored_atten))
 
         # Tuning
-        if z.tune_cents != 0.0:
-            total_c = int(round(z.tune_cents))
+        if z.tune_cents + z.glide_cents != 0.0:
+            total_c = int(round(z.tune_cents + z.glide_cents))
             coarse = int(math.trunc(total_c / 100.0))
             fine = total_c - coarse * 100
             if coarse != 0:

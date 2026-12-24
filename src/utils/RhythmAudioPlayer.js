@@ -1,6 +1,8 @@
 import * as Tone from 'tone';
 import { RhythmScheduler } from './rhythm/RhythmScheduler.js';
 import { RhythmVoices } from './rhythm/RhythmVoices.js';
+import { fromOnset } from './rhythm/fromOnset.js';
+import { drumUrl } from '../constants/ownSamples.js';
 
 class RhythmAudioPlayer {
   constructor() {
@@ -24,9 +26,9 @@ class RhythmAudioPlayer {
       });
     }
     if (soundSet === 'drumKit' && !this.samplesPromise) {
-      this.samplesPromise = Promise.all(['kick', 'snare', 'hihat'].map(async (name, index) => {
-        const audio = await Tone.ToneAudioBuffer.fromUrl(`/audio/drum-kit/${name}.mp3`);
-        this.buffers[['accent', 'normal', 'soft'][index]] = audio.get();
+      this.samplesPromise = Promise.all(['kick', 'snare', 'hat'].map(async (name, index) => {
+        const audio = await Tone.ToneAudioBuffer.fromUrl(drumUrl(name));
+        this.buffers[['accent', 'normal', 'soft'][index]] = fromOnset(audio.get(), Tone.getContext().rawContext);
         audio.dispose();
       })).catch(error => {
         this.samplesPromise = null;
