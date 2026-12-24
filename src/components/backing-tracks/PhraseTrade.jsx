@@ -24,7 +24,7 @@ function usePhraseView(trade) {
   return view
 }
 
-const NOW = 'var(--patina, #5cbfa4)', REST = 'var(--phrase-rest, #c98a2b)'
+const NOW = 'var(--seg-now-bg, #5cbfa4)', REST = 'var(--phrase-rest, #c98a2b)'
 
 /** Cells of the phrase for the neck: the sounding note is bright, the rest of the line is quiet. */
 function phraseCells(view, mode) {
@@ -46,7 +46,8 @@ function phraseCells(view, mode) {
 /**
  * Ties the improviser to the neck: it plays exactly where the student practises (position / fret range /
  * strings) and on the scale the student picked; with no scale picked it follows the harmony.
- * @returns {{ view, cells }} whose turn it is, and the phrase as marked cells of the neck
+ * @returns {{ view, cells, turn, fret }} whose turn it is, the phrase as marked cells of the neck, and
+ *          the middle of the hand position it is played in
  */
 export function usePhraseNeck(trade, neck) {
   const { shape, positionsMode, hasRange, fretRangeStart, fretRangeEnd, activeStrings, globalScaleId, globalRoot, polyscaleEnabled, emphasis } = neck
@@ -68,7 +69,8 @@ export function usePhraseNeck(trade, neck) {
   }, [setNeck, shape, positionsMode, hasRange, fretRangeStart, fretRangeEnd, activeStrings, globalScaleId, globalRoot, polyscaleEnabled, emphasis])
   const view = usePhraseView(trade)
   const cells = useMemo(() => phraseCells(view, trade.mode), [view, trade.mode])
-  return { view, cells }
+  const { hand, turn = null } = view?.phrase ?? {}
+  return { view, cells, turn, fret: hand ? (hand.from + hand.to) / 2 : null }
 }
 
 /** On/off, small enough to sit in the status line over the neck. */

@@ -1,8 +1,8 @@
 /* Trade phrases: chip in the status line, whose turn it is, and the section in the practice tab. */
-.pt-chip { flex: 0 0 auto; min-height: 32px; padding: 3px 14px; border: 1px solid var(--brass-dark); border-radius: 16px; background: rgb(var(--shade, 0 0 0) / 0.3); color: var(--on-wood, #d9c8a4); font: 600 14px var(--font-display); white-space: nowrap; cursor: pointer; }
-.pt-chip.active { background: var(--patina, #5cbfa4); border-color: var(--patina, #5cbfa4); color: var(--control-ink, #1a130a); }
+.pt-chip { flex: 0 0 auto; min-height: 32px; padding: 3px 14px; border: 1px solid var(--brass-dark); border-radius: 16px; background: var(--well); color: var(--on-wood, #d9c8a4); font: inherit; font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.pt-chip.active { background: var(--seg-now-bg, #5cbfa4); border-color: var(--seg-now-bg, #5cbfa4); color: var(--seg-now-ink, #1a130a); }
 .pt-chip:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: 2px; }
-.pt-turn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 34px; font: 600 19px var(--font-display); color: var(--on-wood, #d9c8a4); }
+.pt-turn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 34px; font-weight: 600; font-size: 19px; color: var(--on-wood, #d9c8a4); }
 .pt-turn.you { font-weight: 700; }
 .pt-count { display: inline-flex; gap: 5px; }
 .pt-count i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
@@ -10,4 +10,4 @@
 .pt-volume { flex: 1; min-width: 0; accent-color: var(--brass); }
 
 /* The phrase on the neck: the cell colour says "now" or "part of the line". */
-.lf-neck .asf-note.marked { background-image: none; color: var(--control-ink, #1a130a); box-shadow: 0 0 0 2px rgb(var(--shade, 0 0 0) / 0.5); }
+.lf-neck .asf-note.marked { background-image: none; color: var(--seg-now-ink, #1a130a); box-shadow: 0 0 0 2px rgb(var(--shade, 0 0 0) / 0.5); }

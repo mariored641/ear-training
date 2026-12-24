@@ -268,7 +268,7 @@ export function PlayerDrawer({ p }) {
   const { t, i18n } = useTranslation()
   const neck = useNeck(p.neckProps)
   const phrase = usePhraseNeck(p.trade, neck)
-  neck.markedCells = phrase.cells
+  Object.assign(neck, { markedCells: phrase.cells, followFret: phrase.fret, followKey: phrase.turn })
   const short = useShort()
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
   useEffect(() => {

@@ -81,3 +81,18 @@ test('copy mode: the phrase stays on the neck while the student repeats it', asy
   await showNeck(page)
   await expect(turn).toHaveAttribute('data-who', /app|you/)
 })
+
+test('phone: the free neck moves to where the phrase is played', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/backing-tracks')
+  await showNeck(page)
+  await page.getByTestId('phrase-trade-toggle').click()
+  await page.getByTestId('ps-play').click()
+  await expect(page.getByTestId('phrase-turn')).toHaveAttribute('data-who', 'app', { timeout: 40000 })
+  await expect.poll(() => page.evaluate(() => {
+    const box = document.querySelector('.lf-neck .asf-container').getBoundingClientRect()
+    const cells = [...document.querySelectorAll('.lf-neck .asf-note.marked')].map(e => e.getBoundingClientRect())
+    return cells.length > 0 && cells.every(c => c.left >= box.left - 4 && c.right <= box.right + 4)
+  }), { timeout: 4000 }).toBe(true)
+})
