@@ -76,7 +76,8 @@ for (const f of forms) {
   if (!key) { left.push([f.title, 'no key']); continue }
   songs.push({ title: chart.title, composer: chart.composer, style: STYLE[f.feel], feel: f.feel, key, timeSignature: meter, tempo: f.tempo, chords })
 }
-songs.sort((a, b) => a.title.replace(/^(The|A|An) /, '').localeCompare(b.title.replace(/^(The|A|An) /, ''), 'en'))
+const byTitle = s => s.title.replace(/^[^A-Za-z0-9]+/, '').replace(/^(The|A|An) /, '')
+songs.sort((a, b) => byTitle(a).localeCompare(byTitle(b), 'en'))
 fs.writeFileSync(path.join(ROOT, 'public/data/jazz-standards.json'), `[\n${songs.map(s => JSON.stringify(s)).join(',\n')}\n]\n`)
 console.log(`${songs.length} tunes, ${left.length} left out`)
 if (process.argv.includes('--left') || process.env.LEFT) for (const [t, why] of left) console.log(`  ${t}: ${why}`)

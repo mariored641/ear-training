@@ -651,6 +651,8 @@ const en = {
       meter: 'Meter',
       build: 'Build',
       grouping: 'Grouping:',
+      groove: 'Groove:',
+      grooves: { off: 'Basic', rock: 'Rock', jazz: 'Jazz', blues: 'Shuffle', slowblues: 'Slow blues', bossa: 'Bossa', afro: 'Afro', country: 'Country', waltz: 'Waltz', limping: 'Limping' },
       meterError: 'Type a meter like 27/8 or 3+3+2/8 (note value 2, 4, 8 or 16).',
       brush: 'Brush',
       split: 'Split',

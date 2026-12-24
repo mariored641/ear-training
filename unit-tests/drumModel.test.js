@@ -6,6 +6,7 @@ import {
   laneCells, totalUnits, meterText, countLabels, hit,
 } from '../src/utils/rhythm/drumModel.js';
 import { DRUM_PRESETS } from '../src/utils/rhythm/drumPresets.js';
+import { countedPattern, GROOVE_FEELS } from '../src/utils/rhythm/countedPattern.js';
 
 const sum = list => list.reduce((a, b) => a + b, 0);
 const times = (pattern, lane, unit) => buildEvents(pattern, unit).events
@@ -132,4 +133,21 @@ test('damaged stored data is rejected or repaired', () => {
   assert.equal(fixed.lanes[0].vol, 1);
   assert.deepEqual([fixed.beats[0].u, fixed.beats[0].d], [16, 1]);
   assert.deepEqual(fixed.beats[0].hits.kick, [hit(3), 0]);
+});
+
+test('a groove by the count: fits the bar in every feel, and keeps the meter as it was typed', () => {
+  for (const feel of GROOVE_FEELS) for (const text of ['4/4', '5/4', '3/4', '7/4', '5/8', '7/8', '2+2+3/8', '11/8', '27/8', '15/16']) {
+    const { groups, denom } = parseMeter(text);
+    const p = countedPattern(groups, denom, feel, { ghosts: 0.4, doubles: 0.3 });
+    assert.ok(p, `${feel} ${text}`);
+    assert.deepEqual(p.beats.map(b => b.u), groups);
+    assert.deepEqual(sanitizePattern(p), p, `${feel} ${text}: the machine takes it as it is`);
+    assert.ok(p.beats[0].hits.kick?.[0], `${feel} ${text}: kick on one`);
+  }
+  const at = (p, id) => p.beats.flatMap((b, i) => (b.hits[id]?.[0]?.v >= 2 ? [i + 1] : []));
+  const four = countedPattern([1, 1, 1, 1], 4, 'rock');
+  assert.deepEqual([at(four, 'kick'), at(four, 'snare')], [[1, 3], [2, 4]]);
+  const five = countedPattern([1, 1, 1, 1, 1], 4, 'rock');
+  assert.deepEqual(at(five, 'snare'), [2, 5]);                    // 3+2
+  assert.equal(countedPattern([12], 8, 'rock'), null);
 });

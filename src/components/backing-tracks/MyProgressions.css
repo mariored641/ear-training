@@ -204,6 +204,6 @@
 .ireal-import { display: flex; flex-direction: column; gap: 6px; }
 .ireal-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ireal-row .my-prog-save-input { min-width: 130px; }
-.ireal-import p { margin: 0; font: 500 14px/1.45 'Heebo', system-ui, sans-serif; color: var(--ink-sepia); }
-.ireal-import .ireal-error { color: var(--ink-oxblood); }
+.ireal-import p { margin: 0; font: 500 14px/1.45 'Heebo', system-ui, sans-serif; color: var(--control-text); }
+.ireal-import .ireal-error { color: var(--control-danger); }
 .ireal-import .ireal-ok { font-weight: 700; }

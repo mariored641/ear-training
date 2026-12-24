@@ -2,6 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo
 import { useTranslation } from 'react-i18next';
 import * as model from '../../../utils/rhythm/drumModel';
 import { DRUM_PRESETS } from '../../../utils/rhythm/drumPresets';
+import { countedPattern, GROOVE_FEELS } from '../../../utils/rhythm/countedPattern';
 import DrumPlayer from '../../../utils/rhythm/DrumPlayer';
 import { clampTempo } from '../../../utils/rhythm/patterns';
 import { deleteLocalPreset, getLocalPresets, saveLocalPreset } from '../../../utils/presetManager';
@@ -40,6 +41,7 @@ function restore() {
       tempoUnit: oneOf(s.tempoUnit, Object.keys(model.TEMPO_UNITS), 'quarter'),
       brush: oneOf(s.brush, ['normal', 'accent', 'ghost', 'split'], 'normal'),
       guide: oneOf(s.guide, ['off', 'bar', 'beat', 'unit'], 'off'),
+      grooveFeel: oneOf(s.grooveFeel, ['off', ...GROOVE_FEELS], 'off'),
       counting: oneOf(s.counting, ['off', 'numbers', 'konnakol'], 'numbers'),
       gap: { ...s.gap, play: bounded(s.gap.play, 1, 16, 2), mute: bounded(s.gap.mute, 1, 16, 1) },
       trainer: {
@@ -69,7 +71,7 @@ const Check = ({ checked, onChange, children }) => (
 );
 
 /** Type "27/8" or "3+3+2/8"; groupings of the same total are one click away. */
-function MeterBar({ pattern, onApply }) {
+function MeterBar({ pattern, onApply, feel, onFeel }) {
   const { t } = useTranslation();
   const current = model.meterText(pattern);
   const [draft, setDraft] = useState(current);
@@ -116,6 +118,14 @@ function MeterBar({ pattern, onApply }) {
             </button>
           );
         })}
+      </div>
+      <div className="dm-groupings" role="group" aria-label={t('rhythm.drum.groove')}>
+        <span>{t('rhythm.drum.groove')}</span>
+        {['off', ...GROOVE_FEELS].map(id => (
+          <button type="button" key={id} className={feel === id ? 'active' : ''} aria-pressed={feel === id} data-testid={`dm-feel-${id}`} onClick={() => onFeel(id)}>
+            {t(`rhythm.drum.grooves.${id}`)}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -245,8 +255,11 @@ const DrumMachine = forwardRef(({ sharedBpm, setSharedBpm, sharedIsPlaying, setS
   };
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  const applyMeter = (groups, denom) => {
+  /** Build the bar again: a groove that follows the count, or the plain one of hat, kick and snare. */
+  const applyMeter = (groups, denom, feel = settings.grooveFeel) => {
     edit(p => {
+      const counted = feel !== 'off' && countedPattern(groups, denom, feel, { ghosts: 0.4, doubles: 0.3 });
+      if (counted) return { ...counted, lanes: counted.lanes.map(lane => p.lanes.find(old => old.id === lane.id) ?? lane) };
       const ids = model.LANE_ORDER.filter(id => model.DEFAULT_LANES.includes(id) || p.lanes.some(l => l.id === id));
       const next = model.autoGroove(groups, denom, ids);
       return {
@@ -255,6 +268,11 @@ const DrumMachine = forwardRef(({ sharedBpm, setSharedBpm, sharedIsPlaying, setS
         lanes: next.lanes.map(lane => p.lanes.find(old => old.id === lane.id) ?? lane),
       };
     });
+  };
+
+  const applyFeel = feel => {
+    set({ grooveFeel: feel });
+    applyMeter(pattern.beats.map(b => b.u), pattern.denom, feel);
   };
 
   const addBeat = () => edit(p => {
@@ -295,7 +313,7 @@ const DrumMachine = forwardRef(({ sharedBpm, setSharedBpm, sharedIsPlaying, setS
   return (
     <div className="drum-machine" onMouseDown={releaseFocus}>
       <div className="dm-main">
-        <MeterBar pattern={pattern} onApply={applyMeter} />
+        <MeterBar pattern={pattern} onApply={applyMeter} feel={settings.grooveFeel} onFeel={applyFeel} />
 
         <div className="dm-toolbar">
           <Segmented

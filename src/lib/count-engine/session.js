@@ -15,6 +15,7 @@ import { mod12, nearestPitch, parseChord } from '../gen-engine/theory.js'
 import { chooseKeysVoicing } from '../gen-engine/voicing.js'
 import { asMeter, clockRate, meterName } from '../meter.js'
 import { clave, countFill, countGroove } from './counting.js'
+import { countFor } from './plan.js'
 
 // ─── What a style becomes ─────────────────────────────────────────────────────
 
@@ -33,8 +34,8 @@ const BY_STYLE = {
   blues_twelve: { feel: 'slowblues', bass: 'slow', comp: 'slow' },
   blues_minor: { feel: 'rock', bass: 'lock', comp: 'soft', crash: false }, blues_british: { feel: 'rock', bass: 'lock', comp: 'rock', doubles: 0.2 },
   rock_strip: { drive: true }, rock_gallop: { drive: true, doubles: 0.7 }, rock_power_ballad: { ghosts: 0.2, doubles: 0 },
-  gen_jazz_swing: { ...BY_FAMILY.jazz }, gen_bossa: { ...BY_FAMILY.latin },
-  gen_funk: { ...BY_FAMILY.rock, comp: 'funk', ghosts: 0.8, doubles: 0.5 }, gen_pop_ballad: { ...BY_FAMILY.rock, comp: 'soft', ghosts: 0.15, doubles: 0, crash: false },
+  gen_jazz_swing: { ...BY_FAMILY.jazz }, gen_bossa: { ...BY_FAMILY.latin, level: 0.86 },
+  gen_funk: { ...BY_FAMILY.rock, level: 0.95, comp: 'funk', ghosts: 0.8, doubles: 0.5 }, gen_pop_ballad: { ...BY_FAMILY.rock, level: 0.8, comp: 'soft', ghosts: 0.15, doubles: 0, crash: false },
 }
 const recipeOf = style => {
   const family = style.id?.split('_')[0]
@@ -46,32 +47,6 @@ export const countedStyle = (style, meter) => ({
   ...style, kind: style.kind === 'band' || style.kind === 'template' ? style.kind : 'generative',
   counted: asMeter(meter), timeSignature: meterName(asMeter(meter)),
 })
-
-const DOUBLED = { 1: [2], 2: [4], 3: [4, 2], 4: [4, 4] }
-const CLAVE = { 1: [2], 2: [4], 3: [3, 3], 4: [4, 4] }                     // 5/4 is 3+3+4 of eighths, as Latin players count it
-const twice = (groups, table) => groups.flatMap(g => table[g] ?? [...Array(g >> 1).fill(4), ...(g % 2 ? [2] : [])])
-
-/**
- * The drums count in small notes. Which ones depends on the style: jazz, country and shuffle count the beats and rock
- * counts eighths. So 5/4 is five beats for one and ten eighths for the other. `unit` is that note in beats of the clock.
- */
-export function countFor(recipe, meter, tempo) {
-  const { groups, denom } = asMeter(meter)
-  const { feel } = recipe
-  if (denom === 4) {
-    if (feel === 'slowblues') return { feel, groups: groups.flatMap(g => Array(g).fill(3)), unit: 1 / 3 }
-    if (feel === 'waltz') return { feel: groups.includes(3) && !groups.includes(4) ? feel : 'jazz', groups, unit: 1 }
-    if (feel === 'jazz' || feel === 'blues' || feel === 'country') return { feel, groups, unit: 1 }
-    return { feel, groups: twice(groups, feel === 'rock' ? DOUBLED : CLAVE), unit: 0.5 }
-  }
-  // Eighths. Threes throughout are compound beats: 6/8, 9/8, 12/8 roll instead of limping.
-  if (groups.every(g => g === 3) && feel !== 'bossa' && feel !== 'afro') return feel === 'waltz' && tempo < 150 ? { feel, groups, unit: 1 } : { feel: 'slowblues', groups, unit: 1 }
-  // A swung eighth is only possible while there is time for it.
-  if ((feel === 'jazz' || feel === 'waltz') && tempo * 2 <= 260) return { feel: 'jazz', groups, unit: 1 }
-  if (feel === 'jazz' || feel === 'waltz') return { feel: 'limping', groups, unit: 1, soft: true }
-  if (feel === 'blues' || feel === 'country' || feel === 'slowblues') return { feel: 'rock', groups, unit: 1 }
-  return { feel, groups, unit: 1 }
-}
 
 // ─── Drums ────────────────────────────────────────────────────────────────────
 
@@ -110,22 +85,21 @@ const leadTo = (goal, from) => goal + (goal < from || goal <= LOW ? 1 : -1)
 /** Every beat a note: the root when the chord comes, tones of the chord, and a step into the next one. */
 function walk(ctx, add) {
   const { chordAt, bpb, state, rng } = ctx
-  let p = state.bass ?? 36, dir = state.dir ?? 1
+  let p = state.bass ?? null, dir = state.dir ?? 1
   for (let b = 0; b < bpb; b++) {
     const c = chordAt(b), before = b ? chordAt(b - 1) : ctx.last, after = chordAt(b + 1)
     let next
-    if (c !== before || (!b && ctx.top) || !state.bass) next = rootOf(c, p)
+    if (c !== before || (!b && ctx.top) || p === null) next = rootOf(c, p ?? 36)
     else if (after !== c) next = leadTo(rootOf(after, p), p)
     else {
       if (p > 45) dir = -1
       if (p < 33) dir = 1
       const tones = []
-      for (let n = LOW; n <= HIGH; n++) if ((ctx.scaleStep ? c.scale : c.tones).includes(mod12(n - c.root)) && (n - p) * dir > 0) tones.push(n)
+      for (let n = LOW; n <= HIGH; n++) if ((ctx.opens[b] ? c.tones : c.scale).includes(mod12(n - c.root)) && (n - p) * dir > 0) tones.push(n)
       tones.sort((x, y) => Math.abs(x - p) - Math.abs(y - p))
       next = tones[rng.chance(0.75) ? 0 : 1] ?? tones[0] ?? rootOf(c, p)
-      ctx.scaleStep = !ctx.scaleStep
     }
-    add(b, 0.92, next, b in ctx.opens ? 4 : 0)
+    add(b, 0.92, next, ctx.opens[b] ? 4 : 0)
     p = next
   }
   state.bass = p
@@ -318,23 +292,38 @@ function compNotes(kind, ctx, plan, part) {
   return notes
 }
 
+/**
+ * How hard each instrument of a written style is played: the velocity that three notes out of ten exceed. The band in
+ * another meter plays at the same strength, so a brushed waltz does not turn into a loud one.
+ */
+function strengthOf(style) {
+  const all = {}
+  for (const [name, part] of Object.entries(style.parts ?? {})) {
+    if (!name.startsWith('Main')) continue
+    for (const { ctab, notes = [] } of Object.values(part.channels ?? {})) (all[ctab?.accType] ??= []).push(...notes.map(n => n.velocity))
+  }
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v.length).map(([acc, v]) => [acc, v.sort((a, b) => a - b)[Math.floor(v.length * 0.7)]]))
+}
+
 // ─── Parts of a style ─────────────────────────────────────────────────────────
 
 /** The instruments the style has, in the roles this session writes for. */
 function partsOf(style) {
   if (style.kind !== 'band' && style.kind !== 'template') {
+    const played = strengthOf(style)
+    const jazz = recipeOf(style).comp === 'jazz' || recipeOf(style).comp === 'chop'
     const has = role => {
       if (style.parts) {
         const acc = { keys: 'CHORD1', guitar: 'CHORD2', pad: 'PAD' }[role]
-        return Object.values(style.parts).some(p => Object.values(p?.channels ?? {}).some(ch => ch?.ctab?.accType === acc && ch.notes?.length))
+        return Object.entries(style.parts).some(([name, p]) => name.startsWith('Main') && Object.values(p?.channels ?? {}).some(ch => ch?.ctab?.accType === acc && ch.notes?.length))
       }
       return !!style[role]
     }
     return [
-      { voice: 'bass', key: 'BASS' },
-      ...(has('keys') || !has('guitar') ? [{ voice: 'keys', key: 'CHORD1', velocity: 74 }] : []),
-      ...(has('guitar') ? [{ voice: 'guitar', key: 'CHORD2', velocity: 76 }] : []),
-      ...(has('pad') ? [{ voice: 'pad', key: 'PAD', velocity: 58 }] : []),
+      { voice: 'bass', key: 'BASS', velocity: played.BASS },
+      ...(has('keys') || !has('guitar') ? [{ voice: 'keys', key: 'CHORD1', velocity: played.CHORD1 ?? 74 }] : []),
+      ...(has('guitar') ? [{ voice: 'guitar', key: 'CHORD2', velocity: played.CHORD2 ?? 76 }] : []),
+      ...(has('pad') && !jazz ? [{ voice: 'pad', key: 'PAD', velocity: Math.min(58, played.PAD ?? 58) }] : []),
     ]
   }
   const out = []
@@ -359,6 +348,9 @@ export class CountSession {
     this.bpb = this.meter.beats
     this.recipe = recipeOf(style)
     this.parts = partsOf(style)
+    this.level = this.recipe.level ?? 1
+    const drums = strengthOf(style).RHYTHM
+    this.drumLevel = drums ? clamp(drums / 88, 0.45, 1.1) : this.level
     this.drumKey = style.kind === 'generative' ? 'RHYTHM' : 'ch9'
     this.seed = seed
     this.passes = passes
@@ -416,9 +408,8 @@ export class CountSession {
       if (spans.at(-1)?.chord === chord) spans.at(-1).to++
       else spans.push({ chord, from: b, to: b + 1 })
     }
-    const phrase = this.length % 4 === 0 ? 4 : this.length
-    const closes = bar === this.length - 1 || (bar + 1) % (phrase * 2) === 0
-    const fill = closes && (this.length > 1 || t % 4 === 3)
+    // A fill closes the chorus and every eight bars; a short loop does not get one every time round.
+    const fill = this.length >= 8 ? bar === this.length - 1 || ((bar + 1) % 8 === 0 && this.length - bar > 4) : (t + 1) % (this.length * Math.ceil(8 / this.length)) === 0
     const crash = !!recipe.crash && this.filled === true
     const drumBar = fill ? this.fill : this.groove.bars[t % 2]
     const ctx = {
@@ -427,14 +418,18 @@ export class CountSession {
     }
     const notes = {}
     notes[this.drumKey] = drumNotes(drumBar, plan, {
-      rng, ms: this.ms, crash, level: this.style.id === 'gen_pop_ballad' || recipe.comp === 'soft' ? 0.86 : 1,
+      rng, ms: this.ms, crash, level: this.drumLevel * (recipe.comp === 'soft' ? 0.86 : 1),
       ride: plan.feel === 'rock' && this.length >= 8 && bar >= this.length / 2,
     })
     // In eighths a walking bass would run: it plays the groups instead.
     const bassKind = this.meter.denom === 8 && ['walk', 'shuffle', 'country'].includes(recipe.bass) ? (plan.feel === 'slowblues' ? 'slow' : 'lock') : plan.feel === 'slowblues' ? 'slow' : recipe.bass
     const comp = plan.feel === 'slowblues' && recipe.comp !== 'soft' && recipe.comp !== 'rock' ? 'slow' : this.meter.denom === 8 && ['shuffle', 'chop'].includes(recipe.comp) ? 'soft' : recipe.comp
     for (const part of this.parts) {
-      notes[part.key] = part.voice === 'bass' ? bassLine(bassKind, ctx, drumBar, plan) : compNotes(comp, ctx, plan, part)
+      const list = part.voice === 'bass' ? bassLine(bassKind, ctx, drumBar, plan) : compNotes(comp, ctx, plan, part)
+      // The bass is written around 90; the others start from the strength of their part already.
+      const k = part.voice === 'bass' && part.velocity ? part.velocity / 96 : this.level
+      for (const n of list) n.velocity = Math.round(clamp(n.velocity * k, 10, 124))
+      notes[part.key] = list
     }
     for (const n of notes[this.parts[0].key]) n.position += Math.max(0, 3 + rng.gauss() * 2) * this.ms
 

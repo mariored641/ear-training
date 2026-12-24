@@ -47,3 +47,19 @@ test('plays, follows the beat and stops; fits a phone screen', async ({ page }) 
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test('a groove follows the count, and a new meter keeps the groove', async ({ page }) => {
+  await openDrumMachine(page);
+  await page.getByTestId('dm-feel-bossa').click();
+  await expect(page.getByTestId('dm-feel-bossa')).toHaveAttribute('aria-pressed', 'true');
+  const meter = page.getByLabel('Meter', { exact: true });
+  await meter.fill('4+3/8');
+  await meter.press('Enter');
+  await expect(meter).toHaveValue('4+3/8');
+  const hits = () => page.locator('.dm-cell[aria-pressed=true]').count();
+  const bossa = await hits();
+  await page.getByTestId('dm-feel-off').click();
+  expect(await hits()).not.toBe(bossa);
+  await page.keyboard.press('Control+z');
+  expect(await hits()).toBe(bossa);
+});

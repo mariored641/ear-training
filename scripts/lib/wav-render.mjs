@@ -59,6 +59,7 @@ function wavBuffer(left, right) {
  * @param {object} perf      result of renderPerformance()
  * @param {object} o
  * @param {boolean} [o.custom] use the app's custom SF3 library
+ * @param {number} [o.kit=0] drum kit (constants/drumKits.js)
  * @param {object} o.programs  { [channel]: GM program }  (drums always the bank-128 kit)
  * @param {object} [o.presets]  { [channel]: { bank, program } } — wins over o.programs for that channel
  *                              (e.g. the bank-1 MS Basic guitars of tpl_dreamy_d_mixo)
@@ -91,7 +92,7 @@ export async function performanceToWav(perf, o = {}) {
     return id
   }
   for (const ch of usedChannels) {
-    if (ch === DRUM_CHANNEL) synth.midiProgramSelect(ch, await loadPreset(128, 0), 128, 0)
+    if (ch === DRUM_CHANNEL) synth.midiProgramSelect(ch, await loadPreset(128, o.kit ?? 0), 128, o.kit ?? 0)
     else {
       const { bank = 0, program } = o.presets?.[ch] ?? { program: o.programs?.[ch] ?? 0 }
       synth.midiProgramSelect(ch, await loadPreset(bank, program), bank, program)

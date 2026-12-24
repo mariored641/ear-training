@@ -658,6 +658,8 @@ const he = {
       meter: 'משקל',
       build: 'בנה',
       grouping: 'קיבוץ:',
+      groove: 'מקצב:',
+      grooves: { off: 'בסיסי', rock: 'רוק', jazz: 'ג׳אז', blues: 'שאפל', slowblues: 'בלוז איטי', bossa: 'בוסה', afro: 'אפרו', country: 'קאנטרי', waltz: 'ולס', limping: 'צולע' },
       meterError: 'הקלד משקל כמו 27/8 או 3+3+2/8 (ערך תו 2, 4, 8 או 16).',
       brush: 'מכחול',
       split: 'חלוקה',
