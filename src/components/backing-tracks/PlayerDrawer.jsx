@@ -8,6 +8,8 @@ import { setTheme, useTheme } from '../../theme'
 import { useNeck, NeckStage, NeckModeSwitch, PositionPicker, ScalePicker, NeckOptions, Segmented } from './LiveFretboard.jsx'
 import { PolyscalePopup } from './PolyscalePopup.jsx'
 import { ChordPad } from './ChordPad.jsx'
+import { MeterPicker } from './MeterPicker.jsx'
+import { meterName } from '../../lib/meter.js'
 import { usePhraseNeck, PhraseChip, PhraseTurn, PhraseSettings } from './PhraseTrade.jsx'
 import './PlayerDrawer.css'
 
@@ -155,6 +157,10 @@ function TrackSettings({ p, openPage }) {
         <span className="ps-label">{t('backing.style')}</span>
         <button type="button" className="ps-value" onClick={() => openPage('style')} data-testid="ps-style">{p.StyleIcon && <p.StyleIcon />}<span>{p.styleName}</span><Icon d={I.forward} /></button>
       </div>
+      <div className="ps-row">
+        <span className="ps-label">{t('backing.meter.label')}</span>
+        <button type="button" className="ps-value" onClick={() => openPage('meter')} data-testid="ps-meter"><bdi dir="ltr">{meterName(p.meter)}{p.meter.beats > 4 && ` · ${p.meter.groups.join('+')}`}</bdi><Icon d={I.forward} /></button>
+      </div>
       <TempoControl p={p} />
       <RepeatsControl p={p} />
       <span className="ps-label">{t('backing.transposition')}</span>
@@ -198,7 +204,8 @@ function TabBar({ tab, onTab, p }) {
 }
 
 /** Screens one step inside a tab. */
-const PAGES = { polyscale: 'neck', style: 'track' }
+const PAGES = { polyscale: 'neck', style: 'track', meter: 'track' }
+const PAGE_TITLE = { polyscale: 'backing.polyscale', style: 'backing.style', meter: 'backing.meter.label' }
 
 function DrawerContent({ panel, p, neck, openPage, onLoaded, onStyle }) {
   const { t, i18n } = useTranslation()
@@ -211,13 +218,14 @@ function DrawerContent({ panel, p, neck, openPage, onLoaded, onStyle }) {
     <div className="ps-content" role="tabpanel">
       {page && (
         <button type="button" className="ps-back" dir={i18n.dir()} onClick={() => openPage(null)} data-testid="ps-page-back">
-          <Icon d={i18n.dir() === 'rtl' ? I.back : I.forward} /><span>{t(page === 'style' ? 'backing.style' : 'backing.polyscale')}</span>
+          <Icon d={i18n.dir() === 'rtl' ? I.back : I.forward} /><span>{t(PAGE_TITLE[page])}</span>
         </button>
       )}
       {page === 'polyscale' && (
         <PolyscalePopup chords={p.chords} currentIndex={neck.activeIndex} isPlaying={p.isPlaying} polyscaleEnabled={p.polyscale.enabled && !neck.positionsMode} polyscaleMap={p.polyscale.map} onPolyscaleChange={setPolyscale} />
       )}
       {page === 'style' && p.renderGenre(onStyle)}
+      {page === 'meter' && <MeterPicker meter={p.meter} onMeter={p.setMeter} />}
       {!page && (
         <>
           {tab === 'neck' && <NeckSettings neck={neck} openPage={openPage} />}

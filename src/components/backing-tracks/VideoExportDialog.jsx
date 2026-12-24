@@ -64,7 +64,7 @@ function Stepper({ value, min, max, onChange, label, disabled }) {
  *  chords, beatsPerBar, genre → for the duration estimate and file name
  *  prepare / play / stop      → engine controls from useBackingTrackEngine
  */
-export function VideoExportDialog({ getLive, meta, chords, beatsPerBar, genre, prepare, play, stop, onClose, shapeKey = 'C' }) {
+export function VideoExportDialog({ getLive, meta, chords, beatsPerBar, clockTempo, genre, prepare, play, stop, onClose, shapeKey = 'C' }) {
   const { t, i18n } = useTranslation()
   const [settings, setSettings] = useState(() => initialSettings(shapeKey, meta?.key))
   const rawSettings = settings
@@ -177,7 +177,7 @@ export function VideoExportDialog({ getLive, meta, chords, beatsPerBar, genre, p
   }, [settings, meta, labels, getLive, prepare, play, stop, genre, t])
 
   const cancel = () => abortRef.current?.abort()
-  const duration = estimateDurationSec({ chords, beatsPerBar, tempo: meta.tempo, repetitions: settings.repetitions })
+  const duration = estimateDurationSec({ chords, beatsPerBar, tempo: clockTempo, repetitions: settings.repetitions })
   const tooLong = duration > MAX_EXPORT_SEC
   const sizeMb = Math.round(estimateBytes(duration, settings.resolution) / 1048576)
   const rotates = Math.ceil(settings.views.length / (settings.necksPerScreen === 2 ? 2 : 1)) > 1
@@ -202,7 +202,7 @@ export function VideoExportDialog({ getLive, meta, chords, beatsPerBar, genre, p
             <span className="vx-len-btns">
               {LENGTH_PRESETS_MIN.map(m => (
                 <button type="button" key={m} disabled={running} data-testid={`vx-len-${m}`}
-                  onClick={() => patch({ repetitions: repetitionsForMinutes({ chords, beatsPerBar, tempo: meta.tempo, minutes: m }) })}>
+                  onClick={() => patch({ repetitions: repetitionsForMinutes({ chords, beatsPerBar, tempo: clockTempo, minutes: m }) })}>
                   {t('backing.videoExport.minutes', { count: m })}
                 </button>
               ))}

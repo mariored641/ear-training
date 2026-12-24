@@ -1,0 +1,11 @@
+/* Meter page of the track tab (MeterPicker.jsx). */
+.mp { display: flex; flex-direction: column; gap: 10px; }
+.mp h3 { margin: 6px 0 0; font: 600 15px/1.2 'Heebo', system-ui, sans-serif; color: var(--on-wood); }
+.mp-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mp-row button {
+  min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; cursor: pointer; touch-action: manipulation;
+  font: 600 17px/1 'Heebo', system-ui, sans-serif; color: var(--control-text); background: rgb(var(--shade) / 0.28);
+}
+.mp-row button.active { background: var(--selected-bg); color: var(--selected-ink); }
+.mp-row button:focus-visible { outline: 3px solid var(--on-wood-accent); outline-offset: 1px; }
+.mp-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -63,7 +63,7 @@ export class BackingTrackClock {
   // ── Configuration (safe to call while playing) ─────────────────────────────
 
   setTempo(bpm) {
-    this._tempo = Math.max(20, Math.min(300, bpm))
+    this._tempo = Math.max(20, Math.min(600, bpm))
   }
 
   setTimeSignature(beatsPerBar) {

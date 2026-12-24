@@ -1,6 +1,11 @@
 import { chordBeats, validProgression, progressionBarCount } from '../../utils/backingState.js';
 import { chordSpans } from '../../lib/arpeggioLookahead.js';
 import { chordDisplayName } from '../../utils/chordName.js';
+import { remeter } from '../../lib/chordEntry.js';
+import { clockRate, parseMeter } from '../../lib/meter.js';
+import { chartMeter, normalMeter } from '../../data/styleMeters.js';
+import { countedStyle } from '../../lib/count-engine/session.js';
+import { playSong } from '../../lib/charts/songStyle.js';
 /**
  * useBackingTrackEngine.js
  * Central state + audio hook for BackingPlayer — powered by BackingTrackEngine
@@ -10,7 +15,7 @@ import { chordDisplayName } from '../../utils/chordName.js';
  * Returns the same API, plus: currentChordSymbol, currentBeat, beatsPerBar, sfStatus, sfMsg
  */
 
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
 import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
@@ -931,11 +936,6 @@ function validArrangement(a) {
 
 export { oldChordToSymbol }
 
-/** A bar of 6/4 is two bars of the waltz: a chord for the whole bar comes twice, two half-bar chords get a bar each. */
-export function sixFourInThree(chords) {
-  return chords.flatMap(({ beats, ...chord }) => (beats ? [chord] : [chord, { ...chord }]))
-}
-
 /** The chart as the engine takes it: every bar on the screen lasts one bar. */
 export function chartForBand(chords, beatsPerBar = 4) {
   const beats = chordBeats(chords, beatsPerBar)
@@ -1043,6 +1043,7 @@ function initialBackingState() {
     volumes: { ...DEFAULT_VOLUMES, ...(saved.volumes && typeof saved.volumes === 'object' ? saved.volumes : {}) },
     selectedKey,
     chords,
+    meter: normalMeter(genre, saved.meter),
     arrangement: validArrangement(saved.arrangement),
     hadSave,
   }
@@ -1072,7 +1073,10 @@ export function useBackingTrackEngine() {
   // New state
   const [currentChordSymbol, setCurrentChordSymbol] = useState(null)
   const [currentBeat,        setCurrentBeat]         = useState(null)
-  const [beatsPerBar,        setBeatsPerBar]          = useState(4)
+  // The meter the student chose ('4+3/8'), or null for the one the style is written in. The chart is always in `chartMeter`.
+  const [meterChoice,        setMeterChoice]          = useState(restored.meter)
+  const meter = useMemo(() => chartMeter(genre, meterChoice), [genre, meterChoice])
+  const beatsPerBar = meter.beats
   const [sfStatus,           setSfStatus]             = useState('idle')
   const [sfMsg,              setSfMsg]                = useState('')
   const [selectedKey,        setSelectedKeyState]     = useState(restored.selectedKey)
@@ -1081,7 +1085,7 @@ export function useBackingTrackEngine() {
   const [currentSection,     setCurrentSection]       = useState(null)
   const [catalogVersion,     setCatalogVersion]       = useState(0)
   const arrangementRef = useRef(restored.arrangement)
-  useRemember('backing-tracks', 1, { genre, barCount, chords, tempo, maxLoops, volumes, selectedKey, arrangement })
+  useRemember('backing-tracks', 1, { genre, barCount, chords, tempo, maxLoops, volumes, selectedKey, arrangement, meter: meterChoice })
   const [playbackPhase,      setPlaybackPhase]        = useState('stopped')   // 'stopped'|'intro'|'main'|'fill'|'ending'
   const [activePartName,     setActivePartName]       = useState(null)
   const [activeStyle,        setActiveStyle]           = useState(null)
@@ -1105,7 +1109,8 @@ export function useBackingTrackEngine() {
   const barCountRef     = useRef(barCount)
   const tempoRef        = useRef(tempo)
   const isPlayingRef    = useRef(false)
-  const beatsPerBarRef  = useRef(4)
+  const meterChoiceRef  = useRef(restored.meter)
+  const beatsPerBarRef  = useRef(meter.beats)
 
   const selectedKeyRef  = useRef(selectedKey)
   const engineRef       = useRef(null)
@@ -1130,6 +1135,32 @@ export function useBackingTrackEngine() {
   useEffect(() => { genreRef.current     = genre     }, [genre])
   useEffect(() => { barCountRef.current  = barCount  }, [barCount])
   useEffect(() => { tempoRef.current     = tempo     }, [tempo])
+
+  const meterNow = () => chartMeter(genreRef.current, meterChoiceRef.current)
+  /** Another style or meter for the chart that is on the screen: its bars stay, the chords move to the beats of the new bar. */
+  const switchMeter = useCallback((nextGenre, nextChoice) => {
+    const before = meterNow()
+    genreRef.current = nextGenre
+    setGenreState(nextGenre)
+    meterChoiceRef.current = normalMeter(nextGenre, nextChoice)
+    setMeterChoice(meterChoiceRef.current)
+    const after = meterNow()
+    beatsPerBarRef.current = after.beats
+    const moved = remeter(chordsRef.current, before, after)
+    if (moved !== chordsRef.current) { chordsRef.current = moved; setChordsState(moved) }
+  }, [])
+  /** A chart that comes with its own style and meter. */
+  const takeChart = useCallback((nextGenre, nextChoice, newChords) => {
+    genreRef.current = nextGenre
+    setGenreState(nextGenre)
+    meterChoiceRef.current = normalMeter(nextGenre, nextChoice)
+    setMeterChoice(meterChoiceRef.current)
+    beatsPerBarRef.current = meterNow().beats
+    chordsRef.current = newChords
+    setChordsState(newChords)
+    barCountRef.current = progressionBarCount(newChords, beatsPerBarRef.current)
+    setBarCountState(barCountRef.current)
+  }, [])
 
   // ── Engine singleton per mount ──────────────────────────────────────────────
   useEffect(() => {
@@ -1232,11 +1263,9 @@ export function useBackingTrackEngine() {
       styleCache.current[genreName] = style
     }
     if (genreName !== genreRef.current) return
-    engine.setStyle(style)
+    // A meter the style was not written in is played by the counting session, on the instruments of the style.
+    engine.setStyle(meterChoiceRef.current ? countedStyle(style, parseMeter(meterChoiceRef.current)) : style)
     engine.setHumanizerConfig(HUMAN_PRESETS[GENRE_HUMAN[genreName]] ?? HUMAN_PRESETS.jazz)
-    const bpb = parseInt(style.timeSignature) || 4
-    beatsPerBarRef.current = bpb
-    setBeatsPerBar(bpb)
     setActiveStyle(style)
     // A fresh genre takes the style's tempo. Restoring a visit keeps the student's tempo.
     if (!keepTempo && tempoRef.current === requestedTempo && style.tempo > 0) {
@@ -1350,8 +1379,6 @@ export function useBackingTrackEngine() {
         SFP.setMasterStyle(styleMaster(genreRef.current))
         SFP.setGain(SFP.SYNTH_GAIN)
         SFP.plainChannel(channel, AMBIENT_VOLUME)
-        setBeatsPerBar(4)
-        beatsPerBarRef.current = 4
         setPlaybackPhase('main')
         setActivePartName(null)
         loopCountRef.current    = 0
@@ -1365,11 +1392,12 @@ export function useBackingTrackEngine() {
           const chord = chordsArr[idx]
           const bpm   = tempoRef.current
           const span = chordSpans(chordsArr, beatsPerBarRef.current || 4)[idx]
-          const barMs = span.beats * (60000 / bpm)
+          const rate = clockRate(meterNow())
+          const barMs = span.beats * (60000 / bpm / rate)
           ambientAnchorRef.current = {
             audioTime: SFP.getAudioContext()?.currentTime ?? 0,
             startBeat: span?.startBeat ?? 0,
-            beatDuration: 60 / bpm,
+            beatDuration: 60 / bpm / rate,
           }
 
           // Note off previous chord
@@ -1570,7 +1598,7 @@ export function useBackingTrackEngine() {
     const idx = ambientBarIdxRef.current
     const beats = chordSpans(chordsRef.current, beatsPerBarRef.current || 4)[idx]?.beats ?? 4
     const remainingBeats = Math.max(0, beats - elapsedBeats)
-    const newBd = 60 / Math.max(20, Math.min(300, bpm))
+    const newBd = 60 / Math.max(20, Math.min(300, bpm)) / clockRate(meterNow())
     anchor.audioTime = now - elapsedBeats * newBd
     anchor.beatDuration = newBd
     if (ambientBarTimerRef.current) clearTimeout(ambientBarTimerRef.current)
@@ -1598,8 +1626,7 @@ export function useBackingTrackEngine() {
     const wasPlaying = isOn()
     if (wasPlaying) stop(true)          // at once: the old style must not go on with the new instruments
 
-    setGenreState(newGenre)
-    genreRef.current = newGenre
+    switchMeter(newGenre, meterChoiceRef.current)
 
     const bpm = GENRE_BPM[newGenre] ?? GENRE_DEFAULTS[newGenre]?.tempo ?? 120
     setTempoState(bpm)
@@ -1615,7 +1642,16 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain, ensureStyle])
+  }, [stop, playAgain, ensureStyle, switchMeter])
+
+  // ── Meter ──────────────────────────────────────────────────────────────────
+  /** '7/8', '2+2+3/8'; null goes back to the meter of the style. The bars of the chart stay. */
+  const setMeter = useCallback((id) => {
+    const wasPlaying = isOn()
+    if (wasPlaying) stop(true)
+    switchMeter(genreRef.current, id)
+    if (wasPlaying) playAgain()
+  }, [stop, playAgain, switchMeter])
 
   // ── Load preset ──────────────────────────────────────────────────────────────
   const loadPreset = useCallback(() => {
@@ -1666,47 +1702,21 @@ export function useBackingTrackEngine() {
     if (wasPlaying) playAgain()
   }, [stop, playAgain])
 
-  // ── Load jazz standard preset (from iReal data) ──────────────────────────────
-  const loadJazzPreset = useCallback((song) => {
+  // ── Load a song from the bank or from iReal Pro ──────────────────────────────
+  // It brings its key, tempo and meter, and a style that suits it unless the current one does already.
+  const loadSong = useCallback((song) => {
     const wasPlaying = isOn()
     if (wasPlaying) stop(true)
 
-    // ── Auto-switch genre based on time signature ──────────────────────────────
-    const ts = song.timeSignature || '4/4'
-    let targetGenre = genreRef.current
-
-    if (ts === '3/4' || ts === '6/4') {
-      // Waltz feel — use jazz_waltz regardless of current genre
-      targetGenre = 'jazz_waltz'
-    } else if (ts === '4/4' || ts === '2/4') {
-      // If we were on jazz_waltz, switch back to swing
-      if (targetGenre === 'jazz_waltz') targetGenre = 'jazz_swing'
-    }
-    // 5/4 and other odd meters: keep current genre (engine plays in 4/4)
-
-    if (targetGenre !== genreRef.current) {
-      setGenreState(targetGenre)
-      genreRef.current = targetGenre
-      // Note: ensureStyle() in play() will load the correct .sty automatically
-    }
-
-    // ── Load chords ────────────────────────────────────────────────────────────
+    const { genre: nextGenre, meter: nextMeter, tempo: nextTempo } = playSong(song, genreRef.current)
     arrangementRef.current = null
     setArrangementState(null)
-    const written = song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
-    const chords = ts === '6/4' ? sixFourInThree(written) : written
-    setChordsState(chords)
-    chordsRef.current   = chords
-    const count = progressionBarCount(chords, targetGenre === 'jazz_waltz' ? 3 : 4)
-    setBarCountState(count)
-    barCountRef.current = count
-
-    // ── Tempo from song (already resolved in JSON, never 0) ───────────────────
-    if (song.tempo) {
-      setTempoState(song.tempo)
-      tempoRef.current = song.tempo
-      engineRef.current?.setTempo(song.tempo)
-    }
+    takeChart(nextGenre, nextMeter, song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] })))
+    setTempoState(nextTempo)
+    tempoRef.current = nextTempo
+    engineRef.current?.setTempo(nextTempo)
+    if (isAmbientGenre(nextGenre)) setActiveStyle(null)
+    else ensureStyle(nextGenre, { keepTempo: true }).catch(err => console.warn('[loadSong] style preload failed', err))
 
     // ── Update selectedKey to match song key ───────────────────────────────────
     if (song.key) {
@@ -1716,34 +1726,19 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain])
+  }, [stop, playAgain, ensureStyle, takeChart])
 
   // ── Load saved user progression ──────────────────────────────────────────────
   const loadSavedProgression = useCallback((prog) => {
     const wasPlaying = isOn()
     if (wasPlaying) stop(true)
 
-    // Set genre directly (no auto-switching)
-    if (prog.genre) {
-      const genre = REMOVED_STYLE_ALIASES[prog.genre] ?? prog.genre
-      setGenreState(genre)
-      genreRef.current = genre
-      if (!isAmbientGenre(genre)) ensureStyle(genre, { keepTempo: true }).catch(err => console.warn('[loadSavedProgression]', err))
-    }
+    const nextGenre = prog.genre ? REMOVED_STYLE_ALIASES[prog.genre] ?? prog.genre : genreRef.current
+    takeChart(nextGenre, prog.meter ?? null, prog.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] })))
+    if (!isAmbientGenre(nextGenre)) ensureStyle(nextGenre, { keepTempo: true }).catch(err => console.warn('[loadSavedProgression]', err))
 
     arrangementRef.current = validArrangement(prog.arrangement)
     setArrangementState(arrangementRef.current)
-
-    // Deep-copy chords
-    const newChords = prog.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
-    setChordsState(newChords)
-    chordsRef.current = newChords
-    // A newly selected style may still be loading. Use the saved meter here.
-    const meter = prog.genre === 'country_waltz' || prog.genre === 'jazz_waltz' ? 3
-      : prog.genre ? 4 : beatsPerBarRef.current
-    const count = progressionBarCount(newChords, meter)
-    setBarCountState(count)
-    barCountRef.current = count
 
     // Tempo
     if (prog.tempo) {
@@ -1760,22 +1755,14 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain, ensureStyle])
+  }, [stop, playAgain, ensureStyle, takeChart])
 
   // ── Load a lesson preset ("אלתור בהישג יד") ──────────────────────────────────
   // Fills genre, chords, tempo and key. Never starts playback (stops it if running).
   const loadLessonPreset = useCallback((preset) => {
     if (isOn()) stop(true)
-    if (preset.genre && preset.genre in GENRE_STYLES) {
-      setGenreState(preset.genre)
-      genreRef.current = preset.genre
-    }
     const newChords = preset.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
-    setChordsState(newChords)
-    chordsRef.current = newChords
-    const count = progressionBarCount(newChords, 4)
-    setBarCountState(count)
-    barCountRef.current = count
+    takeChart(preset.genre && preset.genre in GENRE_STYLES ? preset.genre : genreRef.current, null, newChords)
     if (preset.tempo) {
       setTempoState(preset.tempo)
       tempoRef.current = preset.tempo
@@ -1790,7 +1777,7 @@ export function useBackingTrackEngine() {
     if (!isAmbientGenre(genreRef.current)) {
       ensureStyle(genreRef.current, { keepTempo: true }).catch(err => console.warn('[loadLessonPreset] style preload failed', err))
     }
-  }, [stop, ensureStyle])
+  }, [stop, ensureStyle, takeChart])
 
   // Another key or an edited chord in mid-song: the band takes it over at the next bar, without restarting its phrase.
   useEffect(() => {
@@ -1895,7 +1882,7 @@ export function useBackingTrackEngine() {
   const getTransportPosition = useCallback(() => {
     const enginePos = engineRef.current?.getTransportPosition?.()
     if (enginePos?.playing) return enginePos
-    const secondsPerBeat = 60 / (tempoRef.current || 120)
+    const secondsPerBeat = 60 / (tempoRef.current || 120) / clockRate(meterNow())
     const anchor = ambientAnchorRef.current
     if (!isPlayingRef.current || !anchor) {
       return { playing: false, phase: 'stopped', inProgression: false, loopBeat: 0, secondsPerBeat }
@@ -1918,7 +1905,7 @@ export function useBackingTrackEngine() {
     genre, barCount, chords, tempo, isPlaying, currentBar,
     maxLoops, volumes, isLoading,
     play, stop, setTempo, setMaxLoops, prepareForExport,
-    setGenre, setBarCount, loadPreset, loadJazzPreset, loadSavedProgression, loadLessonPreset,
+    setGenre, setBarCount, loadPreset, loadSong, setMeter, loadSavedProgression, loadLessonPreset,
     setChord, replaceChords, previewChord,
     setVolume,
     initPlayer: () => {},  // backward-compat no-op
@@ -1927,6 +1914,8 @@ export function useBackingTrackEngine() {
     currentChordSymbol,
     currentBeat,
     beatsPerBar,
+    meter,
+    meterChoice,
     getTransportPosition,
     sfStatus,
     sfMsg,

@@ -28,7 +28,7 @@ class OfflineClock {
   get beatsPerBar() { return this._beatsPerBar }
   get isRunning() { return this._running }
   get beatDuration() { return 60 / this._tempo }
-  setTempo(bpm) { this._tempo = Math.max(20, Math.min(300, bpm)) }   // same clamp as BackingTrackClock
+  setTempo(bpm) { this._tempo = Math.max(20, Math.min(600, bpm)) }   // same clamp as BackingTrackClock
   setTimeSignature(n) { this._beatsPerBar = Math.max(1, n) }
   start() { this._running = true; this._time = 0; this._beat = 0; this._bar = 0 }
   stop() { this._running = false }

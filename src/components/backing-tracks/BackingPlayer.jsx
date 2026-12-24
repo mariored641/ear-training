@@ -18,6 +18,7 @@ import { resolvePlan, toStoredPlan, toggleBoundary } from '../../lib/gen-engine/
 import { oldChordToSymbol }       from '../../utils/chordSymbol.js'
 import { GENRE_ICON_MAP } from '../icons/AppIcons'
 import { formatNoteName } from '../../i18n/musicTerms'
+import { clockRate, groupStarts } from '../../lib/meter.js'
 import { majorRootOf } from '../../constants/neckShapes.js'
 
 /* ═══════════════════════════════════════════════════════
@@ -97,16 +98,16 @@ function TemplatesPopup({ currentState, onLoadPreset, onLoadProgression, onLoadL
       </div>
       <div className="bp-templates-body">
         {tab === 'standards' && (
-          <PresetLibrary embedded onLoadPreset={onLoadPreset} />
+          <PresetLibrary onLoadPreset={onLoadPreset} />
         )}
         {tab === 'lessons' && (
           <LessonPresets onLoad={onLoadLesson} loadedId={loadedLessonId} />
         )}
         {tab === 'mine' && (
           <MyProgressions
-            embedded
             currentState={currentState}
             onLoadProgression={onLoadProgression}
+            onLoadSong={onLoadPreset}
           />
         )}
       </div>
@@ -218,10 +219,10 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     genre, barCount, chords, tempo, isPlaying, currentBar,
     maxLoops, volumes, isLoading,
     play, stop, setTempo, setMaxLoops,
-    setGenre, loadJazzPreset, loadSavedProgression, loadLessonPreset,
+    setGenre, loadSong, setMeter, loadSavedProgression, loadLessonPreset,
     replaceChords, previewChord,
     setVolume,
-    currentChordSymbol, currentBeat, beatsPerBar, getTransportPosition,
+    currentChordSymbol, currentBeat, beatsPerBar, meter, meterChoice, getTransportPosition,
     sfStatus, sfMsg,
     selectedKey, setKey, declareKey,
     loopCount,
@@ -233,17 +234,17 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
 
   // ── Trade phrases with an improviser (src/lib/phrase-engine) ──
   const genreCategory = useMemo(() => GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))?.category, [genre])
-  const trade = usePhraseTrade({ genre, category: genreCategory, chords, selectedKey, beatsPerBar, tempo, isPlaying, getTransportPosition })
+  const trade = usePhraseTrade({ genre, category: genreCategory, chords, selectedKey, beatsPerBar, tempo: tempo * clockRate(meter), isPlaying, getTransportPosition })
 
   // ── Song structure (generative styles) ──
   // The stored arrangement may be null (automatic) or partial; the editor always
   // works on a fully resolved plan that covers every bar of the chart.
   const [markMode, setMarkMode] = useState(false)
   const songPlan = useMemo(() => {
-    if (!isGenerative) return null
+    if (!isGenerative || meterChoice) return null           // in another meter the counting session plays, without sections
     const progression = chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar }))
     return resolvePlan(arrangement, progression, beatsPerBar, activeStyle?.kind === 'generative' ? activeStyle : null)
-  }, [isGenerative, arrangement, chords, beatsPerBar, activeStyle])
+  }, [isGenerative, meterChoice, arrangement, chords, beatsPerBar, activeStyle])
   const handlePlanChange = useCallback(plan => setArrangement(toStoredPlan(plan)), [setArrangement])
   const handleMarkBar = useCallback(barIdx => {
     if (songPlan) setArrangement(toStoredPlan(toggleBoundary(songPlan, barIdx)))
@@ -363,7 +364,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   // Section, bar and repetition — above the chart, or above the timeline when the neck is open.
   const playStatus = isPlaying && (
     <>
-      {(isGenerative || isTemplate) && currentSection && (
+      {(isGenerative || isTemplate) && !meterChoice && currentSection && (
         <span className="bp-current-section" data-tone={currentSection.type}>
           {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
           {currentSection.transform && currentSection.transform !== 'none' && (
@@ -380,13 +381,14 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     </>
   )
 
+  const opens = groupStarts(meter)
   const renderChart = (cursor, onCursor) => (
     <div className="bp-chord-layer" ref={chordLayerRef}>
       {isPlaying && (
         <div className="bp-current-strip">
           <div className="bp-beat-dots" aria-hidden="true">
             {Array.from({ length: beatsPerBar }).map((_, i) => (
-              <div key={i} className={`bp-beat-dot${currentBeat === i ? ' active' : ''}`} />
+              <div key={i} className={`bp-beat-dot${currentBeat === i ? ' active' : ''}${i && opens.has(i) ? ' opens' : ''}`} />
             ))}
           </div>
         </div>
@@ -427,7 +429,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
         chords={chords}
         currentBar={currentBar}
         isPlaying={isPlaying}
-        meter={beatsPerBar}
+        meter={meter}
         cursor={cursor}
         onCursor={onCursor}
         sections={songPlan?.sections ?? null}
@@ -447,8 +449,8 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   const practicePanel = <PracticePopup config={practiceConfig} onConfigChange={handlePracticeChange} />
   const renderSongs = close => (
     <TemplatesPopup
-      currentState={{ chords, tempo, genre, selectedKey, barCount }}
-      onLoadPreset={(song) => { loadJazzPreset(song); close?.() }}
+      currentState={{ chords, tempo, genre, meter: meterChoice, selectedKey, barCount }}
+      onLoadPreset={(song) => { loadSong(song); close?.() }}
       onLoadProgression={(prog) => { loadSavedProgression(prog); close?.() }}
       onLoadLesson={(preset) => { handleLoadLesson(preset); if (!hideFretboard) setNeckView(true); close?.() }}
       loadedLessonId={loadedLessonId}
@@ -467,7 +469,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
           tempo, setTempo, baseTempo, maxLoops, setMaxLoops, selectedKey, setKey, declareKey,
           styleName, StyleIcon: ActiveGenreIcon, renderGenre, renderSongs, mixer: mixerPanel, practice: practicePanel, practiceActive,
           canShowNeck: !hideFretboard, neckOpen, setNeckView, neckProps, polyscale: polyscaleState, setPolyscale: setPolyscaleState,
-          chords, meter: beatsPerBar, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,
+          chords, meter, setMeter, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,
           openExport: () => setExportOpen(true),
           trade,
         }}
@@ -480,6 +482,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
           meta={{ styleName, keyLabel: formatNoteName(selectedKey.root, 'en') + (selectedKey.type === 'minor' ? 'm' : ''), tempo, key: selectedKey }}
           chords={chords}
           beatsPerBar={beatsPerBar}
+          clockTempo={tempo * clockRate(meter)}
           genre={genre}
           prepare={prepareForExport}
           play={play}

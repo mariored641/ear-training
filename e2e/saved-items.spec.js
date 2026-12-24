@@ -106,7 +106,7 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
   await expect(page.getByText('Tuesday changes')).toBeVisible();
   await page.screenshot({ path: `${OUT}/saved-progressions-picker-desktop.png` });
 
-  await page.getByRole('button', { name: 'Standards' }).click();
+  await page.getByRole('button', { name: 'Chord bank' }).click();
   await page.locator('.lib-item').first().waitFor();
   const songTitle = await page.locator('.lib-item-title').first().innerText();
   await page.locator('.lib-fav-btn').first().click();
@@ -123,7 +123,7 @@ test('saved backing-track progressions and favorites survive reload', async ({ b
   await expect(page.getByRole('button', { name: tempoLabel })).toBeVisible();
 
   await openTab(page, 'songs');
-  await page.getByRole('button', { name: 'Standards' }).click();
+  await page.getByRole('button', { name: 'Chord bank' }).click();
   await page.locator('.lib-item').first().waitFor();
   await page.locator('.lib-filter-btn').click();
   await expect(page.getByText(songTitle).first()).toBeVisible();

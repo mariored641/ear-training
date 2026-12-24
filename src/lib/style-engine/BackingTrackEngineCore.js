@@ -12,6 +12,7 @@
  *   - kind: 'generative' → GenSession (src/lib/gen-engine/), bar by bar
  *   - kind: 'template'   → TemplateSession (src/lib/template-engine/), bar by bar:
  *     a whole recorded performance replayed over the user's chords
+ *   - any of them with `counted` (a meter the style was not written in) → CountSession (src/lib/count-engine/)
  *
  * Original header follows.
  *
@@ -60,6 +61,8 @@ import {
 import { BandSession } from '../band/session.js'
 import { GenSession } from '../gen-engine/session.js'
 import { TemplateSession } from '../template-engine/session.js'
+import { CountSession } from '../count-engine/session.js'
+import { clockRate } from '../meter.js'
 import { hasTrackMix, GROUP_MIXER_CHANNEL, DRUM_CHANNEL as TPL_DRUMS } from '../template-engine/schema.js'
 
 /** Styles composed bar by bar by a session object (not Yamaha parts). */
@@ -1072,8 +1075,9 @@ export class BackingTrackEngineCore {
 
   _playGenerative() {
     const tempo = this._tempo
+    const rate = this._style.counted ? clockRate(this._style.counted) : 1      // the clock of 7/8 ticks eighths, the tempo is in quarters
     if (hasTrackMix(this._style)) this._applyTrackMix()
-    const Session = { band: BandSession, template: TemplateSession, generative: GenSession }[this._style.kind]
+    const Session = this._style.counted ? CountSession : { band: BandSession, template: TemplateSession, generative: GenSession }[this._style.kind]
     const session = new Session({
       style:       this._style,
       progression: this._progression,
@@ -1086,7 +1090,7 @@ export class BackingTrackEngineCore {
     this._gen = {
       session, started: false,
       metas: new Map(), meta: null,
-      baseTempo: tempo, scale: 1, uiSection: null,
+      baseTempo: tempo, rate, scale: rate, uiSection: null,
     }
     this._noteTokens.clear()
     this._partName = 'Count-in'
@@ -1095,7 +1099,7 @@ export class BackingTrackEngineCore {
     this._emitPhaseChange()
 
     this._clock = this._io.createClock()
-    this._clock.setTempo(tempo)
+    this._clock.setTempo(tempo * rate)
     this._clock.setTimeSignature(this._beatsPerBar)
     this._clock.onBeforeBeat = ({ beat, bar, audioTime }) => this._beforeBeat(beat, bar, audioTime)
     this._clock.onScheduleBeat = ({ beat, bar, audioTime, beatDuration }) => {
@@ -1153,7 +1157,7 @@ export class BackingTrackEngineCore {
     this._scheduleBeatNotesGen(beat, audioTime, beatDuration)
 
     // Ritardando: the clock reads its tempo when it schedules the NEXT beat.
-    const scale = g.meta?.tempoScale?.[Math.min(beat + 1, this._beatsPerBar - 1)] ?? 1
+    const scale = (g.meta?.tempoScale?.[Math.min(beat + 1, this._beatsPerBar - 1)] ?? 1) * g.rate
     if (scale !== g.scale) {
       g.scale = scale
       this._clock?.setTempo(g.baseTempo * scale)

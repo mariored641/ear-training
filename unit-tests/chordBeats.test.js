@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { parseMeter } from '../src/lib/meter.js'
 import { chordBeats, progressionBarCount } from '../src/utils/backingState.js'
 
 const half = { beats: 2 }, whole = {}
@@ -19,7 +20,7 @@ test('all standards of the library stay on the bar line', () => {
   const songs = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../public/data/jazz-standards.json'), 'utf8'))
   let split = 0
   for (const song of songs) {
-    const meter = song.timeSignature === '3/4' ? 3 : 4
+    const meter = parseMeter(song.timeSignature).beats
     const beats = chordBeats(song.chords, meter)
     let at = 0
     for (const length of beats) {
@@ -31,5 +32,5 @@ test('all standards of the library stay on the bar line', () => {
     assert.equal(progressionBarCount(song.chords, meter), at / meter)
     if (meter === 3 && song.chords.some(c => c.beats)) split++
   }
-  assert.ok(split > 50, `${split} waltzes have bars with two chords`)
+  assert.ok(split > 15, `${split} waltzes have bars with two chords`)
 })

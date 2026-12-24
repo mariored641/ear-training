@@ -1292,6 +1292,8 @@ body.backing-page-active #root {
   .bt-header { padding-block: calc(4px + var(--safe-top)) 4px; }
 }
 
+.bp-beat-dot.opens { margin-inline-start: 10px; }
+
 /* ── Chart: compact cards, and the entry cursor ── */
 .chord-progression-editor { gap: 6px; }
 .chord-bar-btn, .chord-bar-split, .chord-bar-add {

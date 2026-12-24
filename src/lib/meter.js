@@ -40,6 +40,8 @@ export const meterId = m => `${m.groups.join('+')}/${m.denom}`
 export const meterName = m => `${m.beats}/${m.denom}`
 export const sameMeter = (a, b) => (!a && !b) || (!!a && !!b && meterId(a) === meterId(b))
 
+/** The beats of the bar that open a group. */
+export const groupStarts = m => new Set(starts(asMeter(m).groups))
 /** Beats of the clock in one beat of the metronome (a quarter): the clock of 7/8 ticks eighths. */
 export const clockRate = m => (asMeter(m).denom === 8 ? 2 : 1)
 
