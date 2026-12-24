@@ -13,10 +13,23 @@
   pointer-events: none; /* children re-enable */
 }
 
-/* The backing dock is full-width and sits on the visual viewport.
-   The default bottom-left wrench would cover the Practice tab. */
-body.backing-page-active .gt-cluster {
-  bottom: calc(var(--bp-dock-height, 176px) + 12px);
+/* Backing Tracks: a button in the page header, next to the back button (.bt-header leaves the room). */
+.gt-cluster.gt-docked {
+  left: calc(max(14px, var(--safe-left)) + 54px);
+  top: calc(8px + var(--safe-top));
+  bottom: auto;
+  width: 40px;
+  height: 40px;
+}
+.gt-docked .gt-fab-main {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  cursor: pointer;
+}
+.gt-docked .gt-popover-anchor { top: 52px; }
+@media (max-height: 500px) and (min-width: 600px) {
+  .gt-cluster.gt-docked { top: calc(4px + var(--safe-top)); }
 }
 
 /* Looper's fixed action bar sits on the same corner as the default wrench. */
@@ -31,7 +44,7 @@ body.looper-page-active .gt-cluster {
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.55),
     0 0 0 3px var(--brass-glow),
-    0 10px 28px rgba(0, 0, 0, 0.55);
+    0 10px 28px rgb(var(--shadow) / calc(0.55 * var(--shadow-k)));
 }
 .gt-cluster.is-dragging.open .gt-fab-main {
   transform: scale(1.08) rotate(0deg);
@@ -52,12 +65,12 @@ body.looper-page-active .gt-cluster {
   height: 56px;
   border-radius: 50%;
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 50%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.4),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.35),
-    0 4px 14px rgba(0, 0, 0, 0.5),
+    inset 0 -2px 4px rgb(var(--shadow) / calc(0.35 * var(--shadow-k))),
+    0 4px 14px rgb(var(--shadow) / calc(0.5 * var(--shadow-k))),
     0 0 0 2px rgba(184, 146, 61, 0.25);
   font-size: 26px;
   display: flex;
@@ -76,7 +89,7 @@ body.looper-page-active .gt-cluster {
   filter: brightness(1.12);
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.5),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 4px rgb(var(--shadow) / calc(0.3 * var(--shadow-k))),
     0 6px 18px rgba(224, 182, 108, 0.4),
     0 0 0 2px rgba(184, 146, 61, 0.4);
 }
@@ -217,7 +230,7 @@ body.looper-page-active .gt-cluster {
   border: 1px solid var(--glass-border);
   border-radius: 10px;
   box-shadow: var(--shadow-deep), var(--shadow-inset);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: var(--font-body);
   padding: 12px;
   animation: gt-pop-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -251,14 +264,14 @@ body.looper-page-active .gt-cluster {
 .gt-mode-toggle {
   display: inline-flex;
   gap: 4px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   padding: 3px;
   border-radius: 6px;
   border: 1px solid var(--brass-dark);
 }
 .gt-mode-btn {
   background: transparent;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   border: none;
   padding: 4px 12px;
   font-family: var(--font-display);
@@ -270,7 +283,7 @@ body.looper-page-active .gt-cluster {
 }
 .gt-mode-btn.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
 }
 
@@ -281,7 +294,7 @@ body.looper-page-active .gt-cluster {
   gap: 4px;
   min-height: 60px;
   font-family: var(--font-display);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   text-shadow: 0 0 18px rgba(224, 182, 108, 0.45);
   margin: 4px 0 10px;
   border-radius: 50%;
@@ -314,9 +327,9 @@ body.looper-page-active .gt-cluster {
   border-radius: 4px;
   background: linear-gradient(90deg,
     rgba(220, 60, 50, 0.25) 0%,
-    rgba(40, 22, 10, 0.5) 35%,
+    rgb(var(--panel-40-22-10) / 0.5) 35%,
     rgba(120, 200, 110, 0.25) 50%,
-    rgba(40, 22, 10, 0.5) 65%,
+    rgb(var(--panel-40-22-10) / 0.5) 65%,
     rgba(220, 60, 50, 0.25) 100%);
   border: 1px solid var(--brass-dark);
   overflow: hidden;
@@ -376,7 +389,7 @@ body.looper-page-active .gt-cluster {
   font-family: var(--font-display);
   font-size: 42px;
   line-height: 1;
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   text-shadow: 0 0 14px rgba(224, 182, 108, 0.4);
 }
 .gt-metro-bpm-lbl {
@@ -391,13 +404,13 @@ body.looper-page-active .gt-cluster {
   height: 30px;
   border-radius: 50%;
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-dark);
   font-family: var(--font-display);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: var(--shadow-inset), 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 4px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   transition: filter 120ms ease;
 }
 .gt-step-btn:hover { filter: brightness(1.12); }
@@ -464,18 +477,18 @@ body.looper-page-active .gt-cluster {
   transition: filter 120ms ease, transform 120ms ease;
 }
 .gt-tap-btn {
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--paper-aged);
+  background: rgb(var(--shade) / 0.3);
+  color: var(--on-wood-2);
 }
 .gt-tap-btn:hover {
   background: rgba(184, 146, 61, 0.15);
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 .gt-startstop-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 .gt-startstop-btn:hover { filter: brightness(1.12); }
 .gt-startstop-btn.is-on {
@@ -520,8 +533,8 @@ body.looper-page-active .gt-cluster {
   letter-spacing: 0.04em;
   cursor: pointer;
   border: 1px solid var(--brass-dark);
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--paper-aged);
+  background: rgb(var(--shade) / 0.25);
+  color: var(--on-wood-2);
   opacity: 0.7;
   transition: filter 120ms ease, opacity 120ms ease, background 120ms ease, color 120ms ease;
 }
@@ -531,9 +544,9 @@ body.looper-page-active .gt-cluster {
 }
 .gt-metro-keepalive-btn.is-on {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   opacity: 1;
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -542,7 +555,7 @@ body.looper-page-active .gt-cluster {
 .gt-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgb(var(--shade) / 0.5);
   z-index: 2114;
   animation: gt-fade-in 160ms ease;
 }
@@ -561,7 +574,7 @@ body.looper-page-active .gt-cluster {
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   box-shadow: var(--shadow-deep), var(--shadow-inset);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: var(--font-body);
   padding: 16px;
   animation: gt-pop-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -569,7 +582,7 @@ body.looper-page-active .gt-cluster {
 .gt-share-title {
   font-family: var(--font-display);
   font-size: 18px;
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   text-align: center;
   margin-bottom: 10px;
 }
@@ -586,18 +599,18 @@ body.looper-page-active .gt-cluster {
   padding: 8px;
   border-radius: 5px;
   border: 1px solid var(--brass-dark);
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--paper-aged);
+  background: rgb(var(--shade) / 0.3);
+  color: var(--on-wood-2);
   font-family: var(--font-display);
   font-size: 13px;
   letter-spacing: 0.06em;
   cursor: pointer;
   transition: filter 120ms ease;
 }
-.gt-share-btn:hover { background: rgba(184, 146, 61, 0.15); color: var(--paper-cream); }
+.gt-share-btn:hover { background: rgba(184, 146, 61, 0.15); color: var(--on-wood); }
 .gt-share-btn-primary {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
 }
 .gt-share-btn-primary:hover { filter: brightness(1.12); }

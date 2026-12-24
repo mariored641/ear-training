@@ -27,7 +27,7 @@ export const ARPEGGIO_GOLD = '#e0b66c'
 /** Solid --patina: the current-chord ring on the live fretboard. */
 export const ARPEGGIO_RING = '#5cbfa4'
 /** Live fretboard ring. Falls back to the same hex if the token is missing. */
-export const ARPEGGIO_RING_PAINT = 'var(--patina, #5cbfa4)'
+export const ARPEGGIO_RING_PAINT = 'var(--ring-now, #5cbfa4)'
 
 /** Solid --control-danger. */
 export const ARPEGGIO_PREVIEW = '#ff9b8f'
@@ -66,7 +66,7 @@ export function quantizePulseOpacity(opacity, steps = PULSE_OPACITY_STEPS) {
 export function previewPaint(envelope = 1) {
   const eased = Math.max(0, Math.min(1, Number(envelope) || 0))
   const alpha = Math.round(ARPEGGIO_PREVIEW_ALPHA * eased * 1000) / 1000
-  return `rgba(255, 155, 143, ${alpha})`
+  return `rgb(var(--ring-next, 255 155 143) / ${alpha})` // brighter red on the maple neck
 }
 
 export const ARPEGGIO_PREVIEW_PAINT = previewPaint(1)

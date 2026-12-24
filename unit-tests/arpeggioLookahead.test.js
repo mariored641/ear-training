@@ -70,7 +70,7 @@ test('gold and preview red reuse the workshop tokens and stay readable on rosewo
 
 test('live current-chord ring is the patina token, readable on rosewood and apart from the note fills', () => {
   assert.equal(ARPEGGIO_RING.toLowerCase(), token('--patina'))
-  assert.match(ARPEGGIO_RING_PAINT, /var\(--patina, #5cbfa4\)/)
+  assert.match(ARPEGGIO_RING_PAINT, /var\(--ring-now, #5cbfa4\)/)
   for (const bg of ['#2d1810', '#5a3525']) {
     assert.ok(contrast(ARPEGGIO_RING, bg) >= 4.5, `ring on ${bg}`)
   }
@@ -196,8 +196,8 @@ test('quantized opacity tracks the breath in visible steps', () => {
   assert.ok(steps.size >= 12 && steps.size <= 24)
   // Peak paint is the same faint red as before; a half breath is dimmer.
   assert.equal(previewPaint(1), ARPEGGIO_PREVIEW_PAINT)
-  assert.equal(previewPaint(1), 'rgba(255, 155, 143, 0.65)')
-  assert.equal(previewPaint(0), 'rgba(255, 155, 143, 0)')
+  assert.equal(previewPaint(1), 'rgb(var(--ring-next, 255 155 143) / 0.65)')
+  assert.equal(previewPaint(0), 'rgb(var(--ring-next, 255 155 143) / 0)')
   const peak = previewPaint(1)
   const half = previewPaint(0.5)
   assert.notEqual(peak, half)

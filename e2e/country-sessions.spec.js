@@ -11,21 +11,21 @@ test('country picker: five bands, separate example, mixer, live signal after cou
   await expect(chart.first()).toBeVisible()
   for (const style of bands) {
     const old = await chart.allTextContents()
-    await page.locator('.bp-style-name').click()
+    await page.locator('[data-testid=ps-style-chip]').click()
     const country = page.locator('.bp-genre-category').filter({ has: page.getByText('Country', { exact: true }) })
     await expect(country.locator('.bp-genre-item')).toHaveCount(5)
     await country.getByText(style.label, { exact: true }).click()
-    await expect(page.locator('.bp-style-name')).toContainText(style.label)
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText(style.label)
     expect(await chart.allTextContents()).toEqual(old)
     await page.locator('.bp-template-original').click()
     await expect(chart).toHaveCount(8)
     await expect(page.getByRole('button', { name: style.tempo + ' bpm' })).toBeVisible()
-    await page.getByTitle('Mixer').click()
+    await page.getByTestId('ps-tab-mixer').click()
     await expect(page.locator('.mixer-channel-label')).toHaveCount(new Set(style.tracks.map(t => t.group)).size)
     await expect(page.locator('.mixer')).toContainText({ country_bluegrass: 'Banjo', country_nashville: 'Pedal steel' }[style.id] ?? 'Electric')
-    await page.getByTitle('Mixer').click()
-    await page.locator('.bp-tab--play').click()
-    await expect(page.locator('.bp-tab--play.playing')).toBeVisible()
+    await page.getByTestId('ps-tab-mixer').click()
+    await page.locator('.ps-play').click()
+    await expect(page.locator('.ps-play.playing')).toBeVisible()
     await page.waitForTimeout(240000 / style.tempo + 550)
     await expect.poll(() => page.evaluate(async () => {
       const { getAnalyser } = await import('/src/lib/soundfont/SoundFontPlayer.js')
@@ -34,12 +34,12 @@ test('country picker: five bands, separate example, mixer, live signal after cou
       a.getFloatTimeDomainData(pcm)
       return Math.max(...pcm.map(Math.abs))
     })).toBeGreaterThan(0.005)
-    await page.locator('.bp-tab--play').click()
-    await expect(page.locator('.bp-tab--play.playing')).toHaveCount(0)
+    await page.locator('.ps-play').click()
+    await expect(page.locator('.ps-play.playing')).toHaveCount(0)
   }
   await page.waitForTimeout(450)
   await page.reload()
-  await expect(page.locator('.bp-style-name')).toContainText(bands.at(-1).label)
+  await expect(page.locator('[data-testid=ps-style-chip]')).toContainText(bands.at(-1).label)
 })
 
 test('all country bands export audio over the same slash and split chart, with exact repeats', async ({ page }) => {
@@ -83,7 +83,7 @@ test('country lesson restores by track even when the retired style has a differe
       save('backing-tracks', { genre: 'country_folkball', tempo, selectedKey: preset.key, chords: preset.chords, barCount: 12 })
     }, tempo)
     await page.reload()
-    await expect(page.locator('.bp-style-name')).toContainText('90s Country Rock')
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText('90s Country Rock')
     await expect(page.getByRole('button', { name: expected + ' bpm' })).toBeVisible()
     await expect(page.locator('.chord-bar-btn')).toHaveCount(12)
   }
@@ -112,12 +112,12 @@ test('personal country saves: all old styles resolve, waltz stays in 3/4 across 
     return [country.length, old.length]
   })
   expect(checked).toEqual([5, 10])
-  await page.getByTitle('Templates').click()
+  await page.getByTestId('ps-tab-songs').click()
   await page.getByText(/My Progressions/).click()
   await expect(page.locator('.my-prog-item-meta')).toContainText('Jazz Waltz')
   await page.getByText('Old waltz').click()
   const check = async () => {
-    await expect(page.locator('.bp-style-name')).toContainText('Jazz Waltz')
+    await expect(page.locator('[data-testid=ps-style-chip]')).toContainText('Jazz Waltz')
     await expect(page.getByRole('button', { name: '79 bpm' })).toBeVisible()
     await expect(page.locator('.chord-bar-btn')).toHaveCount(4)
   }

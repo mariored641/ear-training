@@ -3,7 +3,7 @@
 .qpm-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 8, 4, 0.7);
+  background: rgb(var(--panel-15-8-4) / 0.7);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -57,7 +57,7 @@
 }
 
 .qpm-close:hover {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   transform: scale(1.1);
 }
 
@@ -103,7 +103,7 @@
 .qpm-tile.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border-color: var(--brass-dark);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   box-shadow: var(--shadow-inset);
 }
 
@@ -120,7 +120,7 @@
 }
 
 .qpm-tile.active .qpm-tile-label {
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
 }
 

@@ -81,6 +81,9 @@ export default function GlobalTools() {
   const activePointerIdRef = useRef(null);
 
   const { pathname } = useLocation();
+  // The backing player fills the screen, so there the wrench lives in the page header instead of
+  // floating over the neck. The dragged position is kept for the other pages.
+  const docked = pathname === '/backing-tracks';
   const {
     recordingState,
     startRecording,
@@ -105,6 +108,7 @@ export default function GlobalTools() {
 
   const fanDirection = useMemo(() => {
     void fanTick;
+    if (docked) return 'down-right';
     const cx = position
       ? position.x + FAB_SIZE / 2
       : 24 + FAB_SIZE / 2; // default bottom-left
@@ -112,7 +116,7 @@ export default function GlobalTools() {
       ? position.y + FAB_SIZE / 2
       : window.innerHeight - 24 - FAB_SIZE / 2;
     return computeFanDirection(cx, cy);
-  }, [position, fanTick]);
+  }, [position, fanTick, docked]);
 
   // Close FAB on route change; stop metro only when keepAlive is off
   useEffect(() => {
@@ -182,6 +186,7 @@ export default function GlobalTools() {
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
 
     cancelLongPress();
+    if (docked) return;
     longPressTimerRef.current = setTimeout(() => {
       longPressTimerRef.current = null;
       beginDrag();
@@ -259,7 +264,7 @@ export default function GlobalTools() {
 
   // Inline style: when the user has chosen a position, switch from the default
   // bottom-left anchoring to absolute top-left.
-  const inlineStyle = position
+  const inlineStyle = position && !docked
     ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', bottom: 'auto' }
     : undefined;
 
@@ -267,7 +272,7 @@ export default function GlobalTools() {
     <>
       <div
         ref={containerRef}
-        className={`gt-cluster gt-fan-${fanDirection} ${open ? 'open' : ''} ${dragging ? 'is-dragging' : ''}`}
+        className={`gt-cluster gt-fan-${fanDirection} ${open ? 'open' : ''} ${dragging ? 'is-dragging' : ''} ${docked ? 'gt-docked' : ''}`}
         aria-label={t('tools.global')}
         style={inlineStyle}
       >

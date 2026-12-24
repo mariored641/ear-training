@@ -1,0 +1,83 @@
+/* Chord timeline — the chart above the live neck, as segments of proportional width. */
+.ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  direction: ltr;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-dark) transparent;
+}
+.ctl-row {
+  position: relative;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(var(--shade) / 0.35);
+}
+.ctl-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--seg-bg);
+  border-inline-end: 2px solid var(--seg-line);
+  color: var(--ink-sepia);
+  font-family: var(--font-chord);
+  line-height: 1;
+  white-space: nowrap;
+}
+.ctl-seg.now {
+  background-color: var(--seg-now-bg);
+  color: var(--seg-now-ink);
+}
+.ctl-seg.next { color: var(--control-ink); }
+/* Same red and same clock as the next chord's rings on the neck (ARPEGGIO_PREVIEW). */
+.ctl-pulse {
+  position: absolute;
+  inset: 0;
+  background: var(--seg-next-bg);
+}
+/* The chord font sits high in its line box. */
+.ctl-name { position: relative; padding-top: 0.16em; }
+/* Bar ticks along the bottom edge: count bars inside a merged chord */
+.ctl-row::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 calc(var(--ctl-bar) - 2px),
+    rgb(var(--panel-26-19-10) / 0.6) calc(var(--ctl-bar) - 2px) var(--ctl-bar));
+}
+/* As wide as the row, so translateX(%) is a share of the row. */
+.ctl-head {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.ctl-head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: 4px;
+  background: var(--playhead);
+  box-shadow: 0 0 0 1px var(--playhead-edge);
+}
+
+button.ctl-seg {
+  padding: 0;
+  border-width: 0 2px 0 0;
+  cursor: pointer;
+}
+button.ctl-seg:focus-visible { outline: 3px solid var(--on-wood); outline-offset: -4px; }

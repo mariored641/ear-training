@@ -6,14 +6,14 @@
   --color-primary:          var(--brass);
   --color-primary-dark:     var(--brass-dark);
   --color-secondary:        var(--brass-bright);
-  --color-success:          #6ed988;
-  --color-error:            #ff7d6c;
+  --color-success:          var(--on-wood-good);
+  --color-error:            var(--on-wood-bad);
   --color-warning:          var(--brass-glow);
   --color-hint:             var(--brass-glow);
   --color-bg:               var(--wood-deep);
   --color-bg-secondary:     var(--wood-darkest);
-  --color-text:             var(--paper-cream);
-  --color-text-secondary:   var(--paper-aged);
+  --color-text:             var(--on-wood);
+  --color-text-secondary:   var(--on-wood-2);
   --bg-primary:             var(--wood-darkest);
   --bg-secondary:           var(--wood-deep);
   --bg-tertiary:            var(--wood-board);

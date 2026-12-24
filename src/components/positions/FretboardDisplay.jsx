@@ -2,26 +2,12 @@ import React, { useMemo } from 'react';
 import { FRETBOARD_CONFIG, STRING_TUNING } from '../../constants/positionData';
 import { getArpeggioNoteSet } from '../../utils/positionCalculations';
 import { ARPEGGIOS } from './ArpeggioOptionsBar';
-import { drawRosewoodBackground, drawWoodGrain } from '../../utils/woodGrain';
+import { neckTextureUrl } from '../../utils/woodGrain';
+import { useTheme } from '../../theme';
 import { toHebrewNoteName } from '../../utils/hebrewNoteNames';
 import './FretboardDisplay.css';
 
 // One-time procedural wood-grain texture for the fretboard surface.
-// Deterministic seed → identical pattern every reload, no perf cost after mount.
-let __woodTextureUrl = null;
-function getWoodTextureUrl() {
-  if (__woodTextureUrl) return __woodTextureUrl;
-  if (typeof document === 'undefined') return '';
-  const W = 1400, H = 280;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
-  if (!ctx) return '';
-  drawRosewoodBackground(ctx, 0, 0, W, H);
-  drawWoodGrain(ctx, 0, 0, W, H, 1337, 220);
-  __woodTextureUrl = c.toDataURL('image/jpeg', 0.85);
-  return __woodTextureUrl;
-}
 
 // Pentatonic scale degrees (1-indexed)
 const PENTATONIC_DEGREES = {
@@ -85,7 +71,8 @@ const FretboardDisplay = ({
 
   const fretNumbers = Array.from({ length: frets + 1 }, (_, i) => i);
   const strings = [1, 2, 3, 4, 5, 6]; // high E to low E
-  const woodBg = useMemo(() => getWoodTextureUrl(), []);
+  const theme = useTheme();
+  const woodBg = useMemo(() => neckTextureUrl(theme), [theme]);
 
   const getNoteLabel = (note) => {
     if (displayMode === 'dots') return '';

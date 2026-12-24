@@ -30,6 +30,71 @@
   --control-paper-ink: var(--ink-sepia);
   --control-danger: #ff9b8f;
 
+  /* Roles. Text on wood, ink on brass and dark fills are separate from the wood and paper
+     palette, so a second theme (light maple) only has to override this block. */
+  --on-wood:          var(--paper-cream);
+  --on-wood-2:        var(--paper-aged);
+  --on-wood-3:        var(--paper-dark);
+  --on-wood-hi:       #f0e0c0;
+  --on-wood-hi2:      #f5e6c8;
+  --on-wood-dim:      #d9c69a;
+  --on-wood-rgb:      217 200 164;
+  --on-wood-accent:   var(--brass-glow);
+  --on-wood-accent-2: var(--brass-bright);
+  --on-wood-accent-3: var(--brass);
+  --on-wood-good:     #6ed988;
+  --on-wood-bad:      #ff7d6c;
+  --on-wood-info:     #66d4f5;
+  --on-wood-warn:     #e8a394;
+  --on-wood-amber:    #ffcc80;
+  --field-dark:       rgba(20, 12, 7, 0.82);
+  --sheet-bg:         #24160d;
+  --rec-ring:         rgba(31, 16, 8, 0.9);
+  --shade:            0 0 0;   /* dark fills and wells */
+  --shadow:           0 0 0;   /* box shadows; -k scales their strength */
+  --shadow-k:         1;
+  --ts:               0 0 0;   /* text shadows */
+  --ts-k:             1;
+  --panel-15-8-4:     15 8 4;
+  --panel-20-10-5:    20 10 5;
+  --panel-26-19-10:   26 19 10;
+  --panel-31-18-12:   31 18 12;
+  --panel-40-22-10:   40 22 10;
+  --panel-42-24-16:   42 24 16;
+  --panel-55-32-20:   55 32 20;
+  --panel-60-30-15:   60 30 15;
+  --ink-oxblood:      var(--leather-oxblood);
+  --selected-bg:      var(--brass-glow);
+  --selected-ink:     var(--control-ink);
+
+  /* The neck and the chord timeline */
+  --neck-line:        rgba(217, 200, 164, 0.35);
+  --neck-dot:         radial-gradient(circle at 30% 30%, #ffffff 0%, #e8e8f0 40%, #c8c8d0 100%);
+  --neck-string:      linear-gradient(180deg, #d4d4d4 0%, #f0f0f0 50%, #888 100%);
+  --neck-fret:        linear-gradient(90deg, rgb(0 0 0 / 0.5) 0%, #d4a574 25%, #f0c98a 50%, #b8923d 75%, rgb(0 0 0 / 0.4) 100%);
+  --note-bg:          radial-gradient(circle at 30% 25%, #f5e6c8 0%, var(--paper-aged) 60%, var(--paper-cream) 100%);
+  --note-ink:         var(--ink-sepia);
+  --root-bg:          radial-gradient(circle at 30% 25%, #f0c98a 0%, var(--brass-bright) 50%, var(--brass) 100%);
+  --root-ink:         var(--control-ink);
+  --root-glow:        rgba(224, 182, 108, 0.7);
+  --ring-now:         var(--patina);
+  --ring-head:        #f2fff9;
+  --ring-next:        255 155 143;
+  --seg-bg:           #b9a678;
+  --seg-line:         var(--wood-darkest);
+  --seg-now-bg:       var(--patina);
+  --seg-now-ink:      var(--control-ink);
+  --seg-next-bg:      var(--control-danger);
+  --playhead:         #fff;
+  --playhead-edge:    rgba(26, 19, 10, 0.7);
+  --family-mix:       30%;
+  --map-board:        #3a2015;
+  --map-fret:         rgba(212, 165, 116, 0.55);
+  --map-string:       rgba(240, 240, 240, 0.3);
+  --map-note:         var(--paper-aged);
+  --map-root:         #e0895a;
+  --map-window:       rgba(224, 182, 108, 0.16);
+
   /* Wood palette — Vintage Leather + Luthier Workbench composite */
   --wood-darkest:    #1a130a;
   --wood-deep:       #2a1810;
@@ -87,7 +152,7 @@ body.workshop-active {
   background-image: radial-gradient(
     ellipse at 50% 35%,
     rgba(92, 58, 30, 0.35) 0%,
-    rgba(42, 24, 16, 0.65) 55%,
+    rgb(var(--panel-42-24-16) / 0.65) 55%,
     var(--wood-darkest) 100%
   );
   background-attachment: fixed;
@@ -142,14 +207,14 @@ body.home-wood-bg {
 
 .workshop-brass-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 50%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.45 * var(--shadow-k)));
   cursor: pointer;
   transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
@@ -165,10 +230,10 @@ body.home-wood-bg {
 
 .workshop-leather-bar {
   background:
-    linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.35) 100%),
+    linear-gradient(180deg, rgb(var(--shade) / 0.25), rgb(var(--shade) / 0.05) 30%, rgb(var(--shade) / 0.35) 100%),
     linear-gradient(180deg, var(--leather-oxblood), var(--leather-dark));
   border-top: 1px solid rgba(255, 200, 160, 0.08);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+  border-bottom: 1px solid rgb(var(--shade) / 0.5);
   box-shadow: var(--shadow-inset);
 }
 
@@ -190,7 +255,7 @@ body.home-wood-bg {
   display: flex;
   flex-direction: column;
   background-color: transparent;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-family: var(--font-body);
   position: relative;
   z-index: 2;
@@ -272,12 +337,12 @@ body.home-wood-bg {
   align-items: center;
   padding: calc(12px + var(--safe-top)) max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
   background:
-    linear-gradient(180deg, rgba(255, 200, 160, 0.06), rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(180deg, rgba(255, 200, 160, 0.06), rgb(var(--shade) / 0.35) 100%),
     linear-gradient(180deg, var(--leather-oxblood), var(--leather-dark));
   border-bottom: 1px solid var(--brass-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.4);
+    0 4px 14px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   gap: 10px;
   flex-shrink: 0;
 }
@@ -287,27 +352,27 @@ body.home-wood-bg {
   font-weight: 400;
   font-family: var(--font-display);
   letter-spacing: 0.06em;
-  color: var(--paper-cream);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(224, 182, 108, 0.25);
+  color: var(--on-wood);
+  text-shadow: 0 1px 0 rgb(var(--ts) / calc(0.6 * var(--ts-k))), 0 0 12px rgba(224, 182, 108, 0.25);
 }
 .ws-page-subtitle {
   margin: 2px 0 0 0;
   font-size: 13px;
   opacity: 0.7;
   font-family: var(--font-hand);
-  color: var(--brass-bright);
+  color: var(--on-wood-accent-2);
 }
 
 /* Back / nav button — brass gradient pill */
 .ws-back-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border: 1px solid var(--brass-dark);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   font-size: 22px;
   cursor: pointer;
   padding: 4px 10px;
   border-radius: 4px;
-  box-shadow: var(--shadow-inset), 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 4px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   font-family: var(--font-display);
   transition: filter 0.15s ease, transform 0.15s ease;
   line-height: 1;
@@ -325,7 +390,7 @@ body.home-wood-bg {
    Apply by adding class="ws-control" to <select>/<input>. */
 .ws-control {
   background: var(--wood-deep);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
   padding: 6px 10px;
@@ -340,13 +405,13 @@ body.home-wood-bg {
 }
 .ws-control option {
   background: var(--wood-deep);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 /* Secondary button — outline brass on transparent */
 .ws-ghost-btn {
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--paper-aged);
+  background: rgb(var(--shade) / 0.3);
+  color: var(--on-wood-2);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
   padding: 6px 12px;
@@ -356,12 +421,12 @@ body.home-wood-bg {
 }
 .ws-ghost-btn:hover {
   background: rgba(184, 146, 61, 0.15);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   border-color: var(--brass);
 }
 .ws-ghost-btn.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border-color: var(--brass-dark);
   box-shadow: var(--shadow-inset);
 }

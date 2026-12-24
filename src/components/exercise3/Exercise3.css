@@ -6,7 +6,7 @@
 .ex3-page {
   min-height: var(--app-height);
   background: transparent;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   display: flex;
   flex-direction: column;
   font-family: var(--font-body);
@@ -17,12 +17,12 @@
 /* ── Header ──────────────────────────────────────────────────────── */
 .ex3-header {
   background:
-    linear-gradient(180deg, rgba(255, 200, 160, 0.06), rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(180deg, rgba(255, 200, 160, 0.06), rgb(var(--shade) / 0.35) 100%),
     linear-gradient(180deg, var(--leather-oxblood), var(--leather-dark));
   border-bottom: 1px solid var(--brass-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 220, 160, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.4);
+    0 4px 14px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   display: flex;
   align-items: center;
   padding: calc(10px + var(--safe-top)) max(16px, var(--safe-right)) 10px max(16px, var(--safe-left));
@@ -38,12 +38,12 @@
 .ex3-back-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border: 1px solid var(--brass-dark);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   font-size: 22px;
   cursor: pointer;
   padding: 4px 10px;
   border-radius: 4px;
-  box-shadow: var(--shadow-inset), 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 4px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
   font-family: var(--font-display);
   transition: filter 0.15s, transform 0.15s;
   line-height: 1;
@@ -56,14 +56,14 @@
   font-weight: 700;
   font-family: var(--font-display);
   letter-spacing: 0.04em;
-  color: var(--paper-cream);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(224, 182, 108, 0.25);
+  color: var(--on-wood);
+  text-shadow: 0 1px 0 rgb(var(--ts) / calc(0.6 * var(--ts-k))), 0 0 12px rgba(224, 182, 108, 0.25);
 }
 .ex3-subtitle {
   margin: 0;
   font-size: 11px;
   font-family: var(--font-hand);
-  color: var(--brass-bright);
+  color: var(--on-wood-accent-2);
   opacity: 0.85;
 }
 
@@ -71,11 +71,11 @@
   font-size: 13px;
   font-weight: 700;
   font-family: var(--font-display);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   white-space: nowrap;
   letter-spacing: 0.04em;
 }
-.ex3-stats-pct { color: #6ed988; margin-left: 2px; }
+.ex3-stats-pct { color: var(--on-wood-good); margin-left: 2px; }
 
 /* ── Main ────────────────────────────────────────────────────────── */
 .ex3-main {
@@ -113,16 +113,16 @@
   font-size: 20px;
   font-weight: 700;
   font-family: var(--font-display);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   letter-spacing: 0.04em;
   transition: color 0.2s;
   min-height: 28px;
 }
-.ex3-phase-label.phase-countin   { color: var(--paper-aged); letter-spacing: 2px; }
-.ex3-phase-label.phase-playing   { color: var(--brass-glow); }
-.ex3-phase-label.phase-listening { color: var(--brass); }
-.ex3-phase-label.phase-correct   { color: #6ed988; }
-.ex3-phase-label.phase-wrong     { color: #ff7d6c; }
+.ex3-phase-label.phase-countin   { color: var(--on-wood-2); letter-spacing: 2px; }
+.ex3-phase-label.phase-playing   { color: var(--on-wood-accent); }
+.ex3-phase-label.phase-listening { color: var(--on-wood-accent-3); }
+.ex3-phase-label.phase-correct   { color: var(--on-wood-good); }
+.ex3-phase-label.phase-wrong     { color: var(--on-wood-bad); }
 
 /* ── Beat / note dots ────────────────────────────────────────────── */
 .ex3-beat-row {
@@ -145,7 +145,7 @@
   font-size: 14px;
   font-weight: 700;
   font-family: var(--font-display);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   transition: all 0.15s;
   user-select: none;
 }
@@ -156,14 +156,14 @@
 .ex3-beat-dot.cur-play {
   border-color: var(--brass-glow);
   background: var(--wood-mid);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   box-shadow: 0 0 16px rgba(224, 182, 108, 0.5);
   transform: scale(1.12);
 }
 .ex3-beat-dot.cur-listen {
   border-color: var(--brass);
   background: var(--leather-dark);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   box-shadow: 0 0 16px rgba(184, 146, 61, 0.5);
   transform: scale(1.12);
   animation: ex3-listen-pulse 0.6s infinite alternate;
@@ -209,17 +209,17 @@
   font-size: 28px;
   font-weight: 800;
   font-family: var(--font-chord);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   min-width: 48px;
   text-align: center;
   line-height: 1;
 }
-.ex3-pitch-row.pitch-correct .ex3-pitch-note { color: #6ed988; }
-.ex3-pitch-row.pitch-active  .ex3-pitch-note { color: var(--brass-glow); }
+.ex3-pitch-row.pitch-correct .ex3-pitch-note { color: var(--on-wood-good); }
+.ex3-pitch-row.pitch-active  .ex3-pitch-note { color: var(--on-wood-accent); }
 
 .ex3-pitch-detail {
   font-size: 13px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   flex: 1;
 }
 .ex3-pitch-cents {
@@ -230,7 +230,7 @@
 .ex3-hold-bar-wrap {
   width: 80px;
   height: 5px;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgb(var(--shade) / 0.4);
   border: 1px solid var(--brass-dark);
   border-radius: 3px;
   overflow: hidden;
@@ -273,7 +273,7 @@
   font-size: 13px;
   font-family: var(--font-display);
   letter-spacing: 0.03em;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   white-space: nowrap;
   min-width: 76px;
   font-weight: 700;
@@ -303,7 +303,7 @@
   background: var(--wood-deep);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   padding: 7px 10px;
   font-size: 13px;
   font-family: var(--font-body);
@@ -316,7 +316,7 @@
   box-shadow: 0 0 0 2px rgba(224, 182, 108, 0.25);
 }
 .ex3-select:disabled { opacity: 0.45; cursor: not-allowed; }
-.ex3-select option { background: var(--wood-deep); color: var(--paper-aged); }
+.ex3-select option { background: var(--wood-deep); color: var(--on-wood-2); }
 
 /* ── Stepper ─────────────────────────────────────────────────────── */
 .ex3-stepper {
@@ -326,10 +326,10 @@
 }
 .ex3-step-btn {
   width: 30px; height: 30px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
-  color: var(--paper-cream);
+  color: var(--on-wood);
   font-size: 18px;
   font-weight: 700;
   font-family: var(--font-display);
@@ -339,14 +339,14 @@
 }
 .ex3-step-btn:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
 }
 .ex3-step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .ex3-step-val {
   font-size: 16px;
   font-weight: 700;
   font-family: var(--font-display);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   min-width: 24px;
   text-align: center;
 }
@@ -355,10 +355,10 @@
 .ex3-seg { display: flex; gap: 6px; }
 .ex3-seg-btn {
   padding: 6px 14px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-size: 13px;
   font-weight: 700;
   font-family: var(--font-display);
@@ -369,12 +369,12 @@
 .ex3-seg-btn:hover {
   background: rgba(184, 146, 61, 0.18);
   border-color: var(--brass);
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 .ex3-seg-btn.active {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border-color: var(--brass-dark);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   box-shadow: var(--shadow-inset);
 }
 .ex3-seg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -385,7 +385,7 @@
   -webkit-appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgb(var(--shade) / 0.5);
   border: 1px solid var(--brass-dark);
   outline: none;
   cursor: pointer;
@@ -399,7 +399,7 @@
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
   border: 1px solid var(--brass-dark);
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 4px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 .ex3-slider:disabled { opacity: 0.35; cursor: not-allowed; }
 
@@ -420,16 +420,16 @@
 }
 .ex3-mic-btn.off {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.4);
+  color: var(--control-ink);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 .ex3-mic-btn.off:hover  { filter: brightness(1.12); transform: translateY(-1px); }
-.ex3-mic-btn.requesting { background: var(--wood-mid); color: var(--paper-aged); cursor: not-allowed; }
+.ex3-mic-btn.requesting { background: var(--wood-mid); color: var(--on-wood-2); cursor: not-allowed; }
 .ex3-mic-btn.active {
   background: linear-gradient(180deg, #6ed988 0%, #3aac5a 60%, #3aac5a 100%);
   color: #0e2a16;
   border-color: #267d40;
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 .ex3-mic-btn.active:hover { filter: brightness(1.1); }
 .ex3-mic-btn.error {
@@ -449,7 +449,7 @@
   background: var(--wood-deep);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   font-size: 13px;
   font-weight: 700;
   font-family: var(--font-chord);
@@ -460,7 +460,7 @@
 .ex3-note-btn:hover {
   border-color: var(--brass-glow);
   background: var(--wood-mid);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -481,7 +481,7 @@
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: var(--shadow-inset), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-inset), 0 2px 6px rgb(var(--shadow) / calc(0.4 * var(--shadow-k)));
 }
 .ex3-ctrl-btn.start {
   background: linear-gradient(180deg, #6ed988 0%, #3aac5a 60%, #3aac5a 100%);
@@ -496,24 +496,24 @@
 }
 .ex3-ctrl-btn.stop:hover { filter: brightness(1.1); transform: translateY(-1px); }
 .ex3-ctrl-btn.skip {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 .ex3-ctrl-btn.skip:hover {
   background: rgba(184, 146, 61, 0.18);
   border-color: var(--brass);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 .ex3-ctrl-btn.back {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--shade) / 0.3);
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 .ex3-ctrl-btn.back:hover {
   background: rgba(184, 146, 61, 0.18);
   border-color: var(--brass);
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 .ex3-space-hint { font-size: 11px; opacity: 0.65; font-weight: 400; font-family: var(--font-hand); }
 

@@ -1139,16 +1139,18 @@ export class BackingTrackEngineCore {
       }
     }
 
+    // Transport anchor for the live neck, same contract as _onScheduleBeat: a position on the
+    // chart (the form may repeat or reorder its bars), -1 while no chart bar is sounding.
+    if (g.meta) {
+      const onChart = g.meta.phase !== 'intro' && g.meta.section?.type !== 'ending'
+      this._beatAnchor = {
+        audioTime, beatDuration, phase: this._playbackPhase,
+        loopBeat: onChart ? g.meta.srcBar * this._beatsPerBar + beat : -1,
+      }
+    }
+
     if (!this._pendingNotes) return
     this._scheduleBeatNotesGen(beat, audioTime, beatDuration)
-
-    // Where we are in the chart, for getTransportPosition (next-chord blink, phrase trading).
-    const { phase, section, srcBar } = g.meta
-    const inChart = phase !== 'intro' && section?.type !== 'ending' && Number.isInteger(srcBar)
-    this._beatAnchor = {
-      audioTime, beatDuration, phase: inChart ? this._playbackPhase : phase === 'intro' ? 'intro' : 'ending',
-      loopBeat: inChart ? srcBar * this._beatsPerBar + beat : -1,
-    }
 
     // Ritardando: the clock reads its tempo when it schedules the NEXT beat.
     const scale = g.meta?.tempoScale?.[Math.min(beat + 1, this._beatsPerBar - 1)] ?? 1

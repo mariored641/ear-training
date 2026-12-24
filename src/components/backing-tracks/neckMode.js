@@ -43,12 +43,6 @@ export function progressionSignature(chords, key) {
   ].join(':')).join('|')
 }
 
-/** Lesson load: open the neck in positions mode on the lesson's position and highlight. */
-export function applyLessonNeck(live) {
-  setField('posShapeId', isShapeId(live.shapeId) ? live.shapeId : DEFAULT_POSITION)
-  setField('posEmphasis', live.emphasis ?? null)
-}
-
 /**
  * One-time move from the old single-state neck. Before v2 a lesson wrote its position, a fixed
  * scale + root and its highlight straight into the free settings, and nothing ever cleared them:

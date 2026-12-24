@@ -182,12 +182,14 @@ Production: https://ear-training-rose.vercel.app
   - כל אקורד תומך ב-`beats: 2` (חצי בר) — מוצג side-by-side ב-ChordProgressionEditor
   - MAX_BARS הוגדל ל-64
 - **משימה פתוחה**: תמיכה במשקלים 5/4, 6/8, 7/4 דורשת .sty files נוספים מ-JJazzLab
-- **Live Fretboard**: `backing-tracks/LiveFretboard.jsx` — פאנל צוואר אינטראקטיבי מתחת לפרוגרשן
-  - מציג נקודות סולם (אפור) + עיגולי ארפג'ו (cyan) בזמן אמת עם האקורד המנוגן
-  - Root selector: Auto (עוקב אחר שורש האקורד) או קבוע
-  - Scale selector: כל הסולמות מ-allScalesData
-  - Polyscale mode: סולם + שורש נפרד לכל אקורד בפרוגרשן
-  - משתמש ב-`AllScalesFretboard` מחטיבת הפוזיציות (ייבוא, לא שכפול)
+- **מסך הנגן = מגירה** (Mario, 2026-12-24): `PlayerDrawer.jsx`. צוואר או דף אקורדים, שורת נגינה, ומגירה אחת עם כל ההגדרות (צוואר, טראק, תרגול, מיקסר, שירים, עוד). המגירה אף פעם לא מכסה את הצוואר, הוא מתכווץ. במחשב ובטלפון לרוחב היא פאנל צד. **כל כפתור שפותח משהו סוגר אותו בלחיצה שנייה** (`toggle(by, …)`); מסך פנימי (פוליסקייל, רשימת סגנונות) = `page` בתוך לשונית.
+- **צוואר חי**: `LiveFretboard.jsx` = `useNeck` (לוגיקה בלבד) + `NeckStage` ובוררים. האקורדים מופיעים פעם אחת, על ציר הזמן (`ChordTimeline.jsx`, `lib/chordTimeline.js`): נוכחי ירוק, הבא מהבהב באדום מאותו שעון של העיגולים (`getTransportPosition`).
+  - **הצוואר שומר פרופורציות** (סריג רחב לפחות פי 1.4 מהמרווח בין המיתרים), לא נמתח לגובה המסך. בטלפון לאורך, מתחתיו `NeckMap.jsx`: כל הצוואר בקטן עם מסגרת סביב הפוזיציה, ונגיעה מעבירה לשם.
+  - `useNeck` תמיד mounted, גם כשרואים את הדף. שיעור מעביר פוזיציה והדגשה דרך `lessonNeck`, לא דרך localStorage.
+  - סולם לכל אקורד (`polyscale.map`) ממופה לפי **אינדקס אקורד**, לא תיבה.
+- **הזנת אקורדים**: `ChordPad.jsx` (פסנתר לשורש, 24 סוגים בלחיצה אחת, הבא) מתחת לדף (`ChordProgressionEditor.jsx`) שנשאר גלוי. לוגיקה טהורה ב-`lib/chordEntry.js`: סמן `{bar, half}`, כל לחיצה נשמרת מיד, Undo. סוג האקורד מנוחש מהסולם (`withRoot`). הסולם נבחר גם בראש הלוח: `declareKey` (לא מזיז אקורדים), בניגוד ל-`setKey` בלשונית טראק שעושה טרנספוזיציה. סוג חדש → שורה ב-`CHORD_FAMILIES`; הטסט מוודא שהלהקה והצוואר מכירים אותו. שמות אקורדים: `utils/chordName.js`.
+  - טסטים: `e2e/player.spec.js`, `unit-tests/chordEntry.test.js`, עזרי בדיקה ב-`e2e/helpers/player.js`. צילומים במידות ה-A52s: `scripts/theme/shot-phone.mjs`.
+- **ערכות צבע: אגוז כהה / מייפל בהיר**: `src/theme.js` (`useTheme`, `setTheme`), `data-theme` על `<html>`. הכהה ב-`workshop-theme.css`, הבהיר ב-`theme-light.css` (ערכים בלבד). צבע לפי **תפקיד**, לא hex: טקסט על עץ `--on-wood*`, דיו על פליז `--control-ink`, מילוי כהה `rgb(var(--shade) / x)`, מצב נבחר `--selected-bg/ink`. חלון שנפתח ב-portal חייב להיות בתוך `.backing-tracks-page`, אחרת משתני העמוד חסרים. בדיקת ניגודיות מהירה: `node scripts/theme/contrast.mjs light 390`.
 - **משפטים (Trade phrases)**: מאלתר שמלחין משפטים ומחליף תורות עם התלמיד, בתוך הפוזיציה והסולם שלו. מנוע: `src/lib/phrase-engine/`. לפני שינוי לקרוא `docs/phrase-engine.md`.
 - **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`

@@ -41,10 +41,10 @@ test('rhythm, positions, and backing tracks come back as left, stopped', async (
 
   await page.goto('/backing-tracks');
   await expect(page.locator('.chord-bar-btn, .chord-bar-split').first()).toBeVisible();
-  const before = await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();
-  await page.locator('.bp-info-btn', { hasText: /bpm$/i }).click();
-  await page.locator('.bp-popup-round-btn').first().click();
-  const after = await page.locator('.bp-info-btn', { hasText: /bpm$/i }).innerText();
+  const before = await page.getByTestId('ps-tempo-chip').innerText();
+  await page.getByTestId('ps-tempo-chip').click();
+  await page.getByRole('button', { name: 'Tempo: more' }).click();
+  const after = await page.getByTestId('ps-tempo-chip').innerText();
   expect(after).not.toBe(before);
   await page.goto('/');
   await page.goto('/backing-tracks');

@@ -51,7 +51,7 @@
   background: white;
   color: var(--control-ink);
   transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 6px 12px rgb(var(--shadow) / calc(0.15 * var(--shadow-k)));
 }
 
 .chord-btn-4c:active:not(:disabled) {
@@ -104,7 +104,7 @@
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 4px rgb(var(--shadow) / calc(0.2 * var(--shadow-k)));
 }
 
 /* Mobile Responsive */

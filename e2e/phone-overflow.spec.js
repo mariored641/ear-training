@@ -128,29 +128,28 @@ async function visitTools(page, label) {
   await page.goto('/backing-tracks', { waitUntil: 'domcontentloaded' });
   await settle(page);
   await fits(page, `${label} backing`);
-  await press(page.locator('.bp-style-name'));
-  await fits(page, `${label} backing styles`);
-  await press(page.locator('.bp-style-name'));
-  const info = page.locator('.bp-info-btn');
-  for (let i = 0; i < await info.count(); i += 1) {
-    await press(info.nth(i));
-    await fits(page, `${label} backing info ${i}`);
-    await press(info.nth(i));
-  }
-  const backingTabs = page.locator('.bp-tab:not(.bp-tab--play)');
-  expect(await backingTabs.count()).toBeGreaterThan(0);
-  for (let i = 0; i < await backingTabs.count(); i += 1) {
-    await press(backingTabs.nth(i));
-    await page.waitForTimeout(80);
-    await fits(page, `${label} backing tab ${i}`);
+  // Every button that opens something closes it on the second press.
+  const drawer = page.locator('.ps.open');
+  for (const id of ['ps-style-chip', 'ps-key-chip', 'ps-tempo-chip', ...['neck', 'track', 'practice', 'mixer', 'songs', 'more'].map(t => `ps-tab-${t}`)]) {
+    if (await drawer.count()) await press(page.locator('.ps-tabs [aria-selected=true]'));
+    await press(page.getByTestId(id));
+    await expect(drawer).toHaveCount(1);
+    await fits(page, `${label} backing ${id}`);
     const sub = page.locator('.bp-templates-tab');
     for (let s = 0; s < await sub.count(); s += 1) {
       await press(sub.nth(s));
       await fits(page, `${label} backing templates ${s}`);
     }
+    await press(page.getByTestId(id));
+    await expect(drawer).toHaveCount(0);
   }
   await press(page.locator('.chord-bar-btn, .chord-bar-split').first());
-  await fits(page, `${label} backing chord`);
+  await expect(page.getByTestId('chord-pad')).toBeVisible();
+  await fits(page, `${label} chord pad`);
+  await press(page.getByTestId('cp-done'));
+  await press(page.getByTestId('ps-view-neck'));
+  await fits(page, `${label} neck`);
+  await press(page.getByTestId('ps-view-chart'));
 }
 
 for (const language of ['en', 'he']) {

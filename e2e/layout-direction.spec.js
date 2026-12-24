@@ -35,18 +35,7 @@ test('Hebrew keeps the English left-to-right layout', async ({ page }) => {
   expect(chordX[0]).toBeLessThan(chordX[1]);
   expect(chordX[1]).toBeLessThan(chordX[2]);
 
-  const tabs = page.locator('button.bp-tab[title]');
-  const tabCount = await tabs.count();
-  let openedFretboard = false;
-  for (let i = 0; i < tabCount; i += 1) {
-    const title = await tabs.nth(i).getAttribute('title');
-    if (title && /צוואר|fretboard/i.test(title)) {
-      await tabs.nth(i).click();
-      openedFretboard = true;
-      break;
-    }
-  }
-  expect(openedFretboard).toBe(true);
+  await page.getByTestId('ps-view-neck').click();
   await expect(page.locator('.asf-fret-num').nth(1)).toBeVisible();
   const neckX = await xs(page.locator('.asf-fret-numbers .asf-fret-num'));
   expect(neckX[0]).toBeLessThan(neckX[1]);

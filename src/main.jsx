@@ -4,6 +4,7 @@ import './i18n';
 import App from './App';
 import './styles/global.css';
 import './styles/workshop-theme.css';
+import './styles/theme-light.css';
 
 // Global handler to catch beforeinstallprompt early (before React loads)
 window.__pwaInstallPrompt = null;

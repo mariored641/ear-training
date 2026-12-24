@@ -3,8 +3,8 @@
    ═══════════════════════════════════════════════════════ */
 
 .my-prog-toggle {
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--brass-bright);
+  background: rgb(var(--shade) / 0.25);
+  color: var(--on-wood-accent-2);
   border: 1px solid var(--brass-dark);
   border-radius: 6px;
   padding: 5px 10px;
@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 .my-prog-toggle:hover { background: rgba(184, 146, 61, 0.18); }
-.my-prog-toggle.open  { background: rgba(184, 146, 61, 0.28); border-color: var(--brass); color: var(--brass-glow); }
+.my-prog-toggle.open  { background: rgba(184, 146, 61, 0.28); border-color: var(--brass); color: var(--on-wood-accent); }
 
 .my-prog-panel {
   background: var(--paper-aged);
@@ -61,7 +61,7 @@
 }
 .my-prog-save-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
   padding: 4px 10px;
@@ -97,7 +97,7 @@
 
 .my-prog-confirm-btn {
   background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-dark);
   border-radius: 4px;
   padding: 5px 10px;
@@ -190,7 +190,7 @@
   line-height: 1;
   transition: color 0.15s;
 }
-.my-prog-delete-btn:hover { color: var(--leather-oxblood); }
+.my-prog-delete-btn:hover { color: var(--ink-oxblood); }
 
 .my-prog-empty {
   color: var(--ink-faded);

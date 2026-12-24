@@ -91,13 +91,13 @@
 .dm-segmented button.active {
   background: var(--brass);
   border-color: var(--brass);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   font-weight: 700;
 }
 
 .drum-machine .dm-primary {
   background: var(--brass);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   border: 1px solid var(--brass-glow);
   border-radius: 6px;
   padding: 0 18px;
@@ -148,7 +148,7 @@
   font: 700 22px var(--font-display);
   letter-spacing: 0.05em;
   background: var(--wood-deep);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   border: 2px solid var(--brass);
   border-radius: 8px;
 }
@@ -165,7 +165,7 @@
   margin-top: 8px;
   min-height: 30px;
   font-size: 13px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 .dm-groupings button {
@@ -204,26 +204,26 @@
   gap: 4px 16px;
   margin-bottom: 10px;
   font-size: 13px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 .dm-status strong {
   font: 700 24px var(--font-display);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 .dm-live {
   padding: 2px 10px;
   border-radius: 10px;
   background: var(--brass);
-  color: var(--wood-darkest);
+  color: var(--control-ink);
   font-weight: 700;
 }
 
 .dm-live.silent {
   background: transparent;
   border: 1px dashed var(--brass-glow);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 /* ---------- grid ---------- */
@@ -296,7 +296,7 @@
 .dm-lane-flag {
   font-size: 11px;
   font-weight: 700;
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 .silenced {
@@ -374,7 +374,7 @@
 
 .dm-beat-head b {
   font-size: 15px;
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 .dm-count {
@@ -384,7 +384,7 @@
   line-height: var(--dm-count-h);
   font-size: 11px;
   text-align: center;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
   overflow: hidden;
 }
 
@@ -394,7 +394,7 @@
 }
 
 .dm-count span:first-child {
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   font-weight: 700;
 }
 
@@ -453,7 +453,7 @@
     linear-gradient(var(--dm-color), var(--dm-color)) center bottom / 100% 36% no-repeat,
     var(--wood-deep);
   border-color: var(--dm-color);
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 
 .dm-grid .dm-cell.playing {
@@ -476,6 +476,10 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #1a130a;
+  color: #fff6e2;
   pointer-events: none;
 }
 
@@ -537,7 +541,7 @@
   margin: 0;
   padding-bottom: 4px;
   font: 700 15px var(--font-display);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
   border-bottom: 1px solid var(--brass-dark);
 }
 
@@ -553,7 +557,7 @@
   text-align: left;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 .dm-error {
@@ -585,7 +589,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 10px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 .dm-row {
@@ -662,7 +666,7 @@
   min-width: 34px;
   text-align: center;
   font-weight: 700;
-  color: var(--paper-cream);
+  color: var(--on-wood);
 }
 
 .dm-save {
@@ -676,7 +680,7 @@
   height: 36px;
   padding: 0 8px;
   background: var(--wood-deep);
-  color: var(--paper-cream);
+  color: var(--on-wood);
   border: 1px solid var(--brass-dark);
   border-radius: 6px;
 }
@@ -752,7 +756,7 @@
 
 .dm-popover header strong {
   font-family: var(--font-display);
-  color: var(--brass-glow);
+  color: var(--on-wood-accent);
 }
 
 .dm-popover .dm-close {
@@ -779,7 +783,7 @@
 .dm-popover h4 small {
   font-weight: 400;
   font-size: 11px;
-  color: var(--paper-aged);
+  color: var(--on-wood-2);
 }
 
 .dm-numbers {
@@ -887,7 +891,7 @@
   }
 
   .dm-popover-layer {
-    background: rgba(0, 0, 0, 0.45);
+    background: rgb(var(--shade) / 0.45);
   }
 
   .tab-navigation .tab-button {

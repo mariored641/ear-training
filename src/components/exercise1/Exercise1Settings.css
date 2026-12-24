@@ -63,7 +63,7 @@
 
 .reset-button {
   width: 100%;
-  background-color: var(--color-error);
+  background-color: #ff7d6c;
   color: var(--control-ink);
   border-color: var(--color-error);
 }
@@ -93,5 +93,5 @@ input[type="range"] {
 
 .range-value {
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
 }

@@ -1,387 +1,156 @@
-/* ═══════════════════════════════════════════════════════
-   LiveFretboard — Workshop theme
-   ═══════════════════════════════════════════════════════ */
+/* The live neck (LiveFretboard.jsx): its controls, the stage, and the map of the whole neck. */
 
-/* ── Toggle button ── */
-.lf-toggle-btn {
-  width: 100%;
+.lf-seg {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--glass-bg);
-  border: 1px solid var(--brass-dark);
-  border-radius: 6px;
-  color: var(--brass-bright);
-  font-size: 14px;
-  font-weight: 600;
-  font-family: var(--font-display);
-  cursor: pointer;
-  transition: background 0.15s;
-  margin-top: 8px;
-  box-shadow: var(--shadow-inset);
-}
-.lf-toggle-btn:hover {
-  background: rgba(184, 146, 61, 0.18);
-  color: var(--brass-glow);
-}
-.lf-toggle-icon {
-  font-size: 16px;
-}
-.lf-toggle-arrow {
-  margin-left: auto;
-  font-size: 11px;
-  opacity: 0.65;
-  color: var(--paper-aged);
+  border-radius: 8px;
+  background: rgb(var(--shade) / 0.38);
 }
 
-/* ── Panel ── */
-.lf-panel {
-  background: var(--glass-bg);
-  border: 1px solid var(--brass-dark);
-  border-radius: 6px;
-  margin-top: 6px;
-  overflow: hidden;
-  color: var(--paper-cream);
-  box-shadow: var(--shadow-inset);
-}
-
-/* ── Chord header ── */
-.lf-chord-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.25);
-  border-bottom: 1px solid rgba(184, 146, 61, 0.2);
-}
-.lf-chord-now {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--brass-glow);
-  letter-spacing: 0.5px;
-  min-width: 60px;
-  font-family: var(--font-chord);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
-}
-.lf-chord-root-note {
-  font-size: 13px;
-  color: var(--paper-cream);
-  background: rgba(184, 146, 61, 0.25);
-  border: 1px solid var(--brass-dark);
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-family: var(--font-display);
-}
-.lf-stopped-badge {
-  font-size: 11px;
-  color: var(--paper-aged);
-  background: rgba(0, 0, 0, 0.3);
-  padding: 2px 8px;
-  border-radius: 10px;
-  border: 1px solid var(--brass-dark);
-  margin-left: auto;
-  font-family: var(--font-display);
-}
-.lf-scale-badge {
-  font-size: 11px;
-  color: #b8e0c0;
-  background: rgba(46, 125, 50, 0.25);
-  padding: 2px 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(165, 214, 167, 0.3);
-  margin-left: auto;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.lf-seg-btn {
+  flex: 1 1 auto;
+  height: var(--lf-ctl);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--on-wood);
+  font: 600 15px/1 'Heebo', system-ui, sans-serif;
   white-space: nowrap;
-  font-family: var(--font-display);
-}
-
-/* ── Controls bar ── */
-.lf-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.18);
-  border-top: 1px solid rgba(184, 146, 61, 0.18);
-}
-
-.lf-ctrl-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.lf-ctrl-label {
-  font-size: 11px;
-  color: var(--paper-aged);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-  font-family: var(--font-display);
-}
-
-/* ── Display mode buttons ── */
-.lf-mode-btns {
-  display: flex;
-  gap: 2px;
-}
-.lf-mode-btn {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-family: var(--font-display);
   cursor: pointer;
-  transition: all 0.12s;
-}
-.lf-mode-btn.active {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  border-color: var(--brass-bright);
-  color: var(--wood-darkest);
-  font-weight: 700;
-  text-shadow: 0 1px 0 rgba(255, 220, 160, 0.4);
-}
-.lf-mode-btn:hover:not(.active) {
-  background: rgba(184, 146, 61, 0.18);
-  color: var(--paper-cream);
 }
 
-/* ── Scale select ── */
-.lf-ctrl-scale {
-  flex: 1;
-  min-width: 160px;
+.lf-seg-btn:hover:not(.active) { background: rgba(224, 182, 108, 0.14); }
+
+.lf-seg-btn.active,
+.lf-pos-btn.active,
+.lf-gear.active {
+  background: var(--brass-glow);
+  color: var(--control-ink);
 }
+
 .lf-select {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--brass-dark);
-  color: var(--paper-cream);
-  border-radius: 4px;
-  padding: 4px 8px;
-  font-size: 12px;
-  font-family: var(--font-display);
-  cursor: pointer;
-  flex: 1;
+  height: var(--lf-ctl);
+  box-sizing: border-box;
+  width: auto;
   min-width: 0;
-  box-shadow: var(--shadow-inset);
-}
-.lf-select:focus {
-  outline: none;
-  border-color: var(--brass);
-}
-.lf-select-sm {
-  font-size: 11px;
-  padding: 3px 6px;
-}
-.lf-select-root {
-  width: 72px;
-  flex: 0 0 72px;
-}
-
-/* ── Polyscale button ── */
-.lf-poly-btn {
-  background: rgba(0, 0, 0, 0.3);
+  max-width: 100%;
+  padding: 0 10px;
   border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--font-display);
+  border-radius: 8px;
+  background: rgb(var(--shade) / 0.3);
+  color: var(--control-text);
+  font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
   cursor: pointer;
-  letter-spacing: 0.3px;
-  transition: all 0.12s;
-  white-space: nowrap;
-}
-.lf-poly-btn.active {
-  background: rgba(107, 44, 26, 0.35);
-  border-color: #e8a394;
-  color: #f7c4b6;
-}
-.lf-poly-btn:hover:not(.active) {
-  background: rgba(184, 146, 61, 0.18);
-  color: var(--paper-cream);
 }
 
-/* Next-chord look-ahead. On = brass, with a faint preview-red edge so it
-   reads as the blink control and not as the polyscale toggle. */
-.lf-lookahead-btn.active {
-  background: rgba(224, 182, 108, 0.16);
-  border-color: var(--brass-glow);
-  color: var(--brass-glow);
-  box-shadow: inset 0 0 0 1px rgba(255, 155, 143, 0.45);
-}
-.lf-lookahead-btn:hover:not(.active) {
-  background: rgba(184, 146, 61, 0.18);
-  color: var(--paper-cream);
-}
-
-/* ── Action buttons ── */
-.lf-action-btn {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-family: var(--font-display);
-  cursor: pointer;
-  transition: all 0.12s;
-}
-.lf-action-btn:hover {
-  border-color: var(--brass);
-  color: var(--paper-cream);
-  background: rgba(184, 146, 61, 0.15);
-}
-
-/* ── Polyscale per-chord table ── */
-.lf-polyscale {
-  border-top: 1px solid rgba(184, 146, 61, 0.2);
-  background: rgba(0, 0, 0, 0.2);
-}
-.lf-polyscale-header {
-  padding: 6px 14px 4px;
-}
-.lf-polyscale-rows {
-  display: flex;
-  flex-direction: column;
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 4px 14px 8px;
-  gap: 4px;
-}
-.lf-poly-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--brass-dark);
-  transition: border-color 0.15s;
-}
-.lf-poly-row--active {
-  border-color: var(--brass-bright);
-  background: rgba(184, 146, 61, 0.18);
-  box-shadow: 0 0 8px rgba(224, 182, 108, 0.4);
-}
-.lf-poly-chord-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--brass-glow);
-  min-width: 44px;
-  font-family: var(--font-chord);
-}
-.lf-poly-row .lf-select-sm:last-child {
-  flex: 1;
-}
-
-.lf-polyscale-rows::-webkit-scrollbar {
-  width: 4px;
-}
-.lf-polyscale-rows::-webkit-scrollbar-thumb {
-  background: var(--brass-dark);
-  border-radius: 2px;
-}
-
-/* ── Position picker (one position at a time) ── */
-.lf-neck-mode {
-  display: flex;
-  justify-content: center;
-  gap: 0;
-  padding: 10px 14px 0;
-}
-.lf-neck-mode-btn {
-  min-width: 120px;
-  min-height: 36px;
-  padding: 4px 16px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--brass-dark);
-  color: var(--paper-aged);
-  font-size: 14px;
-  font-family: var(--font-display);
-  cursor: pointer;
-  transition: all 0.12s;
-}
-.lf-neck-mode-btn:first-child { border-start-start-radius: 18px; border-end-start-radius: 18px; }
-.lf-neck-mode-btn:last-child { border-start-end-radius: 18px; border-end-end-radius: 18px; border-inline-start: none; }
-.lf-neck-mode-btn.active {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  border-color: var(--brass-bright);
-  color: var(--wood-darkest);
-  font-weight: 700;
-}
-.lf-neck-mode-btn:hover:not(.active) {
-  background: rgba(184, 146, 61, 0.18);
-  color: var(--paper-cream);
-}
-.lf-neck-mode-btn:focus-visible {
-  outline: 2px solid var(--brass-glow);
-  outline-offset: 2px;
-}
-.lf-pos-family { flex: 0 0 auto; width: auto; min-width: 0; }
-.lf-range-hint {
-  font-size: 12px;
-  color: var(--paper-aged);
-  opacity: 0.8;
-}
+.lf-pos-family { flex: 1 1 90px; }
 
 .lf-positions {
+  order: 1;
+  min-width: 0;
+  flex: 1 1 100%;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.18);
-  border-bottom: 1px solid rgba(184, 146, 61, 0.2);
+  gap: 6px;
 }
-.lf-positions-label {
-  font-size: 13px;
-  font-family: var(--font-display);
-  color: var(--paper-aged);
+
+.lf-pos-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--lf-ctl);
+  padding: 0 4px;
+  border: 1px solid var(--brass-dark);
+  border-radius: 8px;
+  background: rgb(var(--shade) / 0.3);
+  color: var(--control-text);
+  font: 700 17px/1 'Heebo', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.lf-positions-btns {
+
+.lf-pos-btn:hover:not(.active) { background: rgba(224, 182, 108, 0.14); }
+
+.lf-pos-btn.active { border-color: var(--brass-glow); }
+
+.lf-free {
+  order: 1;
+  min-width: 0;
+  flex: 1 1 100%;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
-.lf-pos-btn {
-  min-width: 44px;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 22px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 2px solid var(--brass-dark);
-  color: var(--paper-cream);
-  font-size: 15px;
-  font-weight: 700;
-  font-family: var(--font-display);
+
+.lf-select-root { flex: 0 0 150px; }
+
+.lf-select-scale,
+.lf-poly-open { flex: 1 1 0; }
+
+.lf-settings-row { display: flex; flex-direction: column; gap: 6px; }
+
+.lf-ctrl-label { font-size: 14px; color: var(--on-wood); }
+
+.lf-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--brass-dark);
+  border-radius: 8px;
+  background: rgb(var(--shade) / 0.3);
+  color: var(--control-text);
+  font: 500 15px/1.35 'Heebo', system-ui, sans-serif;
+  text-align: start;
   cursor: pointer;
-  transition: all 0.12s;
 }
-.lf-pos-btn--caged,
-.lf-pos-btn--nps3 {
-  width: 44px;
-  padding: 0;
-  font-size: 18px;
+
+.lf-toggle small { display: block; font-size: 13px; color: var(--on-wood); }
+
+.lf-toggle-state { flex: none; min-width: 52px; padding: 4px 8px; border-radius: 6px; text-align: center; font-weight: 700; }
+
+.lf-toggle.on .lf-toggle-state { background: var(--seg-now-bg); color: var(--seg-now-ink); }
+
+.lf-action-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--brass-dark);
+  border-radius: 8px;
+  background: rgb(var(--shade) / 0.3);
+  color: var(--control-text);
+  font: 600 15px/1.2 'Heebo', system-ui, sans-serif;
+  cursor: pointer;
 }
-.lf-pos-btn.active {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 60%, var(--control-accent-low) 100%);
-  border-color: var(--brass-glow);
-  color: var(--wood-darkest);
-  box-shadow: 0 0 0 3px rgba(232, 196, 104, 0.25);
+
+.lf-action-btn:hover { background: rgba(224, 182, 108, 0.14); }
+
+.lf-range-hint { font-size: 13px; color: var(--on-wood); }
+
+.lf-toggle-state { background: rgb(var(--shade) / 0.35); }
+.lf-toggle-state.on { background: var(--seg-now-bg); color: var(--seg-now-ink); }
+
+.lf-stage { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.lf-stage .ctl { flex: 0 1 auto; max-height: 40%; }
+.lf-neck {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
 }
-.lf-pos-btn:hover:not(.active) {
-  background: rgba(184, 146, 61, 0.18);
-}
-.lf-pos-btn:focus-visible {
-  outline: 2px solid var(--brass-glow);
-  outline-offset: 2px;
-}
-.lf-more-btn.active {
-  border-color: var(--brass-bright);
-}
+.lf-neck .asf-container { flex: none; }
+
+/* Whole neck, small */
+.nm { flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nm svg { display: block; width: 100%; height: auto; }
+.nm-board { fill: var(--map-board); stroke: var(--neck-line); }
+.nm-fret { stroke: var(--map-fret); stroke-width: 1; }
+.nm-nut { stroke: var(--map-fret); stroke-width: 3; }
+.nm-string { stroke: var(--map-string); stroke-width: 0.8; }
+.nm-window { fill: var(--map-window); stroke: var(--on-wood-accent); stroke-width: 2; }
+.nm-dot.scale { fill: var(--map-note); }
+.nm-dot.chord { fill: var(--ring-now); }
+.nm-dot.root { fill: var(--map-root); }
+.nm-dot.far { opacity: 0.5; }
+.nm text { fill: var(--on-wood); font: 600 12px/1 'Heebo', sans-serif; text-anchor: middle; }

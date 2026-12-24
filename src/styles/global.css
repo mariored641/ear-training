@@ -83,7 +83,7 @@ select,
 select option,
 select optgroup {
   background-color: var(--wood-deep, #2a1810);
-  color: var(--paper-cream, #f3e6c8);
+  color: var(--on-wood, #f3e6c8);
 }
 
 /* Legacy white dropdowns (exercise 4b/4c settings). A dark scheme would
@@ -101,7 +101,7 @@ select.select-input optgroup {
    can still choose its own ink. Widgets that are not text fields revert. */
 input,
 textarea {
-  color: var(--paper-cream, #f3e6c8);
+  color: var(--on-wood, #f3e6c8);
 }
 
 input[type='checkbox'],
@@ -120,7 +120,7 @@ button {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   text-decoration: none;
 }
 
@@ -181,7 +181,7 @@ a:hover {
 
 .btn-secondary {
   background-color: transparent;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
   border: 1px solid var(--color-primary);
 }
 
@@ -190,12 +190,12 @@ a:hover {
 }
 
 .btn-success {
-  background-color: var(--color-success);
+  background-color: #6ed988;
   color: var(--control-ink);
 }
 
 .btn-error {
-  background-color: var(--color-error);
+  background-color: #ff7d6c;
   color: var(--control-ink);
 }
 
@@ -224,7 +224,7 @@ a:hover {
 
 .status-message.info {
   background-color: #E3F2FD;
-  color: var(--color-primary);
+  color: var(--on-wood-accent-3);
 }
 
 /* Placeholder hints share their field's surface-aware ink. Browser defaults

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openTab, showNeck, showChart } from './helpers/player.js'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
@@ -11,12 +12,14 @@ test('trade phrases: takes turns with the band, stays in the position, shows it 
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await page.goto('/backing-tracks')
-  await page.getByTitle('Fretboard').click()
+  await showNeck(page)
+  await openTab(page, 'neck')
   await page.getByTestId('lf-mode-positions').click()
   await page.getByTestId('lf-pos-caged_G').click()
   await page.getByTestId('phrase-trade-toggle').click()
+  await openTab(page, 'practice')
   await page.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '1', exact: true }).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByTestId('ps-play').click()
 
   const turn = page.getByTestId('phrase-turn')
   await expect(turn).toHaveAttribute('data-who', 'app', { timeout: 90000 })
@@ -51,7 +54,7 @@ test('trade phrases: takes turns with the band, stays in the position, shows it 
   expect(heard.marked).toBeGreaterThan(0)
   await page.screenshot({ path: 'test-results/phrase-trade.png' })
 
-  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await page.getByTestId('ps-play').click()
   await expect(turn).toHaveAttribute('data-who', 'wait')
   expect(errors).toEqual([])
 })
@@ -59,11 +62,12 @@ test('trade phrases: takes turns with the band, stays in the position, shows it 
 test('copy mode: the phrase stays on the neck while the student repeats it', async ({ page }) => {
   test.setTimeout(80000)
   await page.goto('/backing-tracks')
-  await page.getByTitle('Fretboard').click()
+  await showNeck(page)
   await page.getByTestId('phrase-trade-toggle').click()
+  await openTab(page, 'practice')
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await page.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '1', exact: true }).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByTestId('ps-play').click()
   const turn = page.getByTestId('phrase-turn'), cells = () => page.locator('.asf-note').evaluateAll(all => all.flatMap((e, i) => (e.classList.contains('marked') ? [i] : [])))
   await expect(turn).toHaveAttribute('data-who', 'app', { timeout: 40000 })
   await expect(page.locator('.asf-note.marked').first()).toBeVisible()
@@ -71,9 +75,9 @@ test('copy mode: the phrase stays on the neck while the student repeats it', asy
   await expect(turn).toHaveAttribute('data-who', 'you')
   expect(await cells()).toEqual(heard)
   await expect(page.locator('.asf-note.marked').first()).toBeVisible()
-  // Closing the neck panel does not cut the improviser off; reopening shows it again.
-  await page.getByTitle('Fretboard').click()
+  // Looking at the chart does not cut the improviser off; back on the neck it is still trading.
+  await showChart(page)
   await expect(turn).toHaveCount(0)
-  await page.getByTitle('Fretboard').click()
+  await showNeck(page)
   await expect(turn).toHaveAttribute('data-who', /app|you/)
 })

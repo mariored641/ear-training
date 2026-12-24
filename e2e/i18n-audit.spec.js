@@ -168,11 +168,11 @@ for (const language of ['en', 'he']) {
 
     await page.goto('/backing-tracks');
     await settle(page);
-    await page.locator('.bp-style-name').click();
+    await page.locator('[data-testid=ps-style-chip]').click();
     await expect(page.locator('.bp-genre-item').first()).toBeVisible();
     await assertNoRawKeys(page, 'backing styles');
-    await page.locator('.bp-style-name').click();
-    const backingTabs = page.locator('.bp-tab:not(.bp-tab--play)');
+    await page.locator('[data-testid=ps-style-chip]').click();
+    const backingTabs = page.locator('.ps-tabs button');
     for (let i = 0; i < await backingTabs.count(); i += 1) {
       await backingTabs.nth(i).click();
       await assertNoRawKeys(page, `backing tab ${i}`);

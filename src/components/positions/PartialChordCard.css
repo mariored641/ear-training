@@ -59,7 +59,7 @@
 
 .pcc-remove:hover {
   background: rgba(107, 44, 26, 0.18);
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
 }
 
 .pcc-name {
@@ -95,7 +95,7 @@
 }
 
 .pcc-nav-label b {
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
 }
 
 .pcc-arrow {
@@ -117,7 +117,7 @@
 
 .pcc-arrow:hover {
   border-color: var(--leather-oxblood);
-  color: var(--leather-oxblood);
+  color: var(--ink-oxblood);
   background: rgba(255, 240, 200, 0.8);
 }
 

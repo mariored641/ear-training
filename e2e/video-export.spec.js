@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openExport } from './helpers/player.js';
 import fs from 'fs';
 
 // Real-time export: needs the sound packs and ~30-60 s of wall clock.
@@ -10,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openDialog(page) {
   await page.goto('/backing-tracks');
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByRole('dialog')).toBeVisible();
 }
 
@@ -23,7 +24,7 @@ test('opening the dialog and restoring saved settings never starts playback or e
   await expect(page.getByTestId('vx-view')).toHaveCount(2);
   await page.waitForTimeout(400); // debounce flush
   await page.reload();
-  await page.getByTestId('open-video-export').click();
+  await openExport(page);
   await expect(page.getByTestId('vx-view')).toHaveCount(2);
   await expect(page.getByTestId('vx-repetitions')).toHaveText('5');
   await expect(page.getByTestId('vx-progress')).toHaveCount(0);
