@@ -1001,7 +1001,7 @@ export const DEFAULT_VOLUMES = {
   melody: 0.7,
   drums:  0.85,
 }
-const DEFAULT_GENRE     = 'jazz_swing'
+const DEFAULT_GENRE     = 'jazz_medium'
 const DEFAULT_BAR_COUNT = 4
 
 function initialBackingState() {

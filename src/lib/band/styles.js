@@ -21,6 +21,79 @@ const blues = {
   G: 'G7 C7 G7 G7 C7 C7 G7 G7 D7 C7 G7 D7',
 }
 
+// Quantised transcriptions of the Sound takes. The four bars stay in recorded
+// order, including the drummer's pickups. See docs/re-imagining/jazz-sessions.md.
+// Example charts are the app's practice changes (see tools/usage-live.mjs).
+const takeKit = (volume, ...lanes) => ({
+  group: 'drums', channel: 9, volume, crash: false,
+  lanes: lanes.map(l => l.split('|').map(b => b.replaceAll(' ', ''))),
+})
+const upright = (volume, bars) => ({ ...bass(32, volume, bars), instrument: 'upright' })
+const jazzTakes = [
+  {
+    id: 'jazz_medium', label: 'Medium Swing', tempo: 144, swing: 2 / 3,
+    chart: 'Dm7 G7 Cmaj7 Am7 Dm7 G7 Cmaj7 Cmaj7',
+    // The second four bars use the faster trio take at the same clock rate.
+    tracks: [
+      takeKit(102, 'R. Rr Rr Rr|R. Rr Rr Rr|Rr Rr Rr Rr|Rr Rr Rr Rr|R. Rr R. R.|R. Rr R. R.|R. Rr R. R.|R. Rr R. R.',
+        '.. p. .. p.', '.... ....|.... ....|.... ...s|.... ...s|.... ....|.... .. .i|.... ....|.... .. .i'),
+      upright(83, '1-3-5-1-|1-5-4-3-|1-3-5-1-|1-5-4-3-|1-3-5-a-|1-7-5-a-|1-3-5-a-|1-5-4-a-'),
+      keys(0, 91, 'C. .C .. ..|C. .C .. ..|C. .C .. ..|C. .C .. ..|C. .. C. ..|.. .. .. ..|C. .. C. ..|.. .. .. ..'),
+    ],
+  },
+  {
+    id: 'jazz_brushes', label: 'Jazz Ballad', tempo: 64, swing: 2 / 3,
+    chart: 'Dm7 G7 Cmaj7 Cmaj7', keepComp: true,
+    tracks: [
+      takeKit(77, 'w. b. w. b.|w. b. .. b.|w. b. .. b.|w. b. wB b.',
+        '.. .v .. .v|.. .v .. .v|.. .v .. .v|.v .v .. ..'),
+      upright(86, '1-.. ....|1... ..1.|1-.. ....|1-.. ..1a'),
+      { ...keys(0, 115, 'C--- --..|C--- -...|C--- ----|.... ....'), velocity: 71, reverb: 58 },
+    ],
+  },
+  {
+    id: 'jazz_bossa', label: 'Bossa Nova', tempo: 96,
+    chart: 'Cmaj7 Am7 Dm7 G7 Cmaj7 Am7 Dm7 G7',
+    tracks: [
+      takeKit(77, 'k..k k..k k..k k..k', '..h. h.h. ..h. ..h.', '...i .h.i i..i ..i.'),
+      upright(90, '1--. F--. 1--. F--.'),
+      { ...guitar(2, 24, 102, 50, 81, '..C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-|C-C- .C-. .C-- ..C-'),
+        instrument: 'nylon', spread: 2 },
+    ],
+  },
+  {
+    id: 'jazz_hot_club', label: 'Gypsy Swing · Hot Club', tempo: 192, breakType: 'hit',
+    chart: 'Dm Dm A7 A7 Dm Dm A7 Dm',
+    // No kit beyond the count. The bass moves into four only at the end of the take.
+    tracks: [
+      upright(92, '1--- F--.|1--- F--.|1--- F--.|1-F- 1-a-'),
+      { ...guitar(2, 25, 95, 52, 84, 'j. X. j. X.|j. Xx j. X.|j. X. j. Xx|j. X. j. Xx'),
+        instrument: 'steelString', spread: 10 },
+    ],
+  },
+  {
+    id: 'jazz_organ', label: 'Soul Jazz Organ', tempo: 92, swing: 2 / 3,
+    chart: 'C F C C7 F Fm C G7',
+    tracks: [
+      takeKit(83, 'k. .k k. .k', '.. S. .. S.', '.h .. .h ..|h. .h h. .h|h. .h h. ..|h. .h h. .h'),
+      { ...bass(33, 82, '1--5 1--5|1..5 1--.|1..5 1--5|1..5 1--.'), instrument: 'fingerBass' },
+      { ...keys(16, 92, 'C--- ----|C--- ----|C--- --.C|.C.. .C.C'), instrument: 'organ', reverb: 38 },
+    ],
+  },
+  {
+    id: 'jazz_funk', label: 'Jazz Funk', tempo: 112, breakType: 'hit',
+    chart: 'Em7 Em7 A7 A7 Em7 Em7 A7 A7',
+    // Bass/drums and the isolated tine piano were recorded separately.
+    tracks: [
+      takeKit(94, 'K... ..K. .... ..k.|K... ..K. .... ..k.|K... ..K. .... ..k.|K... ..K. .... ..kk',
+        '.... S..s .... S...', 'H... ..h. ..H. ...h|H.h. ..h. ..H. ...h|H... ..h. h.H. ..hh|H.h. ..h. ..H. ..hh'),
+      { ...bass(33, 97, '1-.1 ..4. .... ..13|1-.5 ..1. .... ..3.|1-.1 ..3. .... ..13|1-.1 ..3. .... 5.5.'), instrument: 'fingerBass' },
+      { ...keys(4, 112, '.C-x C..C -... ....|.C-. C.xC ...C -...|.C-x C.xC .... ...C|.xC. C..C -..C -...'),
+        instrument: 'tines', reverb: 23 },
+    ],
+  },
+]
+
 export const BAND_STYLES = [
   {
     id: 'rock_power_ballad', label: 'Power Ballad', tempo: 72, chart: 'G D Em C G D C D',
@@ -197,6 +270,7 @@ export const BAND_STYLES = [
       keys(0, 82, '.... ....|.... ....|C--- ..u-|C--- ....|.... .u..'),
     ],
   },
+  ...jazzTakes,
 ].map(style => ({
   ...style, kind: 'band', timeSignature: '4/4',
   family: style.id.split('_')[0],

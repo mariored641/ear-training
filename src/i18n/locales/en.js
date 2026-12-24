@@ -1351,6 +1351,12 @@ const en = {
       sus4: 'sus4',
     },
     instruments: {
+      upright: 'Upright bass',
+      fingerBass: 'Electric bass',
+      tines: 'Electric piano',
+      organ: 'Organ',
+      nylon: 'Nylon guitar',
+      steelString: 'Steel-string guitar',
       banjo: 'Banjo',
       steel: 'Pedal steel',
       electric: 'Electric',
@@ -1367,6 +1373,7 @@ const en = {
       original: 'Original chords',
     },
     genreCategories: {
+      jazzLegacy: 'Jazz · Previous styles',
       jazz: 'Jazz',
       latin: 'World',
       blues: 'Blues',
@@ -1377,6 +1384,12 @@ const en = {
     },
     styles: {
       tpl_dreamy_d_mixo: 'Dreamy Mixolydian Rock',
+      jazz_medium: 'Medium Swing',
+      jazz_brushes: 'Jazz Ballad',
+      jazz_bossa: 'Bossa Nova',
+      jazz_hot_club: 'Gypsy Swing · Hot Club',
+      jazz_organ: 'Soul Jazz Organ',
+      jazz_funk: 'Jazz Funk',
       jazz_swing: 'Jazz Swing',
       jazz_cool: 'LA Cool Swing',
       jazz_waltz: 'Jazz Waltz',

@@ -10,6 +10,14 @@ export const GENRE_CATALOG = [
     category: 'jazz',
     label: 'Jazz',
     icon: '🎷',
+    subtypes: bandEntries('jazz'),
+  },
+  {
+    // Audition only: lessons, the chart bank and personal saves keep their IDs.
+    category: 'jazzLegacy',
+    family: 'jazz',
+    label: 'Jazz · Previous styles',
+    icon: '🎷',
     subtypes: [
       { id: 'jazz_swing',   label: 'Jazz Swing',       bpm: 184, sty: '/styles-appdata/Yamaha/Jazzvocal.s264.sty',        human: 'jazz' },
       { id: 'jazz_cool',    label: 'LA Cool Swing',    bpm: 126, sty: '/styles/Swing&Jazz/LACoolSwing.STY',               human: 'jazz' },

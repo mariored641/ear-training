@@ -21,9 +21,9 @@ const BAND = {
 }
 /** Styles that suit a feel: the one the student already plays stays when it is one of them. */
 const SUITS = {
-  swing: ['jazz_swing', 'jazz_cool', 'jazz_bebop', 'jazz_gypsy', 'gen_jazz_swing'], ballad: ['jazz_cool', 'gen_jazz_swing'], waltz: ['jazz_waltz'],
-  bossa: ['latin_bossa', 'latin_fastbossa', 'gen_bossa'], samba: ['latin_samba', 'latin_samba2'], latin: ['latin_chacha', 'latin_mambo', 'latin_salsa', 'latin_bossa'],
-  even8: ['latin_bossa', 'gen_bossa', 'gen_pop_ballad'], funk: ['gen_funk'], blues: ['blues_chicago', 'blues_texas', 'blues_twelve', 'blues_british'],
+  swing: ['jazz_medium', 'jazz_hot_club', 'jazz_organ', 'jazz_swing', 'jazz_cool', 'jazz_bebop', 'jazz_gypsy', 'gen_jazz_swing'], ballad: ['jazz_brushes', 'jazz_cool', 'gen_jazz_swing'], waltz: ['jazz_waltz'],
+  bossa: ['jazz_bossa', 'latin_bossa', 'latin_fastbossa', 'gen_bossa'], samba: ['latin_samba', 'latin_samba2'], latin: ['latin_chacha', 'latin_mambo', 'latin_salsa', 'latin_bossa'],
+  even8: ['latin_bossa', 'gen_bossa', 'gen_pop_ballad'], funk: ['jazz_funk', 'jazz_organ', 'gen_funk'], blues: ['blues_chicago', 'blues_texas', 'blues_twelve', 'blues_british'],
   rock: ['rock_classic', 'rock_southern', 'rock_strip', 'rock_power_ballad', 'gen_pop_ballad'],
 }
 

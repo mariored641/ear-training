@@ -31,7 +31,7 @@ function GenrePopup({ genre, onGenreChange, onClose }) {
       <div className="bp-popup-title">{t('backing.style')}</div>
       <div className="bp-genre-list">
         {GENRE_CATALOG.map(cat => {
-          const CatIcon = GENRE_ICON_MAP[cat.category]
+          const CatIcon = GENRE_ICON_MAP[cat.family ?? cat.category]
           return (
           <div key={cat.category} className="bp-genre-category">
             <div className="bp-genre-cat-header">
@@ -233,7 +233,10 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   } = useBackingTrackEngine()
 
   // ── Trade phrases with an improviser (src/lib/phrase-engine) ──
-  const genreCategory = useMemo(() => GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))?.category, [genre])
+  const genreCategory = useMemo(() => {
+    const cat = GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))
+    return cat?.family ?? cat?.category
+  }, [genre])
   const trade = usePhraseTrade({ genre, category: genreCategory, chords, selectedKey, beatsPerBar, tempo: tempo * clockRate(meter), isPlaying, getTransportPosition })
 
   // ── Song structure (generative styles) ──
@@ -307,10 +310,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     return t(`backing.styles.${genre}`, { defaultValue: t('backing.selectStyle') })
   }, [genre, t])
 
-  const ActiveGenreIcon = useMemo(() => {
-    const cat = GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))
-    return cat ? GENRE_ICON_MAP[cat.category] : null
-  }, [genre])
+  const ActiveGenreIcon = GENRE_ICON_MAP[genreCategory]
 
   // Auto-scroll active chord-bar into view while playing
   useEffect(() => {

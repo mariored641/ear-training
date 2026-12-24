@@ -1368,6 +1368,12 @@ const he = {
       sus4: 'sus4',
     },
     instruments: {
+      upright: 'קונטרבס',
+      fingerBass: 'בס חשמלי',
+      tines: 'פסנתר חשמלי',
+      organ: 'אורגן',
+      nylon: 'גיטרה קלאסית',
+      steelString: 'גיטרה אקוסטית',
       banjo: 'בנג׳ו',
       steel: 'פדל סטיל',
       electric: 'חשמלית',
@@ -1384,6 +1390,7 @@ const he = {
       original: 'האקורדים המקוריים',
     },
     genreCategories: {
+      jazzLegacy: 'ג׳אז · סגנונות קודמים',
       jazz: 'ג׳אז',
       latin: 'עולם',
       blues: 'בלוז',
@@ -1394,6 +1401,12 @@ const he = {
     },
     styles: {
       tpl_dreamy_d_mixo: 'רוק מיקסולידי חולמני',
+      jazz_medium: 'סווינג בינוני',
+      jazz_brushes: 'בלדת ג׳אז',
+      jazz_bossa: 'בוסה נובה',
+      jazz_hot_club: 'סווינג צועני · הוט קלאב',
+      jazz_organ: 'סול ג׳אז באורגן',
+      jazz_funk: 'ג׳אז פאנק',
       jazz_swing: 'סווינג ג׳אז',
       jazz_cool: 'סווינג קול של לוס אנג׳לס',
       jazz_waltz: 'ואלס ג׳אז',

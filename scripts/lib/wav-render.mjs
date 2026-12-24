@@ -7,6 +7,7 @@
  */
 
 import fs from 'node:fs'
+import { MasterBus } from '../../src/lib/soundfont/masterBus.js'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -74,7 +75,8 @@ export async function performanceToWav(perf, o = {}) {
   const manifest = JSON.parse(fs.readFileSync(path.join(packs, 'manifest.json'), 'utf8'))
   const synth = new JSSynth.Synthesizer()
   synth.init(SAMPLE_RATE)
-  synth.setReverb(0.4, 0.4, 0.5, 0.3)
+  if (o.master) synth.setReverb(0.5, 0.35, 1, 0.3)
+  else synth.setReverb(0.4, 0.4, 0.5, 0.3)
   synth.setReverbOn(true)
   synth.setGain(o.gain ?? 1.5)
   synth.midiSetChannelType(DRUM_CHANNEL, true)
@@ -133,6 +135,7 @@ export async function performanceToWav(perf, o = {}) {
   }
   renderTo(total)
   synth.close()
+  if (o.master) new MasterBus(SAMPLE_RATE, o.master).render(left, right)
   return wavBuffer(left, right)
 }
 

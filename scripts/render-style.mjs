@@ -26,6 +26,8 @@ import { renderPerformance } from './lib/offline-engine.mjs'
 import { performanceToMidi } from './lib/midi-write.mjs'
 import { loadProgression } from './lib/progressions.mjs'
 import { getInstrumentMap, registerGenreInstruments } from '../src/constants/genreInstrumentMap.js'
+import { masterForStyle } from '../src/constants/styleLoudness.js'
+import { drumKitFor } from '../src/constants/drumKits.js'
 import { bandStyle } from '../src/lib/band/styles.js'
 import { templatePrograms } from '../src/lib/template-engine/schema.js'
 import { noteName } from '../src/lib/gen-engine/theory.js'
@@ -143,6 +145,8 @@ export async function renderToFiles(o) {
     const mix = { programs }
     if (style.kind === 'band') {
       mix.custom = true
+      mix.kit = drumKitFor(id).program
+      if (style.family === 'jazz') mix.master = masterForStyle(id)
       mix.controls = {}
       mix.volumes = {}
       for (const tr of style.tracks) {

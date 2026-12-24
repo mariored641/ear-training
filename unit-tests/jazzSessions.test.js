@@ -1,0 +1,118 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { GENRE_CATALOG } from '../src/data/backingStyleCatalog.js'
+import { LESSONS, TRACKS_BY_ID, lessonPresetVariants, exportPlanFor } from '../src/data/lessonBackingTracks.js'
+import { bandStyle, BAND_STYLES } from '../src/lib/band/styles.js'
+import { BandSession } from '../src/lib/band/session.js'
+import { OfflineEngine, renderPerformance } from '../scripts/lib/offline-engine.mjs'
+import { parseChart, loadProgression } from '../scripts/lib/progressions.mjs'
+import { oldChordToSymbol } from '../src/utils/chordSymbol.js'
+import { playSong } from '../src/lib/charts/songStyle.js'
+import { parseChord } from '../src/lib/gen-engine/theory.js'
+
+const jazz = BAND_STYLES.filter(s => s.family === 'jazz')
+const session = (style, chart) => new BandSession({ style, progression: parseChart(chart), seed: 113 })
+const first = (name, chart = 'Dm7') => session(bandStyle('jazz_' + name), chart).nextBar().notes
+
+test('six different rhythm sections even at one tempo on the same changes', () => {
+  const picker = GENRE_CATALOG.find(c => c.category === 'jazz')
+  assert.deepEqual(picker.subtypes.map(s => s.id), jazz.map(s => s.id))
+  const rhythms = new Set()
+  for (const style of jazz) {
+    const s = session(style, 'Cmaj7 | Am7 | Dm7 | G7')
+    s.setTempo(112)
+    const bars = Array.from({ length: 8 }, () => s.nextBar().notes)
+    // Both walking bass and bossa articulate on quarters. Compare how long
+    // those notes ring too, ignoring the few milliseconds of humanisation.
+    rhythms.add(JSON.stringify(bars.map(b => b.ch1.map(n => [
+      Math.round(n.position * 12), Math.round(n.duration * 2),
+    ]))))
+    const engine = new OfflineEngine()
+    const levels = {}
+    engine._io.setChannelVolume = (ch, level) => { levels[ch] = level }
+    engine.setStyle(style)
+    for (const tr of style.tracks) {
+      engine.setChannelVolume(tr.channel, 0)
+      assert.equal(levels[tr.channel], 0, style.id)
+      for (const other of style.tracks) if (other !== tr) assert.ok(levels[other.channel] > 0)
+      engine.setChannelVolume(tr.channel, 0.85)
+    }
+    const feel = ({ jazz_brushes: 'ballad', jazz_bossa: 'bossa', jazz_organ: 'funk', jazz_funk: 'funk' })[style.id] ?? 'swing'
+    assert.equal(playSong({ feel }, style.id).genre, style.id)
+  }
+  assert.equal(rhythms.size, 6)
+})
+
+test('brushes, ride, hot club chokes, organ sustains and straight syncopations survive playback', () => {
+  const swing = first('medium')
+  assert.equal(swing.ch1.length, 4)
+  assert.ok(swing.ch9.some(n => n.pitch === 51 && Math.abs(n.position - 5 / 3) < 0.04))
+  assert.ok(first('brushes').ch9.some(n => n.pitch === 26))
+  const hot = first('hot_club')
+  assert.equal(hot.ch9, undefined)
+  assert.ok(hot.ch2[3].duration < hot.ch2[0].duration)
+  assert.ok(first('organ').ch0[0].duration > 3.5)
+  assert.ok(Math.abs(first('bossa').ch2[0].position - 0.5) < 0.03)
+  assert.ok(Math.abs(first('funk').ch0[0].position - 0.25) < 0.03)
+})
+
+test('written extensions survive a compact inversion in every band', () => {
+  for (const [symbol, pcs] of [['C13', [4, 9, 10]], ['C7b9', [1, 4, 10]], ['Cmaj7#11', [4, 6, 11]], ['Cm7b5', [3, 6, 10]]]) {
+    for (const style of jazz) {
+      const { ch0, ch2 } = session(style, symbol).nextBar().notes
+      assert.deepEqual([...new Set((ch0 ?? ch2).map(n => n.pitch % 12))].sort((a, b) => a - b), pcs, style.id + symbol)
+    }
+  }
+})
+
+test('one bar, beginner changes, live edits, slash chords, a 12-bar form and a requested ending', () => {
+  for (const style of jazz) {
+    const s = session(style, 'Am')
+    for (let i = 0; i < 8; i++) assert.equal(s.nextBar().meta.t, i)
+    s.setProgression(parseChart('C | C | G7 | G7'))
+    for (const pc of [0, 0, 7, 7]) assert.equal(s.nextBar().notes.ch1[0].pitch % 12, pc)
+    s.setTempo(78)
+    s.setProgression(parseChart('D/F# | Em C'))
+    assert.equal(s.nextBar().notes.ch1[0].pitch % 12, 6)
+    const b = s.nextBar().notes.ch1
+    assert.equal(b[0].pitch % 12, 4)
+    assert.equal(b.find(n => n.position >= 2).pitch % 12, 0)
+    const blues = loadProgression('blues_jazz').chords
+    s.setProgression(blues)
+    let beat = 0
+    for (const c of blues) {
+      if (beat % 4 === 0) assert.equal(s.nextBar().notes.ch1[0].pitch % 12, parseChord(c.symbol).bass)
+      beat += c.beats
+    }
+    s.requestEnd()
+    assert.equal(s.nextBar().meta.last, true)
+    assert.equal(s.nextBar(), null)
+  }
+})
+
+// Exercise a future migration without writing to the lesson catalogue or to personal saves.
+const trial = {
+  'amg7-jazz': 'jazz_organ', 'cg7-jazz': 'jazz_medium', 'cfg-jazz': 'jazz_medium',
+  'sevenths-jazz': 'jazz_bossa', 'sevenths-gospel': 'jazz_organ',
+}
+test('all existing jazz lesson variants still resolve and the trial arrangements fit a lesson export', async () => {
+  const legacy = new Set(GENRE_CATALOG.find(c => c.category === 'jazzLegacy').subtypes.map(s => s.id))
+  const ids = new Set()
+  for (const { n, items } of LESSONS) for (const { trackId, neck } of items) {
+    for (const p of lessonPresetVariants(n, trackId)) {
+      if (!legacy.has(p.genre)) continue
+      const style = bandStyle(trial[trackId])
+      assert.ok(style, p.id)
+      const track = { ...TRACKS_BY_ID[trackId], genre: style.id, tempo: style.tempo }
+      const plan = exportPlanFor(track, neck, p.variantId)
+      assert.deepEqual(plan.views, p.plan.views)
+      const progression = p.chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? 4 }))
+      const run = await renderPerformance({ style, progression, passes: plan.repetitions, seed: 113 })
+      assert.ok(run.duration >= 300 && run.duration <= 600, p.id)
+      assert.equal(run.bars.length, plan.repetitions * progression.length + 2)
+      assert.equal(run.bars.at(-1).phase, 'ending')
+      ids.add(p.id)
+    }
+  }
+  assert.equal(ids.size, 14)
+})

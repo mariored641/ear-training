@@ -29,6 +29,9 @@ const BY_FAMILY = {
   reggae: { feel: 'rock', bass: 'lock', comp: 'skank', ghosts: 0.2 },
 }
 const BY_STYLE = {
+  jazz_bossa: { ...BY_FAMILY.latin }, jazz_hot_club: { comp: 'chop' },
+  jazz_brushes: { bass: 'slow', comp: 'soft' }, jazz_organ: { ...BY_FAMILY.blues, crash: false },
+  jazz_funk: { ...BY_FAMILY.rock, comp: 'funk' },
   jazz_waltz: { feel: 'waltz' }, jazz_gypsy: { comp: 'chop' }, latin_54: { ...BY_FAMILY.jazz },
   latin_samba: { feel: 'afro' }, latin_samba2: { feel: 'afro' }, latin_mambo: { feel: 'afro' }, latin_salsa: { feel: 'afro' },
   blues_twelve: { feel: 'slowblues', bass: 'slow', comp: 'slow' },

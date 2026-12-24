@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test'
+import { BAND_STYLES } from '../src/lib/band/styles.js'
+
+const bands = BAND_STYLES.filter(s => s.family === 'jazz')
+test.setTimeout(180000)
+
+test('jazz audition: switch without rewriting changes, load the example, mix, listen and restore', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
+  await page.goto('/backing-tracks')
+  const chip = page.getByTestId('ps-style-chip')
+  const chart = page.locator('.chord-bar-btn')
+  await expect(chip).toContainText('Medium Swing')
+  for (const style of bands) {
+    const before = await chart.allTextContents()
+    await chip.click()
+    const jazz = page.locator('.bp-genre-category').filter({ has: page.getByText('Jazz', { exact: true }) })
+    await expect(jazz.locator('.bp-genre-item')).toHaveCount(6)
+    await jazz.getByText(style.label, { exact: true }).click()
+    await expect(chip).toContainText(style.label)
+    expect(await chart.allTextContents()).toEqual(before)
+    await page.locator('.bp-template-original').click()
+    await expect(chart).toHaveCount(style.chart.length)
+    await expect(page.getByRole('button', { name: style.tempo + ' bpm' })).toBeVisible()
+    const mixer = page.getByTestId('ps-tab-mixer')
+    await mixer.click()
+    const sliders = page.locator('.mixer-slider')
+    await expect(sliders).toHaveCount(style.tracks.length)
+    for (const slider of await sliders.all()) {
+      await slider.press('Home')
+      await expect(slider).toHaveValue('0')
+      await slider.fill('0.85')
+    }
+    await mixer.click()
+    await page.locator('.ps-play').click()
+    await expect(page.locator('.ps-play.playing')).toBeVisible({ timeout: 15000 })
+    await page.waitForTimeout(240000 / style.tempo + 250)
+    await expect.poll(() => page.evaluate(async () => {
+      const { getAnalyser } = await import('/src/lib/soundfont/SoundFontPlayer.js')
+      const a = getAnalyser()
+      const samples = new Float32Array(a.fftSize)
+      a.getFloatTimeDomainData(samples)
+      return Math.max(...samples.map(Math.abs))
+    })).toBeGreaterThan(0.005)
+    await page.locator('.ps-play').click()
+    await expect(page.locator('.ps-play.playing')).toHaveCount(0)
+  }
+  await page.waitForTimeout(600)
+  await page.reload()
+  await expect(chip).toContainText(bands.at(-1).label)
+})
+
+test('each jazz band exports the same edits over two rounds and a single ending', async ({ page }) => {
+  await page.goto('/')
+  const results = await page.evaluate(async () => {
+    const { BAND_STYLES } = await import('/src/lib/band/styles.js')
+    const { prepareEngine, driveOffline, renderAudio } = await import('/src/lib/video-export/offlineExport.js')
+    const { symbolToChordObject, oldChordToSymbol, templateOriginalPreset } = await import('/src/components/backing-tracks/useBackingTrackEngine.js')
+    const checks = []
+    for (const s of BAND_STYLES.filter(s => s.family === 'jazz')) {
+      const preset = templateOriginalPreset(s.id, s)
+      if (preset.chords.map(oldChordToSymbol).join() !== s.chart.map(c => c.symbol).join()) throw Error(s.id)
+      const chords = ['G', 'D/F#', 'Em', 'C', 'D7'].map((symbol, i) =>
+        ({ ...symbolToChordObject(symbol), beats: i === 2 || i === 3 ? 2 : 4 }))
+      const { engine, style } = await prepareEngine({ ...preset, chords, tempo: 112 })
+      const run = driveOffline(engine, { tempo: 112, repetitions: 2 })
+      const main = run.beats.filter(b => b.phase === 'main')
+      const ons = run.events.filter(e => e.type === 'on' && e.t >= main[0].t)
+      const bass = ons.filter(e => e.channel === 1)
+      const roots = [0, 4, 8, 10, 12, 16, 20].map(i => bass.find(e => e.t >= main[i].t - 1e-6).pitch % 12)
+      const { left } = await renderAudio(run.events, run.endSec + 1, 24000, style)
+      if (!left.subarray(Math.ceil(main[0].t * 24000)).some(x => Math.abs(x) > 0.05)) throw Error(s.id + ' silent')
+      checks.push({ id: style.id, roots, channels: [...new Set(ons.map(e => e.channel))].sort(),
+        beats: main.length, ending: run.beats.filter(b => b.phase === 'ending').length })
+    }
+    return checks
+  })
+  expect(results).toEqual(bands.map(s => ({
+    id: s.id, roots: [7, 6, 4, 0, 2, 7, 6], channels: s.tracks.map(t => t.channel).sort(), beats: 32, ending: 4,
+  })))
+})

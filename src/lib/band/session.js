@@ -2,17 +2,26 @@ import { drumCountIn, KIT } from '../gen-engine/drums.js'
 import { clamp, rngFor } from '../gen-engine/rng.js'
 import { mod12, nearestPitch, parseChord } from '../gen-engine/theory.js'
 
+// Brush kit taps, stirs and slaps use the recording library's dedicated keys.
 const DRUMS = {
+  p: ['hatPedal', 73], w: [26, 59], b: [25, 75], B: [27, 77], v: [26, 41],
   K: ['kick', 104], k: ['kick', 88], S: ['snare', 101], g: ['snare', 44], s: ['snare', 72], i: ['rim', 85],
   H: ['hat', 77], h: ['hat', 58], o: ['hatOpen', 75], R: ['ride', 84], r: ['ride', 64],
 }
-const GATES = { J: 0.32, j: 0.65, x: 0.44, m: 0.44, u: 0.61 }
+const GATES = { X: 0.42, J: 0.32, j: 0.65, x: 0.44, m: 0.44, u: 0.61 }
 const FILL = { i: 'rim', s: 'snare', S: 'snare', g: 'snare', H: 'tomH', M: 'tomM', L: 'tomF' }
 
 // Keep the guide tones in a compact register. Try each inversion and prefer
 // the smallest movement of the outer voices over the last grip.
-function grip(c, previous, center) {
-  const intervals = [c.i3, c.i7 ?? c.i6, c.explicit9 ? c.t9 : null].filter(i => i != null)
+function grip(c, previous, center, jazz) {
+  const intervals = [c.i3, c.i7 ?? c.i6].filter(i => i != null)
+  // Keep the written alteration in a three-note shell. Don't let the default
+  // ninth displace a specified 13th or #11, or erase a diminished fifth.
+  const colour = jazz && /13/.test(c.symbol) ? c.t13
+    : jazz && /11/.test(c.symbol) ? c.t11
+    : jazz && c.i5 !== 7 && !c.altered && c.i7 != null ? c.i5
+    : c.explicit9 ? c.t9 : null
+  if (colour != null) intervals.push(colour)
   if (intervals.length < 3) intervals.push(c.i5)
   if (intervals.length < 3) intervals.push(0)
   const pcs = [...new Set(intervals.map(i => mod12(i + c.root)))].sort((a, b) => a - b)
@@ -54,6 +63,7 @@ function pitches(mark, tr, c, next, shape, blues) {
       const pc = bass && c.bass === fifthPc ? c.root : fifthPc
       return [nearestPitch(pc, bottom, bass ? 28 : 40, bass ? 44 : 56)]
     }
+    case 'X': // choked accent across all strings
     case 'j': return shape // short four-to-the-bar rhythm guitar
     case 'J': return shape.slice(-2).map(n => n + 12) // high backbeat chop
     case 'h': return [root + fifth, root + 12 + third] // upper sixth, down to e
@@ -94,7 +104,9 @@ function stepTime(step, length, swing) {
   return straight + (swing - 0.5) * 2 * Math.min(fraction, 1 - fraction)
 }
 
-function pattern(bars, role) {
+function pattern(bars, role, recorded) {
+  // Recorded parts retain the order of the take, even on a one-chord loop.
+  if (recorded) return bars[role % bars.length]
   return bars[role] ?? bars[role % 2] ?? bars[0]
 }
 
@@ -103,15 +115,15 @@ function drums(tr, ctx) {
   const notes = []
   const hit = (name, pos, v) => {
     const delay = name === 'snare' || name === 'rim' ? 10 : 3
-    notes.push({ pitch: KIT[name], position: pos + Math.max(0, delay + rng.gauss() * 2) * ms,
+    notes.push({ pitch: typeof name === 'number' ? name : KIT[name], position: pos + Math.max(0, delay + rng.gauss() * 2) * ms,
       duration: 0.1, velocity: Math.round(v + rng.gauss() * 3 + (lift ? 3 : 0)) })
   }
   const fill = ctx.pickup ? tr.pickup ?? 'S.gH' : tr.fill
-  const fillStart = fill.length === 6 ? 2 : 3
+  const fillStart = !fill ? 4 : fill.length === 6 ? 2 : 3
   const crash = start && tr.crash !== false
   if (crash) hit('crash', 0, lift ? 97 : 83)
   tr.lanes.forEach((bars, lane) => {
-    const line = pattern(bars, role)
+    const line = pattern(bars, role, ctx.jazz)
     for (let i = 0; i < line.length; i++) {
       if (line[i] === '.') continue
       const pos = stepTime(i, line.length, swing)
@@ -121,7 +133,7 @@ function drums(tr, ctx) {
       hit(name, pos, v)
     }
   })
-  if (turn || ctx.pickup) {
+  if (fill && (turn || ctx.pickup)) {
     for (let i = 0; i < fill.length; i++) {
       if (fill[i] === '.') continue
       hit(FILL[fill[i]], fillStart + i * (4 - fillStart) / fill.length, ({ g: 58, s: 73, i: 80 })[fill[i]] ?? 90 + i * 3)
@@ -132,14 +144,14 @@ function drums(tr, ctx) {
 
 function playPart(tr, ctx, memory) {
   const { role, spans, swing, rng, ms, lift } = ctx
-  const line = ctx.walkDown && tr.group === 'bass' ? '1-7-6f5-' : pattern(tr.bars, role)
+  const line = ctx.walkDown && tr.group === 'bass' ? '1-7-6f5-' : pattern(tr.bars, role, ctx.jazz)
   const notes = []
   const isBass = tr.group === 'bass'
   const isSteel = tr.instrument === 'steel'
   const isGuitar = tr.group === 'guitar' || tr.instrument === 'electric' || isSteel
   const time = i => stepTime(i, line.length, swing)
   for (const { chord, next, from, to } of spans) {
-    const shape = isBass ? null : grip(chord, memory.get(tr.channel), tr.instrument === 'banjo' ? 65 : isGuitar ? 60 : 62)
+    const shape = isBass ? null : grip(chord, memory.get(tr.channel), tr.instrument === 'banjo' ? 65 : isGuitar ? 60 : 62, ctx.jazz)
     memory.set(tr.channel, shape)
     function strike(mark, pos, end) {
       const up = mark === 'u' || (isGuitar && pos % 1 >= 0.5 && mark !== 'P')
@@ -148,11 +160,11 @@ function playPart(tr, ctx, memory) {
       if (up) tones.reverse()
       const muted = mark === 'x' || mark === 'm'
       const lag = (isBass ? 3 : tr.channel === 5 ? 13 : 7) + rng.gauss() * 3
-      const accent = mark === 'j' ? (pos % 2 ? 4 : -4) : mark === 'D' ? 5 : 0
+      const accent = mark === 'X' ? 11 : mark === 'j' ? (pos % 2 ? 4 : -4) : mark === 'D' ? 5 : 0
       const velocity = tr.velocity + accent + (pos % 1 === 0 ? 4 : -4) + (lift ? 3 : 0)
         - (mark === 'x' ? 27 : muted ? 12 : up ? 6 : 0) + rng.gauss() * 3
       const gate = GATES[mark] ?? (end - pos >= 1 ? 0.97 : 0.84)
-      const spread = (ctx.country && /[JheyrZz]/.test(mark)) ? 2 : isGuitar ? (up ? 5 : 8) : 2
+      const spread = tr.spread ?? ((ctx.country && /[JheyrZz]/.test(mark)) ? 2 : isGuitar ? (up ? 5 : 8) : 2)
       // A steel player picks once: the common string rings on, and a pedal bends the other one onto the new note.
       const held = isSteel && mark === 'z' ? notes.filter(n => n.position >= from && n.position < pos && pos - n.position - n.duration < 0.2) : []
       tones.forEach((pitch, i) => {
@@ -244,9 +256,10 @@ export class BandSession {
     const cycle = Math.floor(t / form)
     const lift = index >= form - 4 || (cycle % 3 === 1 && index < 4)
     // Leave a hole for the soloist in the second cycle before the band returns.
+    const jazz = style.family === 'jazz'
     const country = style.family === 'country'
     const stopTime = cycle % 3 === 1 && index === form - 4 && (country || length % 4 === 0)
-    const role = turn ? 3 : lift && t % 2 === 0 ? 2 : t % 2
+    const role = jazz ? index : turn ? 3 : lift && t % 2 === 0 ? 2 : t % 2
     const spans = []
     for (let i = 0; i < 4; i++) {
       const chord = beats[(bar * 4 + i) % beats.length]
@@ -267,14 +280,20 @@ export class BandSession {
     const strip = !ending && stopTime && style.breakType === 'strip'
     for (const tr of style.tracks) {
       const ctx = {
-        spans, country, role: country && pickup ? 4 : role, continuation, ms, lift, turn, start, blues, walkDown, pickup,
+        spans, country, jazz, role: country && pickup ? 4 : role, continuation, ms, lift, turn, start, blues, walkDown, pickup,
         swing: style.swing, rng: rngFor(this.seed, style.id, t, tr.channel),
       }
       if (!ending && (tr.enter ?? 0) > t) continue
       if (strip && tr.channel !== 1 && tr.channel !== 2) continue
-      if (ending || (!strip && stopTime && spans.length === 1)) {
+      if (jazz && !ending && stopTime && spans.length === 1 && tr.group === 'piano' && !style.keepComp) continue
+      if (ending || (!jazz && !strip && stopTime && spans.length === 1)) {
         ctx.walkDown = false
         if (tr.group === 'drums') {
+          if (jazz) {
+            // Release on the downbeat of the recorded take, without a rock crash.
+            notes.ch9 = drums(tr, { ...ctx, role: 0, turn: false }).filter(n => n.position < 0.1)
+            continue
+          }
           const kit = tr.crash === false ? [KIT.kick, KIT.rim] : [KIT.kick, KIT.crash]
           notes.ch9 = kit.map(pitch => ({ pitch, velocity: tr.crash === false ? 82 : 100, position: 0, duration: 0.1 }))
           continue

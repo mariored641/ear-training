@@ -11,12 +11,13 @@ import { mod12, parseChord } from '../src/lib/gen-engine/theory.js'
 const chart = (...symbols) => symbols.map(symbol => ({ symbol, beats: 4 }))
 const session = (id, progression) => new BandSession({ style: bandStyle(id), progression, seed: 31 })
 
-test('five distinct bands per family, unique channels and available custom patches', async () => {
+test('distinct bands per family, unique channels and available custom patches', async () => {
   const { packs } = JSON.parse(readFileSync(new URL('../custom-soundfont-v1/packs/manifest.json', import.meta.url)))
   const grooves = new Set()
   for (const family of ['rock', 'blues', 'country']) {
     assert.equal(BAND_STYLES.filter(s => s.family === family).length, 5)
   }
+  assert.equal(BAND_STYLES.filter(s => s.family === 'jazz').length, 6)
   for (const style of BAND_STYLES) {
     assert.equal(await loadStyleById(style.id), style)
     const channels = style.tracks.map(t => t.channel)
@@ -30,8 +31,8 @@ test('five distinct bands per family, unique channels and available custom patch
       for (const line of tr.bars ?? tr.lanes.flat()) assert.ok([8, 12, 16].includes(line.length), line)
     }
   }
-  assert.equal(grooves.size, 14) // Bluegrass has no drum kit
-  assert.deepEqual(BAND_STYLES.filter(s => !s.tracks.some(t => t.channel === 9)).map(s => s.id), ['country_bluegrass'])
+  assert.equal(grooves.size, 19) // Bluegrass and Hot Club have no drum kit
+  assert.deepEqual(BAND_STYLES.filter(s => !s.tracks.some(t => t.channel === 9)).map(s => s.id), ['country_bluegrass', 'jazz_hot_club'])
 })
 
 test('all arrangements run through the playback clock, count in, loop and resolve at home', async () => {
