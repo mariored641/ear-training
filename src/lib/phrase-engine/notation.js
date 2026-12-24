@@ -1,16 +1,7 @@
-/** notation.js — a phrase as guitar tab, for the screen (tabItems) and for reading in a terminal (tabText). */
+/** notation.js — a phrase as text for reading in a terminal: guitar tab (tabText) or note functions (readable). */
 import { TPB } from './rhythm.js'
 
 const bendText = b => (b.type === 'curl' ? '¼' : b.semis === 1 ? '½' : 'full')
-
-/** One entry per note: position in beats, string, fret and the technique marks around it. */
-export function tabItems(notes) {
-  return notes.map((n, i) => ({
-    i, beat: n.t / TPB, len: n.d / TPB, s: n.s, f: n.f, x: n.x ? { s: n.x.s, f: n.x.f } : null,
-    bend: n.bend ? bendText(n.bend) : null,
-    link: n.link ?? null, grace: n.grace ?? 0, vib: Boolean(n.vib), fall: Boolean(n.fall), short: Boolean(n.short),
-  }))
-}
 
 export function tabText(notes, beats, { bpb = 4 } = {}) {
   const rows = [1, 2, 3, 4, 5, 6].map(() => '')

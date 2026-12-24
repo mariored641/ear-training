@@ -366,7 +366,7 @@ export default function LiveFretboard({
             isPlaying={isPlaying}
           />
 
-          {trade && <PhraseTrade trade={trade} view={tradeView} isPlaying={isPlaying} beatsPerBar={beatsPerBar} />}
+          {trade && <PhraseTrade trade={trade} view={tradeView} isPlaying={isPlaying} />}
 
           {/* Neck mode: positions (one position in the key) ↔ the whole neck */}
           <div className="lf-neck-mode" role="group" aria-label={t('backing.neckMode.label')} data-testid="lf-neck-mode">

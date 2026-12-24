@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('ear-training:language')) localStorage.setItem('ear-training:language', 'en') })
 })
 
-test('trade phrases: takes turns with the band, stays in the position, shows tab, stops with the track', async ({ page }) => {
+test('trade phrases: takes turns with the band, stays in the position, shows it on the neck, stops with the track', async ({ page }) => {
   test.setTimeout(150000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
@@ -14,19 +14,17 @@ test('trade phrases: takes turns with the band, stays in the position, shows tab
   await page.getByTitle('Fretboard').click()
   await page.getByTestId('lf-mode-positions').click()
   await page.getByTestId('lf-pos-caged_G').click()
-  await expect(page.getByTestId('phrase-tab')).toHaveCount(0)
   await page.getByTestId('phrase-trade-toggle').click()
   await page.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '1', exact: true }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
 
   const turn = page.getByTestId('phrase-turn')
   await expect(turn).toHaveAttribute('data-who', 'app', { timeout: 90000 })
-  await expect(page.getByTestId('phrase-tab')).toBeVisible()
 
   // Band muted: what is left is the improviser. Loud in its turns, silent in the student's.
   const heard = await page.evaluate(async () => {
     const SFP = await import('/src/lib/soundfont/SoundFontPlayer.js')
-    const buf = new Float32Array(2048), peaks = { app: [], you: [] }, turns = [], tabs = new Set(), marked = []
+    const buf = new Float32Array(2048), peaks = { app: [], you: [] }, turns = [], shapes = new Set(), marked = []
     let last = null, since = 0
     const end = performance.now() + 14000
     while (performance.now() < end) {
@@ -36,19 +34,20 @@ test('trade phrases: takes turns with the band, stays in the position, shows tab
       SFP.getAnalyser().getFloatTimeDomainData(buf)
       const peak = Math.max(...buf.map(Math.abs))
       if (performance.now() - since > 700 && peaks[who]) peaks[who].push(peak)
-      tabs.add([...document.querySelectorAll('.pt-fret')].map(e => e.textContent).join())
-      marked.push(document.querySelectorAll('.asf-note.marked').length)
+      const cells = [...document.querySelectorAll('.asf-note')].flatMap((e, i) => (e.classList.contains('marked') ? [i] : []))
+      if (cells.length) shapes.add(cells.join())
+      marked.push(cells.length)
       await new Promise(r => setTimeout(r, 30))
     }
     const top = a => Math.max(0, ...a)
-    return { app: top(peaks.app), you: [...peaks.you].sort((a, b) => a - b)[Math.floor(peaks.you.length / 2)] ?? 0, turns, tabs: tabs.size, marked: Math.max(...marked) }
+    return { app: top(peaks.app), you: [...peaks.you].sort((a, b) => a - b)[Math.floor(peaks.you.length / 2)] ?? 0, turns, shapes: shapes.size, marked: Math.max(...marked) }
   })
   console.log(JSON.stringify(heard))
   expect(heard.turns.length).toBeGreaterThanOrEqual(4)
   heard.turns.forEach((w, i) => { if (i) expect(w).not.toBe(heard.turns[i - 1]) })
   expect(heard.app).toBeGreaterThan(0.02)
   expect(heard.you).toBeLessThan(heard.app * 0.25)
-  expect(heard.tabs).toBeGreaterThanOrEqual(3)
+  expect(heard.shapes).toBeGreaterThanOrEqual(3)
   expect(heard.marked).toBeGreaterThan(0)
   await page.screenshot({ path: 'test-results/phrase-trade.png' })
 
@@ -57,7 +56,7 @@ test('trade phrases: takes turns with the band, stays in the position, shows tab
   expect(errors).toEqual([])
 })
 
-test('copy mode: the phrase stays on the neck and in the tab while the student repeats it', async ({ page }) => {
+test('copy mode: the phrase stays on the neck while the student repeats it', async ({ page }) => {
   test.setTimeout(80000)
   await page.goto('/backing-tracks')
   await page.getByTitle('Fretboard').click()
@@ -65,11 +64,12 @@ test('copy mode: the phrase stays on the neck and in the tab while the student r
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await page.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '1', exact: true }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  const turn = page.getByTestId('phrase-turn'), tab = () => page.locator('.pt-fret').allTextContents()
+  const turn = page.getByTestId('phrase-turn'), cells = () => page.locator('.asf-note').evaluateAll(all => all.flatMap((e, i) => (e.classList.contains('marked') ? [i] : [])))
   await expect(turn).toHaveAttribute('data-who', 'app', { timeout: 40000 })
-  const heard = await tab()
+  await expect(page.locator('.asf-note.marked').first()).toBeVisible()
+  const heard = await cells()
   await expect(turn).toHaveAttribute('data-who', 'you')
-  expect(await tab()).toEqual(heard)
+  expect(await cells()).toEqual(heard)
   await expect(page.locator('.asf-note.marked').first()).toBeVisible()
   // Closing the neck panel does not cut the improviser off; reopening shows it again.
   await page.getByTitle('Fretboard').click()

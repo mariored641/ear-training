@@ -11,17 +11,6 @@
 .pt-count { display: inline-flex; gap: 4px; }
 .pt-count i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
 .pt-count i.done { background: currentColor; }
-.pt-paper { margin: 8px auto 0; padding: 4px 6px; background: var(--paper-aged, #c5b187); border-radius: 5px; box-shadow: inset 0 0 14px rgba(90, 60, 20, 0.35); }
-.pt-tab { display: block; width: 100%; max-width: 860px; margin: 0 auto; height: auto; }
-.pt-string { stroke: var(--ink-faded, #6b4a28); stroke-width: 0.8; }
-.pt-bar { stroke: var(--ink-sepia, #3a2410); stroke-width: 1.4; }
-.pt-head { fill: color-mix(in srgb, var(--patina, #5cbfa4) 16%, transparent); }
-.pt-back { fill: var(--paper-aged, #c5b187); }
-.pt-fret { font: 700 12.5px system-ui, sans-serif; text-anchor: middle; fill: var(--ink-sepia, #3a2410); }
-.pt-mark { font: 700 9.5px system-ui, sans-serif; fill: var(--leather-oxblood, #6b2c1a); }
-.pt-slur { fill: none; stroke: var(--leather-oxblood, #6b2c1a); stroke-width: 1.3; }
-.pt-note.on .pt-back { fill: var(--patina, #5cbfa4); }
-.pt-note.on .pt-fret { fill: var(--control-ink, #1a130a); }
 .pt-settings { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
 .pt-seg { display: inline-flex; border: 1px solid var(--brass-dark); border-radius: 5px; overflow: hidden; }
 .pt-seg button { min-height: 32px; min-width: 34px; padding: 3px 10px; background: rgb(var(--shade, 0 0 0) / 0.3); border: 0; color: var(--on-wood, #d9c8a4); font-family: var(--font-display); font-size: 13px; cursor: pointer; }
@@ -30,7 +19,7 @@
 .pt-seg button:focus-visible { outline: 2px solid var(--brass-glow); outline-offset: -2px; }
 @media (max-width: 600px) { .pt-root { padding: 8px; } }
 
-/* While phrases are being traded the neck and the tab matter; the pickers wait behind "settings". */
+/* While phrases are being traded the neck matters; the pickers wait behind "settings". */
 .lf-trading .lf-neck-mode, .lf-trading .lf-positions, .lf-trading .lf-controls { display: none; }
 /* The phrase on the neck: the cell colour says "now" or "part of the line". */
 .lf-panel .asf-note.marked { background-image: none; color: var(--control-ink, #1a130a); box-shadow: 0 0 0 2px rgba(20, 12, 4, 0.55), 0 0 9px rgba(233, 196, 120, 0.55); }

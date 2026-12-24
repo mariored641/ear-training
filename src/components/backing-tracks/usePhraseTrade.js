@@ -25,7 +25,7 @@ export function usePhraseTrade({ genre, category, chords, selectedKey, beatsPerB
   const [level, setLevel] = usePersistentState(STORE, 'level', 2)
   const [mood, setMood] = usePersistentState(STORE, 'mood', 'auto')
   const [volume, setVolume] = usePersistentState(STORE, 'volume', 0.9)
-  const [open, setOpen] = useState(false)       // while playing, settings fold away and the tab takes their place
+  const [open, setOpen] = useState(false)       // while playing, the settings are folded away
   const [neck, setNeckState] = useState({ area: {}, scale: null, pentatonic: false })
   const [phrase, setPhrase] = useState(null)
   const traderRef = useRef(null)

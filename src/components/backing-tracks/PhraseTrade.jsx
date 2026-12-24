@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { tabItems } from '../../lib/phrase-engine/notation.js'
 import { MOOD_IDS } from '../../lib/phrase-engine/profiles.js'
 import './PhraseTrade.css'
 
@@ -41,60 +40,9 @@ export function phraseCells(view, mode) {
   return map
 }
 
-const ROW = 13, TOP = 20, PAD = 16
-
-const NARROW = '(max-width: 600px)'
-
-function Tab({ phrase, view, bpb }) {
-  const items = useMemo(() => tabItems(phrase.notes), [phrase])
-  const narrow = typeof window !== 'undefined' && window.matchMedia(NARROW).matches
-  const barsPerRow = narrow ? 1 : 2
-  const rows = Math.ceil(phrase.beats / (bpb * barsPerRow))
-  const rowBeats = Math.min(phrase.beats, bpb * barsPerRow)
-  const W = rowBeats <= bpb ? 340 : 640, H = TOP + ROW * 5 + 8
-  const x = beat => PAD + (beat / rowBeats) * (W - PAD - 8) + 8
-  return Array.from({ length: rows }, (_, r) => {
-    const own = items.filter(n => Math.floor(n.beat / rowBeats) === r)
-    const head = view?.who === 'app' && Math.floor(view.beat / rowBeats) === r ? view.beat - r * rowBeats : null
-    return (
-      <svg key={r} className="pt-tab" viewBox={`0 0 ${W} ${H}`} direction="ltr" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map(s => <line key={s} x1={PAD} x2={W - 4} y1={TOP + s * ROW} y2={TOP + s * ROW} className="pt-string" />)}
-        {Array.from({ length: Math.floor(rowBeats / bpb) + 1 }, (_, b) => (
-          <line key={b} x1={b ? x(b * bpb) - 8 : PAD} x2={b ? x(b * bpb) - 8 : PAD} y1={TOP} y2={TOP + ROW * 5} className="pt-bar" />
-        ))}
-        {head !== null && <rect x={x(Math.floor(head)) - 9} y={TOP - 4} width={(W - PAD - 8) / rowBeats} height={ROW * 5 + 8} className="pt-head" />}
-        {own.map(n => {
-          const cx = x(n.beat - r * rowBeats), y = TOP + (n.s - 1) * ROW
-          const prev = items[n.i - 1]
-          const px = prev && Math.floor(prev.beat / rowBeats) === r ? x(prev.beat - r * rowBeats) : cx - 16
-          const on = view?.who === 'app' && view.active === n.i
-          const label = n.link === 'r' ? `(${n.f})` : String(n.f)
-          return (
-            <g key={n.i} className={on ? 'pt-note on' : 'pt-note'}>
-              {(n.link === 'h' || n.link === 'p' || n.link === 'r') && <path d={`M${px + 3} ${y - 7} Q${(px + cx) / 2} ${y - 13} ${cx - 3} ${y - 7}`} className="pt-slur" />}
-              {n.link === 's' && <line x1={px + 7} x2={cx - 7} y1={y + 3} y2={y - 3} className="pt-slur" />}
-              {n.grace > 0 && <line x1={cx - 15} x2={cx - 7} y1={y + 4} y2={y - 3} className="pt-slur" />}
-              {n.bend && (
-                <>
-                  <path d={`M${cx + 6} ${y - 1} Q${cx + 13} ${y - 1} ${cx + 13} ${y - 11} m-3 3 l3 -4 l3 4`} className="pt-slur" />
-                  <text x={cx + 17} y={y - 7} className="pt-mark">{n.bend === 'full' ? '1' : n.bend}</text>
-                </>
-              )}
-              {n.vib && <text x={cx + (n.bend ? 18 : 8)} y={y + 4} className="pt-mark">∿</text>}
-              {n.x && <><rect x={cx - 7} y={TOP + (n.x.s - 1) * ROW - 6} width="14" height="12" className="pt-back" /><text x={cx} y={TOP + (n.x.s - 1) * ROW + 4.5} className="pt-fret">{n.x.f}</text></>}
-              <rect x={cx - label.length * 4 - 2} y={y - 6} width={label.length * 8 + 4} height="12" rx="3" className="pt-back" />
-              <text x={cx} y={y + 4.5} className="pt-fret">{label}</text>
-            </g>
-          )
-        })}
-      </svg>
-    )
-  })
-}
-
-export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
+export default function PhraseTrade({ trade, view, isPlaying }) {
   const { t } = useTranslation()
-  const { enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume, phrase, open, setOpen } = trade
+  const { enabled, setEnabled, mode, setMode, bars, setBars, level, setLevel, mood, setMood, volume, setVolume, open, setOpen } = trade
   const tr = key => t(`backing.trade.${key}`)
   const seg = (label, value, set, options) => (
     <div className="pt-group">
@@ -106,7 +54,6 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
       </div>
     </div>
   )
-  const showTab = enabled && phrase
   return (
     <section className={`pt-root${enabled ? ' on' : ''}`} data-testid="phrase-trade">
       <div className="pt-top">
@@ -125,7 +72,6 @@ export default function PhraseTrade({ trade, view, isPlaying, beatsPerBar }) {
         )}
         {!enabled && <span className="lf-range-hint">{tr('hint')}</span>}
       </div>
-      {showTab && <div className="pt-paper" dir="ltr" style={{ maxWidth: phrase.beats <= beatsPerBar ? 420 : 720 }} data-testid="phrase-tab"><Tab phrase={phrase} view={view} bpb={beatsPerBar} /></div>}
       {enabled && (!isPlaying || open) && (
         <div className="pt-settings">
           {seg(tr('mode'), mode, setMode, [['trade', tr('modeTrade')], ['echo', tr('modeEcho')]])}

@@ -19,6 +19,8 @@
 | `voices.js` | איזה סאונד ובאיזו עוצמה. **סאונד חדש = שינוי כאן בלבד** |
 | `PhraseTrader.js` | נועל על הטרנספורט (`getTransportPosition`) ומחלק תורות |
 
+המשפט מוצג **רק על הצוואר** (מריו, 24.12: בלי TAB על המסך).
+
 UI: `usePhraseTrade.js` (חייב לחיות ב-`BackingPlayer`), `PhraseTrade.jsx`. מפתחות i18n: `backing.trade`.
 
 ## להוסיף
