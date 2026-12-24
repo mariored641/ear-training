@@ -43,7 +43,7 @@ export function barEntries(chords, meter = 4) {
 /** Bars as lists of chord indices, cut where the band's bars are (chordBeats). */
 export const toBars = (chords, meter = 4) => barEntries(chords, meter).map(bar => bar.map(c => c.i))
 
-/** How finely a bar is divided: 0 one chord, 1 halves, 2 beats (an index into barGrids). */
+/** The fewest places that hold a bar's chords: 0 one chord, 1 two, up to 3 for four (an index into barGrids). */
 export function barLevel(entries, meter = 4) {
   const grids = barGrids(meter)
   const level = grids.findIndex(grid => entries.every(c => grid.includes(c.at)))

@@ -84,9 +84,9 @@
 .cp .cp-next { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; background: #2f7f55; color: #fff; font-size: 18px; }
 .cp-next svg { width: 24px; height: 24px; fill: currentColor; }
 
-/* How many places for a chord the bar has: 1, 2 or every beat. */
+/* How many chords the bar has: 1 to 4. */
 .cp-div { flex: none; display: flex; padding: 3px; border-radius: 8px; background: rgb(var(--shade) / 0.28); }
-.cp .cp-div button { width: 36px; height: 40px; border-radius: 6px; background: none; font-size: 17px; }
+.cp .cp-div button { width: 30px; height: 40px; border-radius: 6px; background: none; font-size: 17px; }
 .cp .cp-div button.active { background: var(--selected-bg); color: var(--selected-ink); }
 
 @media (max-width: 380px) { .cp .cp-types button { font-size: 13px; } .cp .cp-opt { padding: 0 8px; font-size: 14px; } }

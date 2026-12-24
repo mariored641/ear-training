@@ -74,7 +74,7 @@ export function ChordPad({ chords, meter, selectedKey, onKey, cursor, onCursor, 
       else commit(left, cursorAfter)
     } else if (to > level) {
       const taken = bars[cursor.bar].map(c => c.at)
-      move({ bar: cursor.bar, beat: grids[to].find(b => b > cursor.beat && !taken.includes(b)) ?? cursor.beat, level: to })
+      move({ bar: cursor.bar, beat: grids[to].find(b => b > cursor.beat && !taken.includes(b)) ?? grids[to].find(b => !taken.includes(b)) ?? at, level: to })
     }
   }
 

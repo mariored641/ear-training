@@ -1098,7 +1098,7 @@ const he = {
       chordsPerBar: 'כמה אקורדים בתיבה',
       chordsInBar_one: 'אקורד אחד בתיבה',
       chordsInBar_two: 'שני אקורדים בתיבה',
-      chordsInBar_other: 'עד {{count}} אקורדים בתיבה',
+      chordsInBar_other: '{{count}} אקורדים בתיבה',
       bass: 'בס',
     },
     videoExport: {

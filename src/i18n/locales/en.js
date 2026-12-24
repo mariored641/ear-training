@@ -1087,7 +1087,7 @@ const en = {
       beatN: 'beat {{n}}',
       chordsPerBar: 'Chords per bar',
       chordsInBar_one: 'One chord in the bar',
-      chordsInBar_other: 'Up to {{count}} chords in the bar',
+      chordsInBar_other: '{{count}} chords in the bar',
       bass: 'bass',
     },
     videoExport: {

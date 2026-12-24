@@ -29,6 +29,8 @@ export function ChordProgressionEditor({
   const { t } = useTranslation()
   const bars = useMemo(() => barEntries(chords, meter), [chords, meter])
   const grids = barGrids(meter), rows = barRows(meter)
+  const { beats: size } = asMeter(meter)
+  const cut = grids[1]?.[1] ?? size          // where the second of two chords starts
   const root = useRef(null)
   useEffect(() => {
     if (cursor) root.current?.querySelector('.at-cursor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -50,7 +52,7 @@ export function ChordProgressionEditor({
     return out
   }, [sections, markMode, t])
 
-  /** 0: one chord, 1: halves side by side, 2: two rows of beats. */
+  /** 0: one chord, 1: two side by side, 2 and 3: two rows of beats. */
   const levelOf = bar => Math.max(barLevel(bars[bar], meter), cursor?.bar === bar ? cursor.level ?? 0 : 0)
 
   const onTap = (e, bar) => {
@@ -61,14 +63,14 @@ export function ChordProgressionEditor({
     // The keyboard "clicks" at 0,0: that is the first beat.
     const x = Math.min(0.999, Math.max(0, (e.clientX - box.left) / box.width))
     if (level < 2) {
-      const right = x > 0.5 && grids[1] && (level === 1 || cursor?.bar === bar)
-      onCursor({ bar, beat: right ? grids[1][1] : 0, level: right ? 1 : cursor?.bar === bar ? cursor.level : 0 })
+      const right = x > cut / size && grids[1] && (level === 1 || cursor?.bar === bar)
+      onCursor({ bar, beat: right ? cut : 0, level: right ? 1 : cursor?.bar === bar ? cursor.level : 0 })
       return
     }
     const row = rows[e.clientY > box.top + box.height / 2 ? 1 : 0]
     const beat = row.from + Math.floor(x * (row.to - row.from))
     // On a chord that lasts more than a beat, the chord is meant, unless the beats are being filled in.
-    const places = cursor?.bar === bar && cursor.level === 2 ? grids[2] : bars[bar].map(c => c.at)
+    const places = cursor?.bar === bar && cursor.level >= 2 ? grids[cursor.level] : bars[bar].map(c => c.at)
     onCursor({ bar, beat: places.findLast(b => b <= beat) ?? 0, level: cursor?.bar === bar ? cursor.level : 0 })
   }
 
@@ -80,7 +82,7 @@ export function ChordProgressionEditor({
         const level = levelOf(bar)
         const halves = level === 1
         // One size for the whole bar, set by its tightest name.
-        const fine = level === 2 && Math.min(...entries.map(({ i, at, len }) => {
+        const fine = level >= 2 && Math.min(...entries.map(({ i, at, len }) => {
           const row = rows.find(r => at < r.to)
           return fineSizeOf(nameOf(chords[i]), (Math.min(at + len, row.to) - at) / (row.to - row.from))
         }))
@@ -89,19 +91,24 @@ export function ChordProgressionEditor({
           <button
             key={bar}
             type="button"
-            className={`${split ? 'chord-bar-split' : 'chord-bar-btn'}${halves ? ' halves' : level === 2 ? ' beats' : ''}${isPlaying && currentBar === bar ? ' playing' : ''}${here ? ' at-cursor' : ''}${mark?.className ?? ''}`}
+            className={`${split ? 'chord-bar-split' : 'chord-bar-btn'}${halves ? ' halves' : level >= 2 ? ' beats' : ''}${isPlaying && currentBar === bar ? ' playing' : ''}${here ? ' at-cursor' : ''}${mark?.className ?? ''}`}
             data-tone={mark?.tone}
+            style={halves ? { '--cut': `${(cut / size) * 100}%` } : undefined}
             title={t(markMode ? 'backing.structure.markBar' : 'backing.editBar', { number: bar + 1 })}
             onClick={e => onTap(e, bar)}
           >
             {mark?.tag && <span className="sec-tag">{mark.tag}</span>}
             <span className="bar-number">{bar + 1}</span>
-            {here && level < 2 && <span className="cursor" style={halves ? { left: cursor.beat ? '50%' : 0, width: '50%' } : undefined} />}
-            {level < 2 && entries.map(({ i }) => {
+            {here && level < 2 && <span className="cursor" style={halves ? { left: cursor.beat ? 'var(--cut)' : 0, width: cursor.beat ? 'calc(100% - var(--cut))' : 'var(--cut)' } : undefined} />}
+            {level < 2 && entries.map(({ i, len }) => {
               const name = nameOf(chords[i])
-              return <span key={i} className={split ? 'chord-half-btn' : 'chord-name'} style={{ fontSize: sizeOf(name, halves) }}>{name}</span>
+              // Two chords take the width of their share of the bar; a lone chord waiting for the second takes the first.
+              const beats = halves && !split ? cut : len
+              // A part under half the bar shrinks with the bar's width (cqw), so a long name stays inside it.
+              const fontSize = halves && beats * 2 < size ? `min(${sizeOf(name, true)}px, ${Math.floor((beats / size) * 180 / Math.max(2, name.length))}cqw)` : sizeOf(name, halves)
+              return <span key={i} className={split ? 'chord-half-btn' : 'chord-name'} style={{ fontSize, flexGrow: halves ? beats : undefined }}>{name}</span>
             })}
-            {level === 2 && rows.map(({ from, to }) => (
+            {level >= 2 && rows.map(({ from, to }) => (
               <span key={from} className="bar-row" style={{ gridTemplateColumns: `repeat(${to - from}, minmax(0, 1fr))` }}>
                 {entries.filter(c => c.at >= from && c.at < to).map(({ i, at, len }) => {
                   const name = nameOf(chords[i])
@@ -111,7 +118,7 @@ export function ChordProgressionEditor({
                 {here && cursor.beat >= from && cursor.beat < to && <span className="cursor" style={{ gridColumn: cursor.beat - from + 1 }} />}
               </span>
             ))}
-            {halves && !split && <span className="chord-half-btn" />}
+            {halves && !split && <span className="chord-half-btn" style={{ flexGrow: size - cut }} />}
           </button>
         )
       })}

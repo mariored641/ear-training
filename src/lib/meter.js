@@ -45,21 +45,41 @@ export const groupStarts = m => new Set(starts(asMeter(m).groups))
 /** Beats of the clock in one beat of the metronome (a quarter): the clock of 7/8 ticks eighths. */
 export const clockRate = m => (asMeter(m).denom === 8 ? 2 : 1)
 
+/** The most chords the pad puts in one bar. */
+export const MAX_CHORDS_IN_BAR = 4
+
+const weight = parts => sum(parts.map(p => p * p))
+
+/** Neighbouring groups joined into n parts, as even as the count allows; on a tie the longer part comes first. */
+function joined(groups, n) {
+  if (n === 1) return [sum(groups)]
+  let best = null
+  for (let k = 1; k <= groups.length - n + 1; k++) {
+    const parts = [sum(groups.slice(0, k)), ...joined(groups.slice(k), n - 1)]
+    if (!best || weight(parts) <= weight(best)) best = parts
+  }
+  return best
+}
+
+/** The lengths of n chords in a bar counted as `groups`: cut at the groups, halving the longest when there are too few. */
+function lengths(groups, n) {
+  if (groups.length >= n) return joined(groups, n)
+  const parts = [...groups]
+  while (parts.length < n) {
+    const longest = parts.lastIndexOf(Math.max(...parts))
+    const len = parts[longest]
+    parts.splice(longest, 1, Math.ceil(len / 2), Math.floor(len / 2))
+  }
+  return parts
+}
+
 /**
- * The places where a chord may start, from coarse to fine: the bar, its two halves, its beats. Halves follow the
- * count: 7 as 4+3 splits after four. In eighths the finest places are the groups (a group of four gives two).
+ * Where the chords start when a bar has 1, 2, 3 or 4 of them (index 0 = one chord). The cuts follow the count:
+ * 7 as 4+3 takes two chords as 4+3 and four as 2+2+2+1, and counted 3+2+2 takes two as 3+4.
  */
 export function barGrids(meter) {
-  const { beats, denom, groups } = asMeter(meter)
-  const grids = [[0]]
-  const at = starts(groups)
-  const middle = beats === 3 ? 2 : at.slice(1).sort((a, b) => Math.abs(a - beats / 2) - Math.abs(b - beats / 2) || b - a)[0] ?? (beats > 1 ? Math.ceil(beats / 2) : null)
-  if (middle) grids.push([0, middle])
-  const fine = denom === 4 && beats <= 7
-    ? Array.from({ length: beats }, (_, i) => i)
-    : groups.flatMap((g, i) => (g === 4 ? [at[i], at[i] + 2] : [at[i]]))
-  if (fine.length > (grids.at(-1).length)) grids.push(fine)
-  return grids
+  const { beats, groups } = asMeter(meter)
+  return Array.from({ length: Math.min(MAX_CHORDS_IN_BAR, beats) }, (_, i) => starts(lengths(groups, i + 1)))
 }
 
 /**

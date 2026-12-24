@@ -5,7 +5,7 @@ import {
 } from '../src/lib/chordEntry.js'
 import { oldChordToSymbol } from '../src/utils/chordSymbol.js'
 import { chordDisplayName } from '../src/utils/chordName.js'
-import { parseMeter } from '../src/lib/meter.js'
+import { barGrids, parseMeter } from '../src/lib/meter.js'
 import { chordBeats } from '../src/utils/backingState.js'
 import { parseChordSymbol } from '../src/lib/style-engine/YamChordMap.js'
 
@@ -22,7 +22,7 @@ function pad(chords, cursor = START, bpb = 4) {
   s.type = t => put(withType(s.chords, bpb, s.cursor, t))
   s.next = () => { s.cursor = nextCursor(s.chords, bpb, s.cursor); return s }
   s.half = () => { s.cursor = { ...s.cursor, beat: 2, level: 1 }; return s }
-  s.beat = beat => { s.cursor = { ...s.cursor, beat, level: 2 }; return s }
+  s.beat = beat => { s.cursor = { ...s.cursor, beat, level: 3 }; return s }   // four places
   return s
 }
 
@@ -67,7 +67,7 @@ test('four chords in a bar, one on each beat, and any other cut of it', () => {
   const s = pad([C, C]).beat(1).root('D').next().root('E').next().root('F')
   assert.equal(names(s.chords), 'C:1 Dm:1 Em:1 F:1 C')
   assert.deepEqual(s.next().cursor, { ...START, bar: 1 })
-  assert.equal(barLevel(barEntries(s.chords)[0]), 2)
+  assert.equal(barLevel(barEntries(s.chords)[0]), 3)
   assert.equal(names(coarsenBar(s.chords, 4, 0, 1)), 'C:2 Em:2 C')
   assert.equal(names(coarsenBar(s.chords, 4, 0, 0)), 'C C')
   assert.equal(names(pad([C]).beat(3).root('G').chords), 'C:3 G:1')            // three beats and one
@@ -75,7 +75,7 @@ test('four chords in a bar, one on each beat, and any other cut of it', () => {
   assert.equal(names(three), 'C:2 F:1 G:1')
   // Next stops at the chords, and at every beat while the beats are being filled in.
   assert.deepEqual(nextCursor(three, 4, START), { ...START, beat: 2 })
-  assert.deepEqual(nextCursor(three, 4, { ...START, level: 2 }), { bar: 0, beat: 1, level: 2 })
+  assert.deepEqual(nextCursor(three, 4, { ...START, level: 3 }), { bar: 0, beat: 1, level: 3 })
   for (const chords of [s.chords, three]) assert.equal(chordBeats(chords, 4).reduce((a, b) => a + b, 0) % 4, 0)
 })
 
@@ -84,6 +84,24 @@ test('odd bars are divided the way they are counted', () => {
   assert.equal(names(pad([C], { ...START, beat: 4, level: 1 }, seven).root('G').chords), 'C:4 G:3')
   assert.equal(names(pad([C], { ...START, beat: 3, level: 1 }, parseMeter('3+4/8')).root('G').chords), 'C:3 G:4')
   assert.equal(names(pad([C], { ...START, beat: 3, level: 1 }, parseMeter('5/4')).root('G').chords), 'C:3 G:2')
+})
+
+test('one to four chords are cut where the bar is counted', () => {
+  const cuts = id => barGrids(parseMeter(id)).map(starts => starts.map((at, i) => (starts[i + 1] ?? parseMeter(id).beats) - at).join('+'))
+  assert.deepEqual(cuts('4/4'), ['4', '2+2', '2+1+1', '1+1+1+1'])
+  assert.deepEqual(cuts('3/4'), ['3', '2+1', '1+1+1'])
+  assert.deepEqual(cuts('7/4'), ['7', '4+3', '2+2+3', '2+2+2+1'])
+  assert.deepEqual(cuts('3+2+2/8'), ['7', '3+4', '3+2+2', '2+1+2+2'])
+  assert.deepEqual(cuts('2+2+3/8'), ['7', '4+3', '2+2+3', '2+2+2+1'])
+  assert.deepEqual(cuts('5/4'), ['5', '3+2', '2+1+2', '2+1+1+1'])
+  assert.deepEqual(cuts('6/8'), ['6', '3+3', '3+2+1', '2+1+2+1'])
+})
+
+test('chords already in a bar move with the way it is counted', () => {
+  const two = pad([C], { ...START, beat: 4, level: 1 }, parseMeter('7/8')).root('G').chords
+  const counted = remeter(two, parseMeter('7/8'), parseMeter('3+2+2/8'))
+  assert.equal(names(counted), 'C:3 G:4')
+  assert.equal(names(remeter(counted, parseMeter('3+2+2/8'), parseMeter('7/8'))), 'C:4 G:3')
 })
 
 test('another meter keeps the bars and what is in them', () => {
