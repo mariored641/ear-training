@@ -20,6 +20,7 @@
  *   still about 3:1 on the lighter rosewood stripe, and a different hue from
  *   the gold and from the video-export root red (#ff5a4d).
  */
+import { chordBeats } from '../utils/backingState.js'
 
 /** Solid --brass-glow. Canvas export cannot resolve CSS variables. */
 export const ARPEGGIO_GOLD = '#e0b66c'
@@ -102,18 +103,15 @@ export function nextChordIndex(index, count) {
 }
 
 /**
- * Progression as beat spans. `beats` on a chord wins; otherwise `defaultBeats`
- * (the time signature), so a 2-beat chord and a 6-beat chord each get their
- * own midpoint.
+ * Progression as beat spans, exactly as the band plays it (chordBeats), so a
+ * half-bar chord and a 6-beat chord each get their own midpoint.
  */
 export function chordSpans(chords, defaultBeats = 4) {
-  const fallback = Number(defaultBeats) > 0 ? Number(defaultBeats) : 4
   const spans = []
   let cursor = 0
-  const list = Array.isArray(chords) ? chords : []
-  for (let index = 0; index < list.length; index++) {
-    const raw = Number(list[index]?.beats)
-    const beats = raw > 0 ? raw : fallback
+  const lengths = chordBeats(Array.isArray(chords) ? chords : [], Number(defaultBeats) > 0 ? Number(defaultBeats) : 4)
+  for (let index = 0; index < lengths.length; index++) {
+    const beats = lengths[index]
     const startBeat = cursor
     cursor += beats
     spans.push({ index, beats, startBeat, endBeat: cursor })

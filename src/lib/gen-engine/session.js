@@ -168,6 +168,9 @@ export class GenSession {
   /** Finish the current pass, then play the ending. */
   requestEnd() { this.endRequested = true }
 
+  /** Another number of passes. The one that is playing is always finished. */
+  setPasses(n) { this.totalPasses = n }
+
   /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
   nextPass() {
     const c = this.cursor

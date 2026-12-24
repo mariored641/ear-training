@@ -4,6 +4,7 @@
  */
 import { toSharpName, parseShapeIds } from '../../constants/neckShapes.js'
 import { CHROMATIC_SCALE } from '../../constants/positionData.js'
+import { chordBeats } from '../../utils/backingState.js'
 
 // A 4-bar vamp at 190 BPM is ~5 s per repetition, so a 10-minute practice video needs
 // well over 100 repetitions. The real guard is MAX_EXPORT_SEC below.
@@ -135,17 +136,20 @@ export function locateChord(chords, beatsPerBar, bar, beat) {
   const pos = Math.max(0, bar) * bpb + Math.max(0, beat || 0)
   let cursor = 0
   let index = chords.length - 1
+  const lengths = chordBeats(chords, bpb)
   for (let i = 0; i < chords.length; i++) {
-    cursor += chords[i].beats ?? bpb
+    cursor += lengths[i]
     if (pos < cursor) { index = i; break }
   }
   return { index, next: (index + 1) % chords.length }
 }
 
+const progressionBeats = (chords, bpb) => chordBeats(chords || [], bpb).reduce((sum, beats) => sum + beats, 0)
+
 /** Seconds of audio the export will take (count-in is approximate: one bar). */
 export function estimateDurationSec({ chords, beatsPerBar, tempo, repetitions }) {
   const bpb = beatsPerBar || 4
-  const beats = (chords || []).reduce((sum, c) => sum + (c.beats ?? bpb), 0)
+  const beats = progressionBeats(chords, bpb)
   const spb = 60 / Math.max(20, tempo || 120)
   return Math.round((beats * repetitions + bpb) * spb)
 }
@@ -153,7 +157,7 @@ export function estimateDurationSec({ chords, beatsPerBar, tempo, repetitions })
 /** Seconds per repetition of the progression. */
 export function repetitionSec({ chords, beatsPerBar, tempo }) {
   const bpb = beatsPerBar || 4
-  const beats = (chords || []).reduce((sum, c) => sum + (c.beats ?? bpb), 0) || bpb
+  const beats = progressionBeats(chords, bpb) || bpb
   return beats * 60 / Math.max(20, tempo || 120)
 }
 

@@ -16,6 +16,7 @@ import {
 import './Exercise4C.css';
 import { readLastState, useRemember } from '../../utils/lastState';
 import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4C = () => {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ const Exercise4C = () => {
   const remembered = readLastState('exercise-4c', 1, { settings: DEFAULT_SETTINGS_4C, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4C, ...(remembered.settings || {}) });
   const settingsRef = useRef(settings);
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4c', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -52,7 +54,6 @@ const Exercise4C = () => {
 
     const initAudio = async () => {
       await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
       if (isMountedRef.current) {
         setIsAudioReady(true);
       }
@@ -152,6 +153,7 @@ const Exercise4C = () => {
   const playProgression = async (progression = currentProgression) => {
     if (!progression) return;
 
+    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
     const chordDuration = 2.0; // 2 seconds per chord
 
     for (let i = 0; i < progression.length; i++) {

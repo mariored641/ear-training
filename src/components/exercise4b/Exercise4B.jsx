@@ -16,6 +16,7 @@ import './Exercise4B.css';
 import { formatNoteName } from '../../i18n/musicTerms.js';
 import { readLastState, useRemember } from '../../utils/lastState';
 import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4B = () => {
   const { t, i18n } = useTranslation();
@@ -30,6 +31,7 @@ const Exercise4B = () => {
   const remembered = readLastState('exercise-4b', 1, { settings: DEFAULT_SETTINGS_4B, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4B, ...(remembered.settings || {}) });
   const settingsRef = useRef(settings);
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4b', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -54,7 +56,6 @@ const Exercise4B = () => {
 
     const initAudio = async () => {
       await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
       if (isMountedRef.current) {
         setIsAudioReady(true);
       }
@@ -126,6 +127,7 @@ const Exercise4B = () => {
     if (!melody) return;
 
     setIsPlayingMelody(true);
+    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
     const noteDuration = 0.5; // 500ms per note (120 BPM)
 
     // Play notes in melody order — read instrument per-iteration so live changes

@@ -221,6 +221,9 @@ export class BandSession {
   }
   requestEnd() { this.endRequested = true }
 
+  /** Another number of rounds. The one that is playing is always finished. */
+  setPasses(n) { this.passes = n }
+
   /** Number of the round that the next bar opens, or null (first round, middle of a round, ending). */
   nextPass() {
     const ending = (this.passes > 0 && this.pass >= this.passes) || this.endRequested || this.ended
@@ -234,7 +237,7 @@ export class BandSession {
   nextBar() {
     if (this.ended) return null
     const { style, bar, t, pass, length, beats, ms } = this
-    const ending = (this.passes > 0 && pass >= this.passes) || (this.endRequested && !bar && t > 0)
+    const ending = !bar && t > 0 && (this.endRequested || (this.passes > 0 && pass >= this.passes))
     const form = length % 12 === 0 ? 12 : 8
     const index = t % form
     const turn = index === form - 1

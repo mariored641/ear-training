@@ -1,5 +1,5 @@
 import { usePersistentState } from '../../../utils/lastState';
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import MultipleChoiceShell from '../shared/MultipleChoiceShell';
 import { useStoredState } from '../shared/useStoredState';
@@ -8,6 +8,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { SCALE_HEBREW_NAMES } from '../../../constants/scaleQualities';
 import { loadStoredLevel } from '../shared/LevelNavigator';
 import { pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: 'מז\'ור / מינור טבעי' },
@@ -44,12 +45,11 @@ const TONICS = ['C', 'D', 'E', 'F', 'G', 'A'];
 const ExerciseM3 = () => {
   const { t } = useTranslation();
   const [instrument, setInstrument] = useStoredState('ear-training:M3:instrument', 'piano');
+  useInstrument(instrument, 'piano');   // the piano gives the key
   const [advancement, setAdvancement] = useStoredState('ear-training:M3:advancement', 'auto');
   const [reference, setReference] = useStoredState('ear-training:M3:reference', 'note');
   const [currentLevel, setCurrentLevel] = useState(() => loadStoredLevel('ear-training:M3:level', 1));
   const [chipsByLevel, setChipsByLevel] = usePersistentState('exercise-m3', 'chipsByLevel', {});
-
-  useEffect(() => { audioPlayer.setInstrument(instrument); }, [instrument]);
 
   const generateQuestion = useCallback((level, ctx) => {
     const basePool = POOL_BY_LEVEL[level] || POOL_BY_LEVEL[1];

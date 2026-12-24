@@ -141,6 +141,7 @@ test('live: a held note ends where the round in the new key begins, also one tha
   const engine = new BackingTrackEngineCore({ now: () => now, noteOn: (c, p) => log.push(['on', p, now]), noteOff: (c, p) => log.push(['off', p, now]), allNotesOff: () => {} })
   engine.setChordProgression([{ symbol: 'C', beats: 4 }])
   engine.onBeforePass = () => engine.setChordProgression([{ symbol: 'Db', beats: 4 }])
+  engine._clock = { stop: () => {} }                                       // it is playing
   engine._emitNote(4, { pitch: 64, velocity: 80 }, 0, 3, 0, true)          // rings two beats into the next round
   engine._emitNote(4, { pitch: 67, velocity: 80 }, 1.01, 3, 0, true)       // humanised: a little after the downbeat
   engine._startPass(1, 1)
@@ -167,6 +168,61 @@ test('a play() that still waits for the audio to wake up is cancelled by a stop'
   wake()
   await started
   assert.equal(clocks.length, 0)
+})
+
+// One style of every kind: native patterns, a waltz, a band session, a generative session, a template
+const KINDS = ['latin_bossa', 'jazz_waltz', 'country_highway', 'gen_pop_ballad', 'tpl_dreamy_d_mixo']
+
+for (const id of KINDS) {
+  test(`another key in mid-song is played from the next bar, and the old one stops there (${id})`, async () => {
+    const { engine, chart, beats } = band(id, ['C', 'C', 'C', 'C'])
+    let changed = null, bar = null, playing = 0
+    engine.onBeat = ({ beat, loopBeat }) => {
+      if (loopBeat < 0 || !['main', 'fill'].includes(engine._playbackPhase)) return
+      playing++
+      if (changed === null && playing === 2 * beats + 2) { changed = engine.clock.now; chart(['Gb', 'Gb', 'Gb', 'Gb']) }      // in the middle of a bar
+      else if (changed !== null && bar === null && beat === 0) bar = engine.clock.now
+    }
+    await engine.play()
+    for (let i = 0; i < 9 * beats && engine.clock.tick(); i++);
+    const melodic = engine.events.filter(n => n.ch !== 9)
+    assert.deepEqual(melodic.filter(n => n.on < bar - 0.05 && n.off > bar + 0.05), [], 'nothing of the old key rings on')
+    const bass = melodic.filter(n => n.ch === 1 && n.on > bar - 0.05).sort((x, y) => x.on - y.on)
+    assert.ok([6, 10, 1].includes(bass[0].pitch % 12), `the bass opens the bar with a note of the new chord, not ${bass[0].pitch % 12}`)
+    const white = notes => notes.filter(n => [0, 2, 4, 5, 7, 9, 11].includes(n.pitch % 12)).length / notes.length
+    assert.ok(white(melodic.filter(n => n.on < bar - 0.05)) > 0.85)
+    assert.ok(white(melodic.filter(n => n.on > bar - 0.05)) < 0.4)
+  })
+
+  test(`the number of repeats can change in mid-song (${id})`, async () => {
+    const rounds = async (first, then) => {
+      const { engine, beats } = band(id, ['C', 'F', 'G', 'C'], first)
+      let starts = 0
+      engine.onBeat = ({ loopBeat }) => {
+        if (loopBeat < 0 || !['main', 'fill'].includes(engine._playbackPhase)) return
+        if (loopBeat === 0) starts++
+        if (starts === 1 && loopBeat === 1) engine.setPlannedPasses(then)
+      }
+      await engine.play()
+      for (let i = 0; i < 26 * beats && engine.clock.tick(); i++);
+      return { starts, running: engine.clock.isRunning }
+    }
+    assert.deepEqual(await rounds(0, 1), { starts: 1, running: false }, 'endless to one: ends after the round that is playing')
+    assert.deepEqual(await rounds(1, 3), { starts: 3, running: false }, 'one to three')
+    const endless = await rounds(2, 0)
+    assert.ok(endless.running && endless.starts > 4, 'two to endless goes on')
+  })
+}
+
+test('practice mode still finds its rounds after an edit in the last bar', async () => {
+  const { engine, chart, beats } = band('tpl_dreamy_d_mixo', ['C', 'C'])
+  const announced = []
+  engine.onBeforePass = ({ pass }) => announced.push(pass)
+  let edited = false
+  engine.onBeat = ({ loopBeat }) => { if (!edited && loopBeat === beats + 1) { edited = true; chart(['D', 'D']) } }
+  await engine.play()
+  for (let i = 0; i < 9 * beats && engine.clock.tick(); i++);
+  assert.deepEqual(announced.slice(0, 3), [1, 2, 3])
 })
 
 test('instruments that only our library has get a stand-in in the others', () => {

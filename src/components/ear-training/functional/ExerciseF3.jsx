@@ -14,6 +14,7 @@ import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const LEVELS = [
   { number: 1, label: 'שלב 1 — כן / לא' },
@@ -110,6 +111,7 @@ async function playQ(q) {
 }
 
 const ExerciseF3 = () => {
+  useInstrument('piano');
   const navigate = useNavigate();
   const { t } = useTranslation();
   const storageKey = 'ear-training:F3:level';

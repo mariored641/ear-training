@@ -8,6 +8,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS } from '../../../constants/harmonicDefaults';
 import { readLastState, useRemember } from '../../../utils/lastState';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 423-431 ────────────────────────────────────
 const LEVELS = [
@@ -50,6 +51,7 @@ const ExerciseF0 = () => {
   const [key, setKey]             = useState(remembered.key || 'C');
   useRemember('exercise-f0', 1, { key });
   const [instrument, setInstrument] = useStoredState('ear-training:F0:instrument', 'piano');
+  useInstrument(instrument);
   const [reference, setReference]   = useStoredState('ear-training:F0:reference', 'cadence');
 
   const generateQuestion = useCallback((level) => {

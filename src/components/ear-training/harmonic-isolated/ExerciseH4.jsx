@@ -13,6 +13,7 @@ import { readLastState, useRemember, usePersistentState } from '../../../utils/l
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Level definitions — per spec.md lines 381-391 ──────────────────────────
 const LEVELS = [
@@ -82,6 +83,7 @@ const ExerciseH4 = () => {
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
   useRemember('exercise-h4', 1, { numQuestions });
   const [instrument, setInstrument] = useStoredState('ear-training:H4:instrument', 'piano');
+  useInstrument(instrument);
   const [userBaseType, setUserBaseType] = usePersistentState('exercise-h4', 'userBaseType', 'dom7');
   const [activeChips, setActiveChips]   = usePersistentState('exercise-h4', 'activeChips', ALL_TENSIONS);
 

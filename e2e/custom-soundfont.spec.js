@@ -340,3 +340,54 @@ test('another style chosen while the first one loads: the new one plays, once', 
   const played = await page.evaluate(() => window.testNotes.slice(20))
   expect(played.filter(n => n.ch === 9 && [35, 36, 38, 42].includes(n.key)), 'no drummer of the first style').toEqual([])
 })
+
+const pick = async (page, label) => {
+  await page.locator('.bp-style-name').click()
+  await page.locator('.bp-genre-item').filter({ hasText: label }).first().click()
+  await expect(page.locator('.bp-style-name')).toContainText(label)
+}
+
+for (const label of ['Funk', 'Jazz Waltz']) {
+  test(`another key chosen in mid-song: the band goes with the screen (${label})`, async ({ page }) => {
+    test.setTimeout(60000)
+    await openSlow(page, 0)
+    await pick(page, label)
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await expect.poll(() => page.evaluate(() => window.testNotes.filter(n => n.ch !== 9).length), { timeout: 20000 }).toBeGreaterThan(20)
+    await page.locator('.bp-info-btn').first().click()
+    await page.locator('.bp-transpose-key').filter({ hasText: /^(G♭|Gb|F♯|F#)$/ }).click()
+    await page.waitForTimeout(3500)                         // the bar that is playing, and the look-ahead
+    const from = await notes(page)
+    await page.waitForTimeout(6000)
+    const keys = await page.evaluate(from => window.testNotes.slice(from).filter(n => n.ch !== 9).map(n => n.key % 12), from)
+    expect(keys.length).toBeGreaterThan(10)
+    // G flat major shares only two notes with C major
+    expect(keys.filter(k => [0, 2, 4, 7, 9].includes(k)).length / keys.length).toBeLessThan(0.2)
+  })
+}
+
+test('a saved pad opened while a band plays: the band is gone', async ({ page }) => {
+  test.setTimeout(60000)
+  await openSlow(page, 0)
+  await pick(page, 'Warm Pad')
+  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByRole('button', { name: 'My Progressions' }).click()
+  await page.getByRole('button', { name: 'Save current progression' }).click()
+  await page.getByPlaceholder('Progression name…').fill('Evening pad')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Evening pad')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await pick(page, 'Funk')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => notes(page), { timeout: 25000 }).toBeGreaterThan(40)
+  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByRole('button', { name: 'My Progressions' }).click()
+  await page.getByText('Evening pad').click()
+  await page.waitForTimeout(3000)
+  const from = await notes(page)
+  await page.waitForTimeout(9000)
+  const after = await page.evaluate(from => window.testNotes.slice(from), from)
+  expect(after.length, 'the pad plays').toBeGreaterThan(2)
+  expect(after.filter(n => n.ch === 9 || n.ch === 1), 'no drums, no bass').toEqual([])
+})

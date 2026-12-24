@@ -17,6 +17,7 @@ import { KNOWN_PROGRESSIONS, PROGRESSIONS_BY_DIFFICULTY } from '../../../constan
 import { EXTENDED_CHORDS, CHORD_DEFINITIONS } from '../../../constants/harmonicDefaults';
 import '../shared/earTrainingShared.css';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 598-606 ────────────────────────────────────
 const LEVELS = [
@@ -89,6 +90,7 @@ const ExerciseF4 = () => {
   const [key, setKey]                  = useState(remembered.key || 'C');
   useRemember('exercise-f4', 1, { numQuestions, displayMode, key });
   const [instrument, setInstrument]    = useStoredState('ear-training:F4:instrument', 'piano');
+  useInstrument(instrument);
   const [reference, setReference]      = useStoredState('ear-training:F4:reference', 'cadence');
 
   const [question, setQuestion]        = useState(() => makeQuestion(1));

@@ -123,6 +123,7 @@ export class BackingTrackEngineCore {
     this._playbackPhase  = 'stopped'
     this._pendingStop    = false  // user pressed stop, or all rounds were played: waiting for ending
     this._plannedPasses  = 0      // rounds of the chart before the ending (0 = until stopped)
+    this._chartChanged   = false  // a new chart that the next bar has to take over
     this._run            = 0      // a stop cancels a play() that still waits for the audio to wake up
     this._skipIntro      = false  // skip style Intro part (when count-in is disabled)
     this._introOffsetBeats = 0   // progBeat at which the main section starts (after intro)
@@ -241,6 +242,8 @@ export class BackingTrackEngineCore {
    * @param {Array} progression  [{ symbol: 'Dm7', beats: 4 }, ...]
    */
   setChordProgression(progression) {
+    const now = this._progression
+    if (now.length === progression.length && now.every((c, i) => c.symbol === progression[i].symbol && c.beats === progression[i].beats)) return
     let cursor = 0
     this._chordItems = progression.map(item => {
       const chord     = parseChordSymbol(item.symbol)
@@ -250,6 +253,7 @@ export class BackingTrackEngineCore {
     })
     this._totalProgBeats = cursor
     this._progression = progression.map(item => ({ symbol: item.symbol, beats: item.beats }))
+    this._chartChanged = Boolean(this._clock)
     this._gen?.session.setProgression(this._progression)
   }
 
@@ -273,6 +277,7 @@ export class BackingTrackEngineCore {
   /** How many times to play the chart before the ending (0 = until stopped). */
   setPlannedPasses(n) {
     this._plannedPasses = Number.isFinite(n) && n > 0 ? n : 0
+    this._gen?.session.setPasses(this._plannedPasses)
   }
 
   /** Override humanization config (use PRESETS.jazz etc. from Humanizer.js). */
@@ -322,6 +327,7 @@ export class BackingTrackEngineCore {
    * give it another key or tempo, or it is one more than was asked for and the ending comes instead.
    */
   _beforeBeat(beat, bar, at) {
+    if (beat === 0 && this._chartChanged) this._takeNewChart(at)       // edited by the student since the last bar
     const g = this._gen
     if (g) {
       const pass = beat === 0 && g.started && !g.done ? g.session.nextPass() : null
@@ -334,13 +340,19 @@ export class BackingTrackEngineCore {
     else this._startPass(this._pass, at)
   }
 
-  /** The app may change key or tempo here. What was written with the old chords, or still rings, ends with the old round. */
+  /** The app may change key or tempo here. */
   _startPass(pass, at) {
-    const chart = this._progression
     this.onBeforePass?.({ pass })
-    if (this._progression === chart) return
-    this._pendingNotes = null
+    if (!this._chartChanged) return
+    this._takeNewChart(at)
+    this._pendingNotes = null         // a round in another key starts its pattern again
+  }
+
+  /** From this bar on the new chords count: what still rings in the old ones ends, and the rest of the pattern is written again. */
+  _takeNewChart(at) {
+    this._chartChanged = false
     this._moveReleases((end, start) => (end > at ? Math.max(at, start + 0.03) : end))
+    if (this._pendingNotes) this._pendingNotes.tempo = null
   }
 
   /** Where a beat falls in the chart, and whether a new round starts with it. */
@@ -468,6 +480,7 @@ export class BackingTrackEngineCore {
     this._noteTimers              = []
     this._releases.clear()
     this._pass                    = 0
+    this._chartChanged            = false
     this._noteTokens.clear()
     this._partLoopCount           = 0
     this._mainPartIdx             = 0

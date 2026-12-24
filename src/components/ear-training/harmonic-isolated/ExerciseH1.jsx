@@ -14,6 +14,7 @@ import { EXTENDED_CHORDS } from '../../../constants/harmonicDefaults';
 import { getChordLabel, TERMINOLOGY_TOGGLE_OPTIONS } from '../../../constants/chordTerminology';
 import '../shared/earTrainingShared.css';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 260-276 ────────────────────────────────────
 const LEVELS = [
@@ -88,6 +89,7 @@ const ExerciseH1 = () => {
 
   const [level, setLevel]              = useState(() => loadStoredLevel(storageKey, 1));
   const [instrument, setInstrument]    = useStoredState('ear-training:H1:instrument', 'piano');
+  useInstrument(instrument);
   const remembered = readLastState('exercise-h1', 1, { voicing: 'strummed', numQuestions: 10 });
   const [voicing, setVoicing]          = useState(remembered.voicing || 'strummed');
   const [termMode, setTermMode]        = useStoredState('ear-training:H1:termMode', 'hebrew');
@@ -111,11 +113,6 @@ const ExerciseH1 = () => {
   const stateRef = useRef({});
   const lastQuestionRef = useRef(null);
   stateRef.current = { level, voicing, instrument, termMode };
-
-  const handleInstrumentChange = async (val) => {
-    setInstrument(val);
-    if (harmonicAudioPlayer.initialized) await harmonicAudioPlayer.setInstrument(val);
-  };
 
   const keyOf = (q) => q ? `${q.correctSeq.join(',')}` : null;
 
@@ -270,7 +267,7 @@ const ExerciseH1 = () => {
         <QuestionsCounter value={numQuestions} onChange={setNumQuestions} min={3} max={20} />
         <BinaryToggle label={t('common.instrument')}
           options={[{ value:'piano', label:t('common.piano') }, { value:'guitar', label:t('common.guitar') }]}
-          value={instrument} onChange={handleInstrumentChange} />
+          value={instrument} onChange={setInstrument} />
         <BinaryToggle label={t('common.display')}
           options={TERMINOLOGY_TOGGLE_OPTIONS.map((option) => (
             option.value === 'hebrew' && (i18n.resolvedLanguage || i18n.language) === 'en'

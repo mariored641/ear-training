@@ -14,6 +14,7 @@ import {
 import './Exercise4A.css';
 import { readLastState, useRemember } from '../../utils/lastState';
 import { later, pause } from '../../utils/pageSounds';
+import { useInstrument } from '../../utils/useInstrument';
 
 const Exercise4A = () => {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ const Exercise4A = () => {
   // Settings
   const remembered = readLastState('exercise-4a', 1, { settings: DEFAULT_SETTINGS_4A, activeLevel: 'regular' });
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS_4A, ...(remembered.settings || {}) });
+  useInstrument(settings.instrument);
   const [activeLevel, setActiveLevel] = useState(remembered.activeLevel || 'regular');
   useRemember('exercise-4a', 1, { settings, activeLevel });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -51,7 +53,6 @@ const Exercise4A = () => {
 
     const initAudio = async () => {
       await HarmonicAudioPlayer.init();
-      await HarmonicAudioPlayer.setInstrument(settings.instrument);
       if (isMountedRef.current) {
         setIsAudioReady(true);
       }
@@ -130,6 +131,7 @@ const Exercise4A = () => {
     HarmonicAudioPlayer.stop();
     await delay(100);
 
+    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(cChord, 1.5, voicing);
     await delay(1600); // Wait for chord to finish
@@ -146,6 +148,7 @@ const Exercise4A = () => {
     HarmonicAudioPlayer.stop();
     await delay(100);
 
+    if (!HarmonicAudioPlayer.initialized) await HarmonicAudioPlayer.init();
     isPlayingRef.current = true;
     HarmonicAudioPlayer.playChord(chordNotes, 1.5, voicing);
     await delay(1600); // Wait for chord to finish

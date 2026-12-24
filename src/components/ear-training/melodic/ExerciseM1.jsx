@@ -15,6 +15,7 @@ import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import '../shared/earTrainingShared.css';
 import { formatNoteName } from '../../../i18n/musicTerms';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 const PC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
@@ -117,6 +118,7 @@ const ExerciseM1 = () => {
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
   const [displayMode, setDisplayMode] = useState(remembered.displayMode || 'degrees');
   const [instrument, setInstrument] = useStoredState('ear-training:M1:instrument', 'piano');
+  useInstrument(instrument, 'piano');   // the piano gives the key
   const [reference, setReference] = useState(remembered.reference ?? null);
   const [activeChips, setActiveChips] = useState(Array.isArray(remembered.activeChips) ? remembered.activeChips : []);
   useRemember('exercise-m1', 1, { numQuestions, displayMode, reference, activeChips });
@@ -158,10 +160,9 @@ const ExerciseM1 = () => {
     if (isPlayingRef.current) return;
     isPlayingRef.current = true;
     setPlaying(true);
-    const { effectiveRef: ref, instrument: inst, cfg: c } = stateRef.current;
+    const { effectiveRef: ref, cfg: c } = stateRef.current;
     try {
       if (!audioPlayer.initialized) await audioPlayer.init();
-      await audioPlayer.setInstrument(inst);
       if (!harmonicAudioPlayer.initialized) await harmonicAudioPlayer.init();
 
       if (ref === 'cadence') {

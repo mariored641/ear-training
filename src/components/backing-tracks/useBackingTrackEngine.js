@@ -1,4 +1,4 @@
-import { validProgression, progressionBarCount } from '../../utils/backingState.js';
+import { chordBeats, validProgression, progressionBarCount } from '../../utils/backingState.js';
 import { chordSpans } from '../../lib/arpeggioLookahead.js';
 /**
  * useBackingTrackEngine.js
@@ -936,6 +936,17 @@ function validArrangement(a) {
 
 export { oldChordToSymbol }
 
+/** A bar of 6/4 is two bars of the waltz: a chord for the whole bar comes twice, two half-bar chords get a bar each. */
+export function sixFourInThree(chords) {
+  return chords.flatMap(({ beats, ...chord }) => (beats ? [chord] : [chord, { ...chord }]))
+}
+
+/** The chart as the engine takes it: every bar on the screen lasts one bar. */
+export function chartForBand(chords, beatsPerBar = 4) {
+  const beats = chordBeats(chords, beatsPerBar)
+  return chords.map((chord, i) => ({ symbol: oldChordToSymbol(chord), beats: beats[i] }))
+}
+
 // ─── Chord display helper ──────────────────────────────────────────────────────
 // Converts a { rootPitch, typeName } (from engine callback) to a readable symbol
 
@@ -1114,7 +1125,7 @@ export function useBackingTrackEngine() {
   const ambientChannelRef   = useRef(3)
   // Audio-clock anchor for the fretboard look-ahead while an ambient pad is playing.
   const ambientAnchorRef    = useRef(null)
-  const practiceShownRef    = useRef(null)        // practice mode: what the screen shows from the next downbeat
+  const practiceAheadRef    = useRef(null)        // practice mode: { key } the screen still shows, until the next downbeat
   const scheduleAmbientRef  = useRef(null)
   const rebaseAmbientTempoRef = useRef(() => {})
 
@@ -1266,11 +1277,22 @@ export function useBackingTrackEngine() {
   }, [])
 
   // ── Stop ────────────────────────────────────────────────────────────────────
+  // Practice mode changes key and tempo a moment before the downbeat. The screen follows on the downbeat, or at once when
+  // the student stops or edits a chord in between. It reads the refs, so whatever was changed meanwhile stays.
+  const showPractice = useCallback(() => {
+    if (!practiceAheadRef.current) return
+    practiceAheadRef.current = null
+    setChordsState(chordsRef.current)
+    setSelectedKeyState(selectedKeyRef.current)
+    setTempoState(tempoRef.current)
+  }, [])
+
   /**
    * @param {boolean} hard  If true, stop immediately. Default false = soft stop
    *   (waits for progression boundary, plays Ending if available).
    */
   const stop = useCallback((hard = false) => {
+    showPractice()
     // A play() that still loads its sounds, or is about to restart, is cancelled
     runRef.current++
     clearTimeout(restartTimerRef.current)
@@ -1302,13 +1324,13 @@ export function useBackingTrackEngine() {
       lastLoopBeatRef.current = -1
     }
     // For soft stop (non-ambient), UI will be reset when onPhaseChange fires 'stopped'
-  }, [])
+  }, [showPractice])
 
   // ── Play ─────────────────────────────────────────────────────────────────────
   // `opts.loops` (video export) overrides Repeats for this run only. `play` is also used as a click
   // handler, so anything that isn't a plain { loops } object is ignored. Resolves true once playing.
   const play = useCallback(async (opts) => {
-    stop()
+    stop(true)                        // whatever still plays, an ending too: two bands must never sound together
     const run = runRef.current
     const cancelled = () => run !== runRef.current   // stopped, another style chosen, or the page left, while loading
     startingRef.current = true
@@ -1341,9 +1363,8 @@ export function useBackingTrackEngine() {
           const idx   = barIdx % chordsArr.length
           const chord = chordsArr[idx]
           const bpm   = tempoRef.current
-          const beats = chord.beats ?? beatsPerBarRef.current ?? 4
-          const barMs = beats * (60000 / bpm)
           const span = chordSpans(chordsArr, beatsPerBarRef.current || 4)[idx]
+          const barMs = span.beats * (60000 / bpm)
           ambientAnchorRef.current = {
             audioTime: SFP.getAudioContext()?.currentTime ?? 0,
             startBeat: span?.startBeat ?? 0,
@@ -1404,13 +1425,7 @@ export function useBackingTrackEngine() {
       engine.setGain(SFP.SYNTH_GAIN)
       applyAllVolumes(volumesRef.current)
 
-      // One chord per bar (or half-bar if beats:2), variable beat duration
-      engine.setChordProgression(
-        chordsRef.current.map(chord => ({
-          symbol: oldChordToSymbol(chord),
-          beats:  chord.beats ?? bpb,
-        }))
-      )
+      engine.setChordProgression(chartForBand(chordsRef.current, bpb))
 
       // Reset loop tracking
       loopCountRef.current    = 0
@@ -1431,15 +1446,15 @@ export function useBackingTrackEngine() {
 
       // Practice mode. The key and tempo of a round must be set before its first notes are written:
       // done on the downbeat, the first bars still sounded in the old key. The screen follows on the downbeat.
-      practiceShownRef.current = null
+      practiceAheadRef.current = null
       engine.onBeforePass = ({ pass: lc }) => {
         const pc = practiceRef.current
-        const show = []
+        const ahead = { key: selectedKeyRef.current }
         if (pc.tempoEnabled && lc % pc.tempoEvery === 0) {
           const newTempo = Math.min(300, tempoRef.current + pc.tempoAmount)
           tempoRef.current = newTempo
           engine.setTempo(newTempo)
-          show.push(() => { setTempoState(newTempo); rebaseAmbientTempoRef.current(newTempo) })
+          practiceAheadRef.current = ahead
         }
         if (pc.transposeEnabled && lc % pc.transposeEvery === 0) {
           const ROOT_NOTES_INT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']
@@ -1451,14 +1466,10 @@ export function useBackingTrackEngine() {
             const newKey = { root: newRoot, type: key.type }
             chordsRef.current = transposed
             selectedKeyRef.current = newKey
-            engine.setChordProgression(transposed.map(c => ({
-              symbol: oldChordToSymbol(c),
-              beats: c.beats ?? beatsPerBarRef.current,
-            })))
-            show.push(() => { setChordsState(transposed); setSelectedKeyState(newKey) })
+            engine.setChordProgression(chartForBand(transposed, beatsPerBarRef.current))
+            practiceAheadRef.current = ahead
           }
         }
-        if (show.length) practiceShownRef.current = () => show.forEach(f => f())
       }
 
       engine.onBeat = ({ beat, chord, loopBeat, generative: genBeat, pass }) => {
@@ -1481,8 +1492,7 @@ export function useBackingTrackEngine() {
           loopCountRef.current = genBeat ? pass : loopCountRef.current + 1
           setLoopCountState(loopCountRef.current)
 
-          practiceShownRef.current?.()               // the key and tempo set in onBeforePass
-          practiceShownRef.current = null
+          showPractice()                             // the key and tempo set in onBeforePass
         }
         lastLoopBeatRef.current = loopBeat
       }
@@ -1528,7 +1538,7 @@ export function useBackingTrackEngine() {
       }
     }
     return started
-  }, [stop, ensureSF2, ensureStyle, ensureStyleSounds])
+  }, [stop, showPractice, ensureSF2, ensureStyle, ensureStyleSounds])
 
   /** Playing, or about to: a change of style or chart goes on with the new one. */
   const isOn = () => isPlayingRef.current || startingRef.current
@@ -1557,7 +1567,7 @@ export function useBackingTrackEngine() {
     if (now == null || !(anchor.beatDuration > 0)) return
     const elapsedBeats = Math.max(0, (now - anchor.audioTime) / anchor.beatDuration)
     const idx = ambientBarIdxRef.current
-    const beats = chordsRef.current[idx]?.beats ?? beatsPerBarRef.current ?? 4
+    const beats = chordSpans(chordsRef.current, beatsPerBarRef.current || 4)[idx]?.beats ?? 4
     const remainingBeats = Math.max(0, beats - elapsedBeats)
     const newBd = 60 / Math.max(20, Math.min(300, bpm))
     anchor.audioTime = now - elapsedBeats * newBd
@@ -1609,7 +1619,7 @@ export function useBackingTrackEngine() {
   // ── Load preset ──────────────────────────────────────────────────────────────
   const loadPreset = useCallback(() => {
     const wasPlaying = isOn()
-    if (wasPlaying) stop()
+    if (wasPlaying) stop(true)
 
     const defaults   = GENRE_DEFAULTS[genreRef.current] ?? GENRE_DEFAULTS.jazz_swing
     let presetChords = defaults.preset.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
@@ -1635,7 +1645,7 @@ export function useBackingTrackEngine() {
   // ── Bar count change ─────────────────────────────────────────────────────────
   const setBarCount = useCallback((newCount) => {
     const wasPlaying = isOn()
-    if (wasPlaying) stop()
+    if (wasPlaying) stop(true)
 
     const defaults = GENRE_DEFAULTS[genreRef.current] ?? GENRE_DEFAULTS.jazz_swing
     const current  = chordsRef.current.slice(0, newCount)
@@ -1658,7 +1668,7 @@ export function useBackingTrackEngine() {
   // ── Load jazz standard preset (from iReal data) ──────────────────────────────
   const loadJazzPreset = useCallback((song) => {
     const wasPlaying = isOn()
-    if (wasPlaying) stop()
+    if (wasPlaying) stop(true)
 
     // ── Auto-switch genre based on time signature ──────────────────────────────
     const ts = song.timeSignature || '4/4'
@@ -1682,11 +1692,13 @@ export function useBackingTrackEngine() {
     // ── Load chords ────────────────────────────────────────────────────────────
     arrangementRef.current = null
     setArrangementState(null)
-    const chords = song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
+    const written = song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
+    const chords = ts === '6/4' ? sixFourInThree(written) : written
     setChordsState(chords)
     chordsRef.current   = chords
-    setBarCountState(chords.length)
-    barCountRef.current = chords.length
+    const count = progressionBarCount(chords, targetGenre === 'jazz_waltz' ? 3 : 4)
+    setBarCountState(count)
+    barCountRef.current = count
 
     // ── Tempo from song (already resolved in JSON, never 0) ───────────────────
     if (song.tempo) {
@@ -1708,7 +1720,7 @@ export function useBackingTrackEngine() {
   // ── Load saved user progression ──────────────────────────────────────────────
   const loadSavedProgression = useCallback((prog) => {
     const wasPlaying = isOn()
-    if (wasPlaying) stop()
+    if (wasPlaying) stop(true)
 
     // Set genre directly (no auto-switching)
     if (prog.genre) {
@@ -1779,32 +1791,39 @@ export function useBackingTrackEngine() {
     }
   }, [stop, ensureStyle])
 
-  // Keep a running band on the player's edited chart. The session takes
-  // the edit on the next unscheduled bar, without restarting its phrase.
+  // Another key or an edited chord in mid-song: the band takes it over at the next bar, without restarting its phrase.
   useEffect(() => {
-    const engine = engineRef.current
-    if (!isPlayingRef.current || engine?.getStyle()?.kind !== 'band') return
-    engine.setChordProgression(chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? 4 })))
+    if (!isPlayingRef.current || isAmbientGenre(genreRef.current)) return
+    engineRef.current?.setChordProgression(chartForBand(chords, beatsPerBarRef.current))
   }, [chords])
 
   // ── Set individual chord ─────────────────────────────────────────────────────
   const setChord = useCallback((barIndex, chord) => {
+    showPractice()
     setChordsState(prev => {
       const next = [...prev]
       next[barIndex] = chord
       chordsRef.current = next
       return next
     })
-  }, [])
+  }, [showPractice])
 
   // Replace the entire chords array (used for split-bar insertions / removals)
   const replaceChords = useCallback((newChords) => {
+    // The chart that was edited is the one on the screen: a key that practice mode set a moment ago does not count yet
+    if (practiceAheadRef.current) selectedKeyRef.current = practiceAheadRef.current.key
+    // A bar more or less starts the song again, like changing the number of bars. Only the band sessions go on.
+    const bpb = beatsPerBarRef.current
+    const restart = isOn() && !isAmbientGenre(genreRef.current) && engineRef.current?.getStyle()?.kind !== 'band'
+      && progressionBarCount(newChords, bpb) !== progressionBarCount(chordsRef.current, bpb)
+    if (restart) stop(true)
     setChordsState(newChords)
     chordsRef.current  = newChords
     const count = progressionBarCount(newChords, beatsPerBarRef.current)
     setBarCountState(count)
     barCountRef.current = count
-  }, [])
+    if (restart) playAgain()
+  }, [stop, playAgain])
 
   // ── Preview chord (plays on SoundFont piano channel) ─────────────────────────
   const previewChord = useCallback(async (chord) => {

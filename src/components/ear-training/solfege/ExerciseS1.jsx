@@ -12,6 +12,7 @@ import { useStoredState } from '../shared/useStoredState';
 import harmonicAudioPlayer from '../../../utils/HarmonicAudioPlayer';
 import audioPlayer from '../../../utils/AudioPlayer';
 import { ET_MELODIES } from '../../../constants/earTrainingMelodies';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // ── Levels — per spec.md lines 720-728 ────────────────────────────────────
 const LEVELS = [
@@ -61,6 +62,7 @@ const ExerciseS1 = () => {
     defaultValue: LEVELS.find(l => l.number === level)?.label
   });
   const [instrument, setInstrument]    = useStoredState('ear-training:S1:instrument', 'piano');
+  useInstrument(instrument, 'piano');   // the piano gives the key
   const remembered = readLastState('exercise-s1', 1, { numQuestions: 10 });
   const [numQuestions, setNumQuestions] = useState(Number(remembered.numQuestions) || 10);
   useRemember('exercise-s1', 1, { numQuestions });
@@ -75,11 +77,6 @@ const ExerciseS1 = () => {
     setFirstTry(0);
     setDone(false);
   }, [level, numQuestions]);
-
-  const handleInstrumentChange = async (val) => {
-    setInstrument(val);
-    await audioPlayer.setInstrument(val);
-  };
 
   const playCadence = async () => {
     const mode = level === 6 ? 'minor' : 'major';
@@ -154,7 +151,7 @@ const ExerciseS1 = () => {
         <QuestionsCounter value={numQuestions} onChange={setNumQuestions} min={3} max={20} />
         <BinaryToggle label={t('common.instrument')}
           options={[{ value:'piano', label:t('common.piano') }, { value:'guitar', label:t('common.guitar') }]}
-          value={instrument} onChange={handleInstrumentChange} />
+          value={instrument} onChange={setInstrument} />
       </div>
     </div>
   );

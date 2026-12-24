@@ -17,6 +17,7 @@ import { CHORD_DEFINITIONS, EXTENDED_CHORDS } from '../../../constants/harmonicD
 import { chordAtDegree } from '../../../constants/cadenceDefinitions';
 import '../shared/earTrainingShared.css';
 import { later, pause } from '../../../utils/pageSounds';
+import { useInstrument } from '../../../utils/useInstrument';
 
 // Chord name transposition helpers (for key display only — playback stays in C)
 const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -126,6 +127,7 @@ const ExerciseF2 = () => {
   const [key, setKey]                  = useState(remembered.key || 'C');
   useRemember('exercise-f2', 1, { numQuestions, displayMode, key });
   const [instrument, setInstrument]    = useStoredState('ear-training:F2:instrument', 'piano');
+  useInstrument(instrument);
   const [reference, setReference]      = useStoredState('ear-training:F2:reference', 'cadence');
   const [seqLength, setSeqLength]      = usePersistentState('exercise-f2', 'seqLength', 4);
 
@@ -143,11 +145,6 @@ const ExerciseF2 = () => {
   const sessionTotalRef    = useRef(0);
 
   const buttons = getButtons(level);
-
-  const handleInstrumentChange = async (val) => {
-    setInstrument(val);
-    if (harmonicAudioPlayer.initialized) await harmonicAudioPlayer.setInstrument(val);
-  };
 
   const startQuestion = useCallback(async (autoplay = true) => {
     let prog = generateProgression(level, seqLength);
@@ -316,7 +313,7 @@ const ExerciseF2 = () => {
         <KeySelector value={key} onChange={setKey} />
         <BinaryToggle label={t('common.instrument')}
           options={[{ value:'piano', label:t('common.piano') }, { value:'guitar', label:t('common.guitar') }]}
-          value={instrument} onChange={handleInstrumentChange} />
+          value={instrument} onChange={setInstrument} />
         <BinaryToggle label={t('common.reference')}
           options={[
             { value: 'cadence', label: t('common.cadence') },
