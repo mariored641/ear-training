@@ -105,7 +105,11 @@ export async function performanceToWav(perf, o = {}) {
     timeline.push({ t: ev.on, on: true, ev })
     if (ev.ch !== DRUM_CHANNEL) timeline.push({ t: ev.off, on: false, ev })
   }
-  timeline.sort((a, b) => a.t - b.t || (a.on ? 1 : 0) - (b.on ? 1 : 0))
+  // perf.wheel: pitch-bend moves [{ t, ch, semis }] over o.bendRange semitones (phrase engine leads)
+  for (const w of perf.wheel ?? []) timeline.push({ t: w.t, wheel: w })
+  if (perf.wheel) for (const ch of new Set(perf.wheel.map(w => w.ch))) synth.midiPitchWheelSensitivity(ch, o.bendRange ?? 12)
+  const rank = it => (it.wheel ? 1 : it.on ? 2 : 0)
+  timeline.sort((a, b) => a.t - b.t || rank(a) - rank(b))
 
   const total = Math.ceil((perf.duration + (o.tail ?? 2.5)) * SAMPLE_RATE)
   const left = new Float32Array(total), right = new Float32Array(total)
@@ -122,7 +126,8 @@ export async function performanceToWav(perf, o = {}) {
   }
   for (const item of timeline) {
     renderTo(Math.round(item.t * SAMPLE_RATE))
-    if (item.on) synth.midiNoteOn(item.ev.ch, item.ev.pitch, item.ev.vel)
+    if (item.wheel) synth.midiPitchBend(item.wheel.ch, Math.max(0, Math.min(16383, Math.round(8192 + (item.wheel.semis / (o.bendRange ?? 12)) * 8191))))
+    else if (item.on) synth.midiNoteOn(item.ev.ch, item.ev.pitch, item.ev.vel)
     else synth.midiNoteOff(item.ev.ch, item.ev.pitch)
   }
   renderTo(total)

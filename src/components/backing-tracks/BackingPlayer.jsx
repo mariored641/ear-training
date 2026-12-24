@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useBackingTrackEngine, GENRE_CATALOG, GENRE_BPM, templateOriginalPreset } from './useBackingTrackEngine.js'
 import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { Mixer }                  from './Mixer.jsx'
+import { usePhraseTrade } from './usePhraseTrade.js'
 import { PlayerDrawer }           from './PlayerDrawer.jsx'
 import { NECK_STATE_ID, migrateNeckState, progressionSignature } from './neckMode.js'
 import { PresetLibrary }          from './PresetLibrary.jsx'
@@ -229,6 +230,10 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     playbackPhase, prepareForExport,
     isGenerative, isTemplate, arrangement, setArrangement, currentSection,
   } = useBackingTrackEngine()
+
+  // ── Trade phrases with an improviser (src/lib/phrase-engine) ──
+  const genreCategory = useMemo(() => GENRE_CATALOG.find(c => c.subtypes.some(s => s.id === genre))?.category, [genre])
+  const trade = usePhraseTrade({ genre, category: genreCategory, chords, selectedKey, beatsPerBar, tempo, isPlaying, getTransportPosition })
 
   // ── Song structure (generative styles) ──
   // The stored arrangement may be null (automatic) or partial; the editor always
@@ -464,6 +469,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
           canShowNeck: !hideFretboard, neckOpen, setNeckView, neckProps, polyscale: polyscaleState, setPolyscale: setPolyscaleState,
           chords, beatsPerBar, replaceChords: handleChords, previewChord: chord => { if (!isPlaying) previewChord(chord) }, renderChart,
           openExport: () => setExportOpen(true),
+          trade,
         }}
       />
 

@@ -8,6 +8,7 @@ import { setTheme, useTheme } from '../../theme'
 import { useNeck, NeckStage, NeckModeSwitch, PositionPicker, ScalePicker, NeckOptions, Segmented } from './LiveFretboard.jsx'
 import { PolyscalePopup } from './PolyscalePopup.jsx'
 import { ChordPad } from './ChordPad.jsx'
+import { usePhraseNeck, PhraseChip, PhraseTurn, PhraseSettings } from './PhraseTrade.jsx'
 import './PlayerDrawer.css'
 
 /**
@@ -83,6 +84,7 @@ function ViewSwitch({ p }) {
 const StatusLine = ({ p, neck }) => (
   <div className="ps-status" dir={neck.i18n.dir()}>
     {p.neckOpen && neck.scaleLabel && <span className="ps-scale">{neck.scaleLabel}</span>}
+    {p.neckOpen && <PhraseChip trade={p.trade} />}
     <span className="ps-count">{p.loading ? <span role="status">{p.loading}</span> : p.status}</span>
   </div>
 )
@@ -187,7 +189,7 @@ function TabBar({ tab, onTab, p }) {
   return (
     <div className="ps-tabs" role="tablist">
       {TABS.map(([id, icon]) => (
-        <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${tab === id ? 'active' : ''}${id === 'practice' && p.practiceActive ? ' dot' : ''}`} data-testid={`ps-tab-${id}`} onClick={() => onTab(id)}>
+        <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${tab === id ? 'active' : ''}${id === 'practice' && (p.practiceActive || p.trade.enabled) ? ' dot' : ''}`} data-testid={`ps-tab-${id}`} onClick={() => onTab(id)}>
           <Icon d={I[icon]} /><span>{t(`backing.ps.tab.${id}`)}</span>
         </button>
       ))}
@@ -220,7 +222,7 @@ function DrawerContent({ panel, p, neck, openPage, onLoaded, onStyle }) {
         <>
           {tab === 'neck' && <NeckSettings neck={neck} openPage={openPage} />}
           {tab === 'track' && <TrackSettings p={p} openPage={openPage} />}
-          {tab === 'practice' && p.practice}
+          {tab === 'practice' && <><PhraseSettings trade={p.trade} />{p.practice}</>}
           {tab === 'mixer' && p.mixer}
           {tab === 'songs' && p.renderSongs(onLoaded)}
           {tab === 'more' && <MoreSettings p={p} />}
@@ -265,6 +267,8 @@ const keyText = (p, i18n) => {
 export function PlayerDrawer({ p }) {
   const { t, i18n } = useTranslation()
   const neck = useNeck(p.neckProps)
+  const phrase = usePhraseNeck(p.trade, neck)
+  Object.assign(neck, { markedCells: phrase.cells, followFret: phrase.fret, followKey: phrase.turn })
   const short = useShort()
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
   useEffect(() => {
@@ -299,6 +303,7 @@ export function PlayerDrawer({ p }) {
       )}
       <div className="ps-main">
         {!short && !editing && <StatusLine p={p} neck={neck} />}
+        {p.neckOpen && p.trade.enabled && <PhraseTurn trade={p.trade} view={phrase.view} isPlaying={p.isPlaying} />}
         <div className="ps-stage">{p.neckOpen ? <NeckStage neck={neck} /> : p.renderChart(cursor, setCursor)}</div>
       </div>
       {editing ? (

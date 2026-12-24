@@ -174,6 +174,7 @@ Production: https://ear-training-rose.vercel.app
 - **הזנת אקורדים**: `ChordPad.jsx` (פסנתר לשורש, 24 סוגים בלחיצה אחת, הבא) מתחת לדף (`ChordProgressionEditor.jsx`) שנשאר גלוי. לוגיקה טהורה ב-`lib/chordEntry.js`: סמן `{bar, half}`, כל לחיצה נשמרת מיד, Undo. סוג האקורד מנוחש מהסולם (`withRoot`). הסולם נבחר גם בראש הלוח: `declareKey` (לא מזיז אקורדים), בניגוד ל-`setKey` בלשונית טראק שעושה טרנספוזיציה. סוג חדש → שורה ב-`CHORD_FAMILIES`; הטסט מוודא שהלהקה והצוואר מכירים אותו. שמות אקורדים: `utils/chordName.js`.
   - טסטים: `e2e/player.spec.js`, `unit-tests/chordEntry.test.js`, עזרי בדיקה ב-`e2e/helpers/player.js`. צילומים במידות ה-A52s: `scripts/theme/shot-phone.mjs`.
 - חלון שנפתח ב-portal במסך הנגן חייב להיות בתוך `.backing-tracks-page`, אחרת משתני הצבע של העמוד חסרים לו.
+- **משפטים (Trade phrases)**: מאלתר שמלחין משפטים ומחליף תורות עם התלמיד, בתוך הפוזיציה והסולם שלו. מנוע: `src/lib/phrase-engine/`. לפני שינוי לקרוא `docs/phrase-engine.md`.
 - **בחירת סולם**: בלשונית "טראק" (`setKey`: מעביר את כל האקורדים) ובראש לוח האקורדים (`declareKey`: לא מזיז אותם)
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי

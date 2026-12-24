@@ -962,6 +962,17 @@ export function stopCracklingMonitor() {
   }
 }
 
+/** Pitch wheel of a channel, in semitones, for a wheel that spans ±range (see setPitchBendRange). */
+export function pitchBend(channel, semis, range = 2) {
+  if (!_synth) return
+  _synth.midiPitchBend(channel, Math.max(0, Math.min(16383, Math.round(8192 + (semis / range) * 8191))))
+}
+
+/** Pitch wheel range of a channel, in semitones each way. */
+export function setPitchBendRange(channel, semis) {
+  _synth?.midiPitchWheelSensitivity(channel, semis)
+}
+
 /** ניקוי מלא */
 export function destroy() {
   stopCracklingMonitor()

@@ -543,6 +543,10 @@ export function NeckStage({ neck }) {
     box?.scrollTo({ left: nut + (fret - 0.5) * cell - box.clientWidth / 2, behavior: 'smooth' });
   };
 
+  // A phrase may be played where the free neck is not looking: bring its hand position into view.
+  const { followFret, followKey } = neck;
+  useEffect(() => { if (followFret != null && !shape) seek(followFret); }, [followFret, followKey, shape]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const vars = { '--asf-row': `${row.toFixed(1)}px`, '--asf-cell-min': shape ? '30px' : stage.width > 900 ? '40px' : '48px', '--asf-note-max': `${Math.max(20, cell * 0.86).toFixed(1)}px` };
 
   return (
@@ -579,6 +583,7 @@ export function NeckStage({ neck }) {
           cellMask={shape ? shape.cells : null}
           softNotes={softNotes}
           noteDisplayMap={noteDisplayMap}
+          markedCells={neck.markedCells}
         />
         {showMap && (
           <NeckMap
