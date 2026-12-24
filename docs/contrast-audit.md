@@ -20,7 +20,7 @@ npm run build
 node scripts/check-i18n.mjs
 ```
 
-The browser regression walks all student sections and legacy exercises, Looper, global metronome/tuner, Positions tabs/overlays/quality picker, exercise settings/level drawers, Backing Tracks popups/favorites/saved progressions, Feedback link input, and rhythm preset dialogs. It revisits Positions and Backing Tracks after lazy styles load. The matrix is EN/HE × light/dark system preference × 360/390/1280px. The app currently has one Workshop palette, not a selectable light/dark theme. Hebrew remains LTR and existing persistence tests remain required.
+The browser regression walks all student sections and legacy exercises, Looper, global metronome/tuner, Positions tabs/overlays/quality picker, exercise settings/level drawers, Backing Tracks popups/favorites/saved progressions, Feedback link input, and rhythm preset dialogs. It revisits Positions and Backing Tracks after lazy styles load. The matrix is EN/HE × light/dark system preference × 360/390/1280px. At the time of this audit the app had one Workshop palette; since 24 December 2026 it has two (see the update below). Hebrew remains LTR and existing persistence tests remain required.
 
 For production evidence:
 
@@ -40,3 +40,21 @@ including mandatory popup controls, so slower production loads cannot silently
 skip panels. A delayed-view test enforces this. A focused legacy Chord Tones table
 test also covers gray text on its pale rows (4.23:1–4.41:1 before correction);
 scoped paper ink prevents global class rules from changing that pair.
+
+## Update, December 24, 2026: two wood themes
+
+The app has a dark walnut and a light maple theme, chosen by the student (`src/theme.js`,
+`data-theme` on `<html>`, saved as `ear-training:theme`). It does not follow the system preference,
+so the `light` / `dark` runs of `e2e/app-contrast.spec.js` (system preference) do not switch it.
+
+Quick check of every student view in a chosen theme, about 20 seconds against a local server on port 5210:
+
+```sh
+node scripts/theme/contrast.mjs light 390
+node scripts/theme/contrast.mjs dark 1280
+```
+
+Results: no text under 4.5:1 in light at 390px on the released version; the same in light at 1280px
+and dark at 390px on the player builds just before it. About 10,000 checked texts per run, in Hebrew.
+The scanner now also reads `color(srgb …)`, which
+browsers return for `color-mix()`.

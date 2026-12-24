@@ -42,21 +42,13 @@ Stack: React + Vite + Tone.js → deployed on Vercel via GitHub (main branch).
 Local dev: `npm run dev` → `localhost:5173`
 Production: https://ear-training-rose.vercel.app
 
-**עיצוב פעיל (2026-05):** Workshop / Wood Vintage — שולחן עץ אגוז כהה + פליז + נייר Real Book.
-- 3 חטיבות עברו מיגרציה: HomePage, Positions, Backing Tracks.
-- שאר החטיבות (Ear Training, Dictation, Rhythm, Feedback) — נשארות זמנית ב-Aurora הכחול.
-- **עמוד הבית בלבד** מציג רקע פוטוגרפי `public/textures/desk-walnut.png` + SVG grain overlay. שאר ה-2 — רקע צבע אחיד כהה (radial-gradient של `--wood-darkest`).
-- ניהול ניתוב: `src/components/common/GrainOverlay.jsx` — מוסיף `body.workshop-active` ב-3 הנתיבים (לפלטה), ו-`body.home-wood-bg` רק ב-`/` (לתמונה+grain).
-- ה-tokens: `src/styles/workshop-theme.css` — wood/brass/paper/leather/glass + פונטים (RealBook + Special Elite + Patrick Hand).
-- צוואר הגיטרה: wood-grain פרוצדורלי על Canvas, יובא מ-`fretboard-realtime/src/fretboard/woodGrain.ts` → `src/utils/woodGrain.js`.
-
-**עיצוב קודם:** Aurora — כחול עמוק עם blobs ניאוניים. עדיין פעיל בשאר החטיבות.
-קבצי mockup מקוריים: `design-mockup/redesign-v2.html`, `design-mockup/v2-sections/backing-tracks.html` (לא בבילד).
-
-**אופציה עתידית — Theme Toggle (Modern/Classic):**
-הארכיטקטורה מוכנה לתמיכה ב-2 ערכות עיצוב מתחלפות (Aurora=Modern, Workshop=Classic).
-שני העיצובים משתמשים באותם selectors (`.center-hub`, `.chord-bar-btn`, `.fretboard`...) — מה שמשתנה זה רק CSS variables + רקע body + מעט overrides.
-**כדי לממש**: לרכז את שני ערכות הטוקנים תחת `[data-theme="modern"]` / `[data-theme="classic"]` ב-CSS, להעביר את ה-toggle ל-`useLocation` ל-`useTheme` hook עם localStorage, ולהוסיף UI לבחירה בעמוד הבית או בהגדרות. הזמן המוערך: יום עבודה.
+**עיצוב פעיל:** Workshop / Wood — עץ, פליז ונייר Real Book, בכל המסכים. מאז 24.12.2026 בשתי ערכות שהתלמיד בוחר: **אגוז כהה** (ברירת מחדל) ו**מייפל בהיר**. המתג בפינה של כל מסך; בנגן הוא בלשונית "עוד".
+- **הקוד:** `src/theme.js` (`useTheme`, `setTheme`), `data-theme` על `<html>`; הסקריפט ב-`index.html` קובע אותו לפני הציור הראשון. ערכי הכהה ב-`src/styles/workshop-theme.css`, ערכי הבהיר ב-`src/styles/theme-light.css` (ערכים בלבד, בלי צורות).
+- **צבע לפי תפקיד, לא hex**, אחרת הוא יישבר בערכה השנייה: טקסט על עץ `--on-wood*`, דיו על פליז `--control-ink`, דיו על נייר `--ink-sepia`, מילוי כהה `rgb(var(--shade) / x)`, צל `rgb(var(--shadow) / calc(x * var(--shadow-k)))`, מצב נבחר `--selected-bg/ink`, צוואר `--neck-*` `--note-*` `--ring-*`.
+- **בדיקת ניגודיות מהירה** (כל מסכי התלמידים, ~20 שניות): `node scripts/theme/contrast.mjs light 390`, וגם `dark`.
+- **שולחן מצויר בקוד בעמוד הבית בלבד**; בשאר המסכים רקע עץ אחיד. `common/GrainOverlay.jsx` מוסיף `body.workshop-active` לכולם ו-`body.home-wood-bg` רק ב-`/`.
+- צוואר הגיטרה: מרקם עץ פרוצדורלי על Canvas, `src/utils/woodGrain.js` (`neckTextureUrl(theme)`: רוזווד או מייפל).
+- קבצי mockup ישנים: `design-mockup/` (לא בבילד).
 
 **השלב הבא ב-Backing Tracks:** Strum Filter (שלב 2 בתוכנית) — פילטור נוטות גיטרה על פי כיוון strum; נוגע ב-noteOn callbacks, לא לבצע בלי חקירה מקדימה.
 
@@ -161,13 +153,8 @@ Production: https://ear-training-rose.vercel.app
   - כל אקורד תומך ב-`beats: 2` (חצי בר) — מוצג side-by-side ב-ChordProgressionEditor
   - MAX_BARS הוגדל ל-64
 - **משימה פתוחה**: תמיכה במשקלים 5/4, 6/8, 7/4 דורשת .sty files נוספים מ-JJazzLab
-- **Live Fretboard**: `backing-tracks/LiveFretboard.jsx` — פאנל צוואר אינטראקטיבי מתחת לפרוגרשן
-  - מציג נקודות סולם (אפור) + עיגולי ארפג'ו (cyan) בזמן אמת עם האקורד המנוגן
-  - Root selector: Auto (עוקב אחר שורש האקורד) או קבוע
-  - Scale selector: כל הסולמות מ-allScalesData
-  - Polyscale mode: סולם + שורש נפרד לכל אקורד בפרוגרשן
-  - משתמש ב-`AllScalesFretboard` מחטיבת הפוזיציות (ייבוא, לא שכפול)
-- **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
+- **מסך הנגן, הצוואר והזנת האקורדים**: ראו `docs/player-ui.md` ואת אותו סעיף ב-`CLAUDE.md` (עודכן 24.12.2026).
+- **בחירת סולם**: בלשונית "טראק" (`setKey`: מעביר את כל האקורדים) ובראש לוח האקורדים (`declareKey`: לא מזיז אותם)
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי
   - Major→Minor = +3 semitones (C Maj: Dm-G-C → C Min: Fm-Bb-Eb)

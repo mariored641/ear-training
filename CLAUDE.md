@@ -36,24 +36,16 @@ Stack: React + Vite + Tone.js → deployed on Vercel via GitHub (main branch).
 Local dev: `npm run dev` → `localhost:5173`
 Production: https://ear-training-rose.vercel.app
 
-**עיצוב פעיל (2026-05):** Workshop / Wood Vintage — שולחן עץ אגוז כהה + פליז + נייר Real Book.
-- 3 חטיבות עברו מיגרציה: HomePage, Positions, Backing Tracks.
-- שאר החטיבות (Ear Training, Dictation, Rhythm, Feedback) — נשארות זמנית ב-Aurora הכחול.
-- **עמוד הבית בלבד** מציג שולחן אגוז **מצויר בקוד** (לא תמונה — התמונה הישנה `desk-walnut.png` של ג'מיני, 8MB עם סימן מים, נמחקה) + SVG grain overlay. שאר ה-2 — רקע צבע אחיד כהה (radial-gradient של `--wood-darkest`).
-  - `src/components/common/walnutDeskSvg.js` — SVG סטטי: מפת אור 33×19 (גרדיאנטים לכל שורה + מסכת fade = אור בילינארי), קשרים במקומות של התמונה המקורית, וגרעין מפילטרים (feTurbulence + feDisplacementMap) שממופה לצבעי אגוז ב-feComponentTransfer.
+**עיצוב פעיל:** Workshop / Wood — עץ, פליז ונייר Real Book, בכל המסכים. מאז 24.12.2026 בשתי ערכות שהתלמיד בוחר: **אגוז כהה** (ברירת מחדל) ו**מייפל בהיר**. המתג בפינה של כל מסך; בנגן הוא בלשונית "עוד".
+- **הקוד:** `src/theme.js` (`useTheme`, `setTheme`), `data-theme` על `<html>`; הסקריפט ב-`index.html` קובע אותו לפני הציור הראשון. ערכי הכהה ב-`src/styles/workshop-theme.css`, ערכי הבהיר ב-`src/styles/theme-light.css` (ערכים בלבד, בלי צורות).
+- **צבע לפי תפקיד, לא hex**, אחרת הוא יישבר בערכה השנייה: טקסט על עץ `--on-wood*`, דיו על פליז `--control-ink`, דיו על נייר `--ink-sepia`, מילוי כהה `rgb(var(--shade) / x)`, צל `rgb(var(--shadow) / calc(x * var(--shadow-k)))`, מצב נבחר `--selected-bg/ink`, צוואר `--neck-*` `--note-*` `--ring-*`.
+- **בדיקת ניגודיות מהירה** (כל מסכי התלמידים, ~20 שניות): `node scripts/theme/contrast.mjs light 390`, וגם `dark`.
+- **שולחן מצויר בקוד בעמוד הבית בלבד**; בשאר המסכים רקע עץ אחיד. `common/GrainOverlay.jsx` מוסיף `body.workshop-active` לכולם ו-`body.home-wood-bg` רק ב-`/`.
+  - `src/components/common/walnutDeskSvg.js` — SVG סטטי: מפת אור 33×19 (גרדיאנטים לכל שורה + מסכת fade = אור בילינארי), קשרים במקומות של התמונה המקורית, וגרעין מפילטרים (feTurbulence + feDisplacementMap) שממופה לצבעי אגוז ב-feComponentTransfer. `buildMapleDeskSvg` = אותו שולחן במייפל, עם `MAPLE_RAMP`.
   - `common/WalnutDeskLayer.jsx` שם אותו כ-**background-image (data URI)** על שכבה קבועה (z-index -1). ⚠️ לא inline SVG: ככה הפילטרים רצו מחדש בכל פריים של האנימציות בעמוד הבית. כ-background הוא מצויר פעם אחת ומופיע באותו פריים של הכפתורים, בלי טעינה.
   - טסטים: `unit-tests/walnutDeskSvg.test.js`.
-- ניהול ניתוב: `src/components/common/GrainOverlay.jsx` — מוסיף `body.workshop-active` ב-3 הנתיבים (לפלטה), ו-`body.home-wood-bg` רק ב-`/` (לתמונה+grain).
-- ה-tokens: `src/styles/workshop-theme.css` — wood/brass/paper/leather/glass + פונטים (RealBook + Special Elite + Patrick Hand).
-- צוואר הגיטרה: wood-grain פרוצדורלי על Canvas, יובא מ-`fretboard-realtime/src/fretboard/woodGrain.ts` → `src/utils/woodGrain.js`.
-
-**עיצוב קודם:** Aurora — כחול עמוק עם blobs ניאוניים. עדיין פעיל בשאר החטיבות.
-קבצי mockup מקוריים: `design-mockup/redesign-v2.html`, `design-mockup/v2-sections/backing-tracks.html` (לא בבילד).
-
-**אופציה עתידית — Theme Toggle (Modern/Classic):**
-הארכיטקטורה מוכנה לתמיכה ב-2 ערכות עיצוב מתחלפות (Aurora=Modern, Workshop=Classic).
-שני העיצובים משתמשים באותם selectors (`.center-hub`, `.chord-bar-btn`, `.fretboard`...) — מה שמשתנה זה רק CSS variables + רקע body + מעט overrides.
-**כדי לממש**: לרכז את שני ערכות הטוקנים תחת `[data-theme="modern"]` / `[data-theme="classic"]` ב-CSS, להעביר את ה-toggle ל-`useLocation` ל-`useTheme` hook עם localStorage, ולהוסיף UI לבחירה בעמוד הבית או בהגדרות. הזמן המוערך: יום עבודה.
+- צוואר הגיטרה: מרקם עץ פרוצדורלי על Canvas, `src/utils/woodGrain.js` (`neckTextureUrl(theme)`: רוזווד או מייפל).
+- קבצי mockup ישנים: `design-mockup/` (לא בבילד).
 
 **השלב הבא ב-Backing Tracks:** Strum Filter (שלב 2 בתוכנית) — פילטור נוטות גיטרה על פי כיוון strum; נוגע ב-noteOn callbacks, לא לבצע בלי חקירה מקדימה.
 
@@ -182,15 +174,15 @@ Production: https://ear-training-rose.vercel.app
   - כל אקורד תומך ב-`beats: 2` (חצי בר) — מוצג side-by-side ב-ChordProgressionEditor
   - MAX_BARS הוגדל ל-64
 - **משימה פתוחה**: תמיכה במשקלים 5/4, 6/8, 7/4 דורשת .sty files נוספים מ-JJazzLab
-- **מסך הנגן = מגירה** (Mario, 2026-12-24): `PlayerDrawer.jsx`. צוואר או דף אקורדים, שורת נגינה, ומגירה אחת עם כל ההגדרות (צוואר, טראק, תרגול, מיקסר, שירים, עוד). המגירה אף פעם לא מכסה את הצוואר, הוא מתכווץ. במחשב ובטלפון לרוחב היא פאנל צד. **כל כפתור שפותח משהו סוגר אותו בלחיצה שנייה** (`toggle(by, …)`); מסך פנימי (פוליסקייל, רשימת סגנונות) = `page` בתוך לשונית.
+- **מסך הנגן = מגירה** (Mario, 2026-12-24; החלטות, מחקר וסדר עבודה: `docs/player-ui.md`): `PlayerDrawer.jsx`. צוואר או דף אקורדים, שורת נגינה, ומגירה אחת עם כל ההגדרות (צוואר, טראק, תרגול, מיקסר, שירים, עוד). המגירה אף פעם לא מכסה את הצוואר, הוא מתכווץ. במחשב ובטלפון לרוחב היא פאנל צד. **כל כפתור שפותח משהו סוגר אותו בלחיצה שנייה** (`toggle(by, …)`); מסך פנימי (פוליסקייל, רשימת סגנונות) = `page` בתוך לשונית.
 - **צוואר חי**: `LiveFretboard.jsx` = `useNeck` (לוגיקה בלבד) + `NeckStage` ובוררים. האקורדים מופיעים פעם אחת, על ציר הזמן (`ChordTimeline.jsx`, `lib/chordTimeline.js`): נוכחי ירוק, הבא מהבהב באדום מאותו שעון של העיגולים (`getTransportPosition`).
   - **הצוואר שומר פרופורציות** (סריג רחב לפחות פי 1.4 מהמרווח בין המיתרים), לא נמתח לגובה המסך. בטלפון לאורך, מתחתיו `NeckMap.jsx`: כל הצוואר בקטן עם מסגרת סביב הפוזיציה, ונגיעה מעבירה לשם.
   - `useNeck` תמיד mounted, גם כשרואים את הדף. שיעור מעביר פוזיציה והדגשה דרך `lessonNeck`, לא דרך localStorage.
   - סולם לכל אקורד (`polyscale.map`) ממופה לפי **אינדקס אקורד**, לא תיבה.
 - **הזנת אקורדים**: `ChordPad.jsx` (פסנתר לשורש, 24 סוגים בלחיצה אחת, הבא) מתחת לדף (`ChordProgressionEditor.jsx`) שנשאר גלוי. לוגיקה טהורה ב-`lib/chordEntry.js`: סמן `{bar, half}`, כל לחיצה נשמרת מיד, Undo. סוג האקורד מנוחש מהסולם (`withRoot`). הסולם נבחר גם בראש הלוח: `declareKey` (לא מזיז אקורדים), בניגוד ל-`setKey` בלשונית טראק שעושה טרנספוזיציה. סוג חדש → שורה ב-`CHORD_FAMILIES`; הטסט מוודא שהלהקה והצוואר מכירים אותו. שמות אקורדים: `utils/chordName.js`.
   - טסטים: `e2e/player.spec.js`, `unit-tests/chordEntry.test.js`, עזרי בדיקה ב-`e2e/helpers/player.js`. צילומים במידות ה-A52s: `scripts/theme/shot-phone.mjs`.
-- **ערכות צבע: אגוז כהה / מייפל בהיר**: `src/theme.js` (`useTheme`, `setTheme`), `data-theme` על `<html>`. הכהה ב-`workshop-theme.css`, הבהיר ב-`theme-light.css` (ערכים בלבד). צבע לפי **תפקיד**, לא hex: טקסט על עץ `--on-wood*`, דיו על פליז `--control-ink`, מילוי כהה `rgb(var(--shade) / x)`, מצב נבחר `--selected-bg/ink`. חלון שנפתח ב-portal חייב להיות בתוך `.backing-tracks-page`, אחרת משתני העמוד חסרים. בדיקת ניגודיות מהירה: `node scripts/theme/contrast.mjs light 390`.
-- **Key Selector**: כפתור קומפקטי "🎹 C Maj" בשורת bars/layout → dropdown לבחירת root + Major/Minor
+- חלון שנפתח ב-portal במסך הנגן חייב להיות בתוך `.backing-tracks-page`, אחרת משתני הצבע של העמוד חסרים לו.
+- **בחירת סולם**: בלשונית "טראק" (`setKey`: מעביר את כל האקורדים) ובראש לוח האקורדים (`declareKey`: לא מזיז אותם)
   - state: `selectedKey = { root: 'C', type: 'major' }` ב-`useBackingTrackEngine`
   - כל הפרסטים מאוחסנים ב-C Major — `loadPreset` מטרנספוז אוטומטית לkey הנוכחי
   - Major→Minor = +3 semitones (C Maj: Dm-G-C → C Min: Fm-Bb-Eb)
@@ -200,8 +192,8 @@ Production: https://ear-training-rose.vercel.app
 - **מודול השיעורים ("אלתור בהישג יד")**: `src/data/lessonBackingTracks.js` (מקור אמת יחיד; `docs/lesson-backing-tracks-spec.md` נוצר ממנו ב-`node scripts/gen-lesson-spec.mjs`). כללים (מריו, 2026-11), נאכפים ב-`unit-tests/lessonBackingTracks.test.js`:
   - טמפו של כל טראק = הטמפו הדיפולטי של הסגנון באפליקציה (`bpm` ב-GENRE_CATALOG, מועתק ל-`STYLE_DEFAULT_BPM`). לא קשור לטמפו של הסרטונים ביוטיוב.
   - שיעורים 1–4: רק סגנונות שהדיפולט שלהם ≤100 BPM. שיעורים 1–3: רק טראקים `easy` — 2 תיבות לכל אקורד (Am Am G7 G7 / C C G7 G7), סגנונות רגועים.
-  - צוואר חי: פוזיציה אחת בכל פעם, נבחרת מכפתורים עגולים (`NECKS[...].positions/start` → `preset.live`). הצוואר הכפול (2 צווארים) רק לייצוא וידאו 🎬.
-  - **שני מצבי צוואר** (`backing-tracks/neckMode.js`, 2026-12): `positions` (פוזיציה אחת, תמיד על סולם הטונליות של הטראק) ו-`free` (כל הצוואר, כל סולם, טווח סרגים). מתג בראש הפאנל, מעבר חופשי. בתפריט המשפחות רק CAGED ו-3 למיתר (אוקטבה מופיעה רק כששיעור אוקטבה פתוח עליה). שיעור פותח ב-`positions`. השיעור נשאר טעון כל עוד המהלך זהה עד כדי טרנספוזיציה (`progressionSignature`); שינוי אקורדים / סטנדרט / מהלך שמור → יוצא מהשיעור וחוזר ל-`free`. שינוי סגנון או טמפו לא מוציא. שיעור לא כותב יותר להגדרות החופשיות (סולם/שורש/הדגשה).
+  - צוואר חי: פוזיציה אחת בכל פעם, נבחרת בלשונית "צוואר" או בנגיעה במפת הצוואר (`NECKS[...].positions/start` → `preset.live`). הצוואר הכפול (2 צווארים) רק לייצוא וידאו 🎬.
+  - **שני מצבי צוואר** (`backing-tracks/neckMode.js`, 2026-12): `positions` (פוזיציה אחת, תמיד על סולם הטונליות של הטראק) ו-`free` (כל הצוואר, כל סולם, טווח סרגים). מתג בלשונית "צוואר", מעבר חופשי. בתפריט המשפחות רק CAGED ו-3 למיתר (אוקטבה מופיעה רק כששיעור אוקטבה פתוח עליה). שיעור פותח ב-`positions`. השיעור נשאר טעון כל עוד המהלך זהה עד כדי טרנספוזיציה (`progressionSignature`); שינוי אקורדים / סטנדרט / מהלך שמור → יוצא מהשיעור וחוזר ל-`free`. שינוי סגנון או טמפו לא מוציא. שיעור לא כותב יותר להגדרות החופשיות (סולם/שורש/הדגשה).
 - **SF2 Library Lab** (נסתר): `/test/sf2-lab` → `sf2-lab/Sf2LabPage.jsx`
   - דשבורד A/B להשוואת ספריות SoundFont (Custom / JJazzLab / FluidR3 / GeneralUser / Arachno)
   - מחליף SF2 בזמן ריצה דרך `SFP.swapSoundFont(libraryConfig, onProgress)`
@@ -338,7 +330,7 @@ src/
     exercise4c/Exercise4C.jsx      ← Chord Progressions (legacy)
     rhythm-training/RhythmTraining.jsx  ← Rhythmic Dictation
     positions/ScalePositionsPage.jsx    ← Scale Positions
-    backing-tracks/BackingTracksPage.jsx
+    backing-tracks/BackingTracksPage.jsx  ← BackingPlayer (מצב) → PlayerDrawer (מסך) → LiveFretboard, NeckMap, ChordPad
     feedback/FeedbackPage.jsx          ← Feedback (PrepScreen + RecordingScreen + PreviewScreen)
     looper/LooperPage.jsx              ← Looper (multi-track recording + export)
   lib/backing-tracks/              ← לוגיקת Backing Tracks
