@@ -1,5 +1,5 @@
 /**
- * The bank's own chord progressions: blues forms, blues turnarounds and the solos of well-known rock songs.
+ * The bank's own chord progressions: blues forms, blues turnarounds and sectioned rock charts.
  * (The jazz standards are in public/data/jazz-standards.json.)
  *
  * Chart text: bars between '|', chords of a bar one after the other. They share the bar evenly (one, two, or one on each beat);
@@ -47,33 +47,140 @@ export const BLUES = [
   turn('Minor turnaround', 'מינורי, בס יורד', 'F7 | E7 | Am Am/G F7 E7 | Am E7#9', 'Am', 'blues_minor', 78),
 ]
 
+// Each part is a continuous span of real bars. Repeats belong to that span,
+// so a split bar never consumes an extra bar or starts another section.
+// Sources and the cuts in these practice editions are in docs/rock-songbook.md.
+const part = (type, chart, repeat = 1) => ({ type, chart, repeat })
+const rock = (title, by, key, style, tempo, parts, group = 'song', meter = '4/4') =>
+  ({ title, by, key, style, tempo, parts, group, meter })
+
+const hotelVerse = 'Bm | F#7 | A | E | G | D | Em | F#7'
+const hotelChorus = 'G | D | F# | Bm | G | D | Em | F#7'
+const childVerse = 'Db | % | B | % | Gb | % | Db | %'
+const childChorus = 'Ab | B | Db | %'
+const birdVerse = 'G | D/F# | Em | % | F | C | D | %'
+const stairOpening = 'Am Ammaj7/G# | Am/G D/F# | Fmaj7 | G Am . .'
+const stairVerse = 'C D | Fmaj7 Am | C G | D | C D | Fmaj7 Am | C D | Fmaj7'
+const timeVerse = 'F#m | A | E | F#m'
+const timeBridge = 'Dmaj7 | Amaj7 | Dmaj7 | Amaj7 | Dmaj7 | C#m7 | Bm7 | E'
+const wishIntro = 'Em7 | G | Em7 | G | Em7 | A7sus4 | Em7 | A7sus4 | G'
+const wishVerse = 'C | D | Am | G | D | C | Am | G'
+const moneyVerse = 'Bm7 | % | % | % | % | % | % | % | F#m7 | Em7 | Bm7 | %'
+const wing = 'Em | G | Am | Em | Bm Bb | Am C | G Fadd9 | C | D | %'
+const weeps = 'Am | Am/G | D9/F# | Fmaj7 | Am | G | D | E'
+const weepsVerse = weeps + ' | Am | Am/G | D9/F# | Fmaj7 | Am | G | C | E'
+const weepsBridge = 'A | C#m | F#m | C#m | Bm | % | E | %'
+const letVerse = 'C G | Am Fmaj7 | C G | F C'
+const letChorus = 'Am C/G | F C | C G | F C'
+const sultansVerse = 'Dm | C Bb | A | % | Dm | C Bb | A | % | F | % | C | % | Bb | % | Dm | Dm Bb | C | %'
+const sultansTurn = 'Dm | Bb | C | %'
+const alabama = 'D C | G'
+const knock = 'G D | Am7 | G D | C'
+const rainVerse = 'Bb | Gm7 | F | Eb | Bb | Gm7 | F | %'
+const caliPair = 'Am | Fmaj7'
+const caliVerse = [caliPair, caliPair, caliPair, caliPair, 'C G | F Dm'].join(' | ')
+const caliChorus = 'C G | Dm Am | C G | Dm'
+const caliSolo = 'F#m | Dmaj7 | F#m | Dmaj7 | Bm D | A E'
+const nothingVerse = 'Em | D C | Em | D C | Em | D C | G B7 | Em'
+const nothingChorus = 'C A | D | C A | D | C A | D | B7 | %'
+
 export const ROCK = [
-  song('Hotel California', 'Eagles', 'הסולו', 'Bm', 'Bm | F#7 | A | E | G | D | Em | F#7', 'rock_power_ballad', 74),
-  song("Sweet Child O' Mine", "Guns N' Roses", 'הסולו, חלק ראשון', 'Em', 'Em | C | B7 | Am', 'rock_classic', 125),
-  song("Sweet Child O' Mine: ending", "Guns N' Roses", 'הסולו, חלק שני', 'Em', 'E5 | G5 | A5 | C5 D5', 'rock_strip', 125),
-  song('Free Bird', 'Lynyrd Skynyrd', 'הסולו המהיר', 'G', 'G5 | Bb5 | C5 | %', 'rock_strip', 150),
-  song('Free Bird: verse', 'Lynyrd Skynyrd', 'הבית', 'G', 'G D/F# | Em | F C | D', 'rock_power_ballad', 60),
-  song('Stairway to Heaven', 'Led Zeppelin', 'הסולו', 'Am', 'Am G | F . . G', 'rock_classic', 100),
-  song('Comfortably Numb', 'Pink Floyd', 'הסולו השני', 'Bm', 'Bm | A | G Em | Bm', 'rock_power_ballad', 64),
-  song('Time', 'Pink Floyd', 'הסולו', 'F#m', 'F#m | % | A | % | E | % | F#m | % | Dmaj7 | Amaj7 | Dmaj7 | Amaj7 | Dmaj7 | C#m7 | Bm7 | E', 'rock_power_ballad', 62),
-  song('Wish You Were Here', 'Pink Floyd', 'הפתיחה', 'G', 'Em7 | G | Em7 | G | Em7 | A7sus4 | Em7 | A7sus4 | G | %', 'rock_southern', 62),
-  song('Money', 'Pink Floyd', 'הבית, ב־7/4', 'Bm', 'Bm7 | % | % | % | Bm7 | % | % | % | F#m7 | Em7 | Bm7 | %', 'blues_british', 122, { meter: '7/4' }),
-  song('Little Wing', 'Jimi Hendrix', 'כל השיר', 'Em', 'Em | G | Am | Em | Bm Bb | Am C | G Fadd9 | C | D | %', 'rock_power_ballad', 70),
-  song('All Along the Watchtower', 'Jimi Hendrix', 'כל השיר', 'C#m', 'C#m B | A B', 'rock_classic', 113),
-  song('Hey Joe', 'Jimi Hendrix', 'כל השיר', 'E', 'C G | D A | E | %', 'blues_british', 82),
-  song('While My Guitar Gently Weeps', 'The Beatles', 'הבית והסולו', 'Am', 'Am | Am/G | D9/F# | Fmaj7 | Am | G | D | E | Am | Am/G | D9/F# | Fmaj7 | Am | G | C | E', 'rock_classic', 114),
-  song('Let It Be', 'The Beatles', 'הסולו', 'C', 'C G | Am F | C G | F C', 'gen_pop_ballad', 72),
-  song('Sultans of Swing', 'Dire Straits', 'הסולו האחרון', 'Dm', 'Dm | C | Bb | C', 'rock_classic', 148),
-  song('Layla', 'Derek and the Dominos', 'הריף והסולו', 'Dm', 'Dm Bb | C Dm', 'rock_classic', 116),
-  song('Sunshine of Your Love', 'Cream', 'עשרים וארבע תיבות', 'D', 'D7 | % | % | % | D7 | % | % | % | G7 | % | % | % | D7 | % | % | % | A | C G | A | C G | A | C G | A | %', 'blues_british', 114),
-  song('Sweet Home Alabama', 'Lynyrd Skynyrd', 'כל השיר', 'D', 'D C | G', 'rock_southern', 98),
-  song("Knockin' on Heaven's Door", 'Bob Dylan', 'כל השיר', 'G', 'G D | Am7 | G D | C', 'rock_power_ballad', 68),
-  song('Purple Rain', 'Prince', 'הסולו', 'Bb', 'Bb | Gm7 | F | Eb', 'rock_power_ballad', 57),
-  song('Smells Like Teen Spirit', 'Nirvana', 'הסולו', 'Fm', 'F5 Bb5 | Ab5 Db5', 'rock_strip', 116),
-  song('Alive', 'Pearl Jam', 'סולו הסיום', 'E', 'E5 G5 | D5 A5', 'rock_strip', 75),
-  song('Zombie', 'The Cranberries', 'כל השיר', 'Em', 'Em C | G D/F#', 'rock_classic', 84),
-  song('Californication', 'Red Hot Chili Peppers', 'הסולו', 'F#m', 'F#m | Dmaj7 | F#m | Dmaj7 | Bm D | A E', 'rock_classic', 96),
-  song('Nothing Else Matters', 'Metallica', 'הבית, ב־6/8', 'Em', 'Em | D C | Em | D C | Em | D C | G B7 | Em', 'rock_power_ballad', 69, { meter: '6/8' }),
-  song('Oye Como Va', 'Santana', 'כל השיר', 'Am', 'Am7 | D9', 'latin_chacha', 126),
-  song('Europa', 'Santana', 'הנושא והסולו', 'Cm', 'Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Dm7b5 | G7 | Cm7 | C7', 'latin_bossa', 76),
+  rock("Sweet Child O' Mine", "Guns N' Roses", 'Db', 'rock_strip', 125, [
+    part('intro', childVerse, 2), part('verse', childVerse, 2), part('chorus', childChorus, 2),
+    part('interlude', childVerse), part('verse', childVerse, 2), part('chorus', childChorus, 2),
+    part('solo', childVerse, 2), part('chorus', childChorus, 4),
+    part('solo', 'Ebm | B | Bb7 | Abm', 4), part('interlude', 'Abm'),
+    part('outro', 'Eb5 | Gb5 | Ab5 | B5 Db5', 4),
+  ]),
+  rock('Hotel California', 'Eagles', 'Bm', 'rock_power_ballad', 74, [
+    part('intro', hotelVerse, 2), part('verse', hotelVerse, 2), part('chorus', hotelChorus),
+    part('verse', hotelVerse, 2), part('chorus', hotelChorus), part('verse', hotelVerse, 2), part('solo', hotelVerse, 4),
+  ]),
+  rock('Free Bird', 'Lynyrd Skynyrd', 'G', 'rock_southern', 118, [
+    part('intro', birdVerse, 4), part('verse', birdVerse, 4), part('chorus', 'F | C | D | %', 3),
+    part('interlude', birdVerse, 2), part('verse', birdVerse, 4), part('chorus', 'F | C | D | %', 4),
+    part('solo', 'G5 | Bb5 | C5 | %', 8),
+  ]),
+  rock('Stairway to Heaven', 'Led Zeppelin', 'Am', 'rock_classic', 78, [
+    part('intro', [stairOpening, stairOpening, stairVerse].join(' | ')),
+    part('verse', [stairOpening, stairOpening, stairVerse].join(' | ')),
+    part('interlude', 'Am7 . . G | D | Am7 . . Em/D | D C/D D .', 2),
+    part('verse', 'C G/B | Am | C G/B | Fmaj7 Am | C G/B | Am | C G/B | Fmaj7 Am | C G/B'),
+    part('solo', 'Am G | F . . G', 10),
+  ]),
+  rock('Time', 'Pink Floyd', 'F#m', 'rock_power_ballad', 63, [
+    part('verse', timeVerse, 2), part('bridge', timeBridge),
+    part('solo', timeVerse, 4), part('bridge', timeBridge),
+    part('verse', timeVerse, 2), part('bridge', 'Dmaj7 | Amaj7 | Dmaj7 | Amaj7 | Dmaj7 | C#m7 | Bm7 | %'),
+  ]),
+  rock('Wish You Were Here', 'Pink Floyd', 'G', 'rock_southern', 60, [
+    part('intro', wishIntro + ' | %'), part('verse', wishVerse, 2),
+    part('solo', wishIntro), part('verse', wishVerse), part('outro', wishIntro + ' | %'),
+  ]),
+  rock('Money', 'Pink Floyd', 'Bm', 'blues_british', 122, [
+    part('verse', moneyVerse), part('verse', moneyVerse),
+    part('solo', 'Bm7 | % | % | % | % | % | % | % | Em7 | % | % | % | Bm7 | % | % | % | F#m7 | Em7 | Bm7 | %'),
+  ], 'song', '7/4'),
+  rock('Little Wing', 'Jimi Hendrix', 'Em', 'rock_power_ballad', 70, [
+    part('intro', wing), part('verse', wing, 2), part('solo', wing, 2),
+  ]),
+  rock('While My Guitar Gently Weeps', 'The Beatles', 'Am', 'rock_classic', 114, [
+    part('intro', weeps), part('verse', weepsVerse), part('bridge', weepsBridge, 2), part('verse', weepsVerse),
+    part('solo', weepsVerse), part('bridge', weepsBridge, 2), part('verse', weepsVerse), part('outro', weeps),
+  ]),
+  rock('Let It Be', 'The Beatles', 'C', 'rock_power_ballad', 72, [
+    part('intro', letVerse), part('verse', letVerse, 2), part('chorus', letChorus),
+    part('verse', letVerse, 2), part('chorus', letChorus, 2), part('interlude', 'F C | Bb F | C G | F C', 2),
+    part('solo', 'C G | Am F | C G | F C', 2), part('chorus', letChorus),
+    part('verse', letVerse, 2), part('chorus', letChorus, 3), part('outro', 'F C | Bb F | C G | F C'),
+  ]),
+  rock('Sultans of Swing', 'Dire Straits', 'Dm', 'rock_classic', 148, [
+    part('intro', 'Dm', 8), part('verse', sultansVerse), part('verse', sultansVerse),
+    part('interlude', 'Bb | C'), part('chorus', sultansTurn, 2),
+    part('verse', sultansVerse), part('solo', sultansVerse), part('outro', sultansTurn, 8),
+  ]),
+  rock('Sunshine of Your Love', 'Cream', 'D', 'blues_british', 114, [
+    part('verse', 'D7 | % | % | % | D7 | % | % | % | G7 | % | % | % | D7 | % | % | %'),
+    part('chorus', 'A | C G | A | C G | A | C G | A | %'),
+  ]),
+  rock('Sweet Home Alabama', 'Lynyrd Skynyrd', 'D', 'rock_southern', 98, [
+    part('intro', alabama, 4), part('verse', alabama, 8), part('chorus', alabama, 4),
+    part('interlude', alabama, 2), part('verse', alabama, 4), part('chorus', alabama, 4),
+    part('solo', alabama, 8),
+  ]),
+  rock("Knockin' on Heaven's Door", 'Bob Dylan', 'G', 'rock_power_ballad', 68, [
+    part('intro', knock), part('verse', knock, 2), part('chorus', knock, 2),
+    part('verse', knock, 2), part('chorus', knock, 2), part('outro', knock),
+  ]),
+  rock('Purple Rain', 'Prince', 'Bb', 'rock_power_ballad', 57, [
+    part('intro', rainVerse), part('verse', rainVerse),
+    part('chorus', 'Eb | % | Bb | Gm7 | F | % | % | %'), part('solo', 'Bb | Gm7 | F | Eb', 4),
+  ]),
+  rock('Californication', 'Red Hot Chili Peppers', 'Am', 'rock_classic', 97, [
+    part('intro', caliPair, 2), part('verse', caliVerse, 2), part('prechorus', caliPair, 6),
+    part('chorus', caliChorus), part('interlude', caliPair, 2), part('verse', caliVerse, 2),
+    part('prechorus', caliPair, 4), part('chorus', caliChorus, 2),
+    part('solo', [caliSolo, caliSolo, 'Bm D | A E | Bm D | A E'].join(' | ')),
+    part('verse', caliVerse), part('prechorus', caliPair, 6), part('chorus', caliChorus, 2),
+  ]),
+  rock('Nothing Else Matters', 'Metallica', 'Em', 'rock_power_ballad', 69, [
+    part('verse', nothingVerse, 3), part('chorus', nothingChorus), part('verse', nothingVerse),
+    part('chorus', nothingChorus), part('solo', nothingVerse),
+  ], 'song', '6/8'),
+  rock('Europa', 'Santana', 'Cm', 'latin_bossa', 80, [
+    part('intro', 'Cm7'), part('A', 'Fm7/Bb | Bb7 | Ebmaj7 . . A7 | Abmaj7 | Dm7b5/G | G7b9 | Cm7 | %', 2),
+    part('solo', 'Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Dm7b5 | G7 | Cm7 | C7', 4),
+  ]),
+
+  // A single recurring change. The practice length is explicit, without implying new sections.
+  rock('All Along the Watchtower', 'Jimi Hendrix', 'C#m', 'rock_classic', 113, [part('cycle', 'C#m B | A B', 16)], 'cycle'),
+  rock('Hey Joe', 'Jimi Hendrix', 'E', 'blues_british', 82, [part('cycle', 'C G | D A | E | %', 8)], 'cycle'),
+  rock('Zombie', 'The Cranberries', 'Em', 'rock_classic', 84, [part('cycle', 'Em C | G D/F#', 16)], 'cycle'),
+  rock('Oye Como Va', 'Santana', 'Am', 'latin_chacha', 126, [part('cycle', 'Am7 | D9', 16)], 'cycle'),
+
+  // No other sections in the supplied material. Keep these searchable and clearly labelled.
+  rock('Comfortably Numb', 'Pink Floyd', 'Bm', 'rock_power_ballad', 64, [part('solo', 'Bm | A | G Em | Bm')], 'excerpt'),
+  rock('Layla', 'Derek and the Dominos', 'Dm', 'rock_classic', 116, [part('riff', 'Dm Bb | C Dm')], 'excerpt'),
+  rock('Smells Like Teen Spirit', 'Nirvana', 'Fm', 'rock_strip', 116, [part('solo', 'F5 Bb5 | Ab5 Db5')], 'excerpt'),
+  rock('Alive', 'Pearl Jam', 'E', 'rock_strip', 75, [part('outro', 'E5 G5 | D5 A5')], 'excerpt'),
 ]

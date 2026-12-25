@@ -1235,6 +1235,7 @@ const en = {
       },
     },
     standards: 'Chord bank',
+    rock: { song: 'Play-along charts', cycle: 'Practice cycles', excerpt: 'Excerpts only' },
     shelf: { jazz: 'Jazz', blues: 'Blues', rock: 'Rock', forms: 'Blues forms', songs: 'Songs', turnarounds: 'Turnarounds: the last four bars' },
     meter: { label: 'Meter', count: 'How it is counted' },
     ireal: {
@@ -1326,7 +1327,9 @@ const en = {
       again: 'Play again after it',
       remove: 'Remove from the form',
       fills: { auto: 'Automatic drum fill', none: 'No drum fill', small: 'Small fill', big: 'Big fill' },
+      shortTypes: { cycle: 'Cycle', prechorus: 'Pre' },
       types: {
+        cycle: 'Cycle', riff: 'Riff',
         intro: 'Intro', verse: 'Verse', prechorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', solo: 'Solo',
         breakdown: 'Breakdown', interlude: 'Interlude', outro: 'Outro', ending: 'Ending', A: 'A', B: 'B', C: 'C',
       },

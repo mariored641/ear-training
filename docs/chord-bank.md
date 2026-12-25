@@ -7,6 +7,8 @@
 - הדף מצייר תיבה שיש בה החלפות בתוך החצאים בשתי שורות, שורה לכל חצי.
 
 ## הבנק
+
+[שירי רוק, מבנה החלקים ומקורות העיבודים](rock-songbook.md)
 | מדף | מקור | לשנות |
 |---|---|---|
 | ג'אז | `public/data/jazz-standards.json`, נבנה מתעתיק ה-Real Book (`D:\Users\Documents\music\practice\Real Book Volume I`) | `scripts/data/standards-forms.json`, ואז `node scripts/build-standards.mjs`. לא את ה-JSON |

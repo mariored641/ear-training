@@ -17,4 +17,28 @@ export function songFromChart({ title, by = '', he = '', group, key, chart, styl
   return { title, composer: by, he, group, key: keyFromText(key), timeSignature: meter, tempo, genre: style, chords }
 }
 
-export const songbook = { blues: () => BLUES.map(songFromChart), rock: () => ROCK.map(songFromChart) }
+// Expand the written form once, before it reaches any of the playback engines.
+// Keep the positions in bars, not chord indices. A bar may have several changes.
+export function songFromParts({ parts, ...song }) {
+  if (!parts.length) throw new Error('Empty chart: ' + song.title)
+  const charts = []
+  const sections = []
+  let startBar = 0
+  for (const { type, chart, repeat = 1 } of parts) {
+    const bars = chart.split('|').map(b => b.trim())
+    if (!Number.isSafeInteger(repeat) || repeat < 1 || bars.includes('') || /^[%.]/.test(bars[0])) {
+      throw new Error(`Invalid section in ${song.title}: ${type}`)
+    }
+    const length = bars.length * repeat
+    sections.push({ id: `s${sections.length + 1}`, type, startBar, bars: length })
+    for (let i = 0; i < repeat; i++) charts.push(chart)
+    startBar += length
+  }
+  return {
+    ...songFromChart({ ...song, chart: charts.join('|') }),
+    arrangement: { songTitle: song.title, tempo: song.tempo, sections },
+    barCount: startBar,
+  }
+}
+
+export const songbook = { blues: () => BLUES.map(songFromChart), rock: () => ROCK.map(songFromParts) }

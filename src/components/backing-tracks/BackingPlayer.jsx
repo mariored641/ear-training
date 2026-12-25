@@ -241,7 +241,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   // works on a fully resolved plan that covers every bar of the chart.
   const [markMode, setMarkMode] = useState(false)
   const songPlan = useMemo(() => {
-    if (!isGenerative || meterChoice) return null           // in another meter the counting session plays, without sections
+    if (!isGenerative || meterChoice || arrangement?.songTitle) return null           // in another meter the counting session plays, without sections
     const progression = chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? beatsPerBar }))
     return resolvePlan(arrangement, progression, beatsPerBar, activeStyle?.kind === 'generative' ? activeStyle : null)
   }, [isGenerative, meterChoice, arrangement, chords, beatsPerBar, activeStyle])
@@ -312,6 +312,9 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     return cat ? GENRE_ICON_MAP[cat.category] : null
   }, [genre])
 
+  // Loading a new chart after scrolling through a long song starts at its first line.
+  useEffect(() => { if (arrangement?.songTitle) chordLayerRef.current?.scrollTo(0, 0) }, [arrangement])
+
   // Auto-scroll active chord-bar into view while playing
   useEffect(() => {
     if (!isPlaying || !chordLayerRef.current) return
@@ -319,7 +322,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
     if (playingEl) {
       playingEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }
-  }, [isPlaying, currentBar])
+  }, [isPlaying, currentBar, neckOpen, playbackPhase])
 
   const practiceActive = practiceConfig.tempoEnabled || practiceConfig.transposeEnabled
 
@@ -362,9 +365,21 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   }, [currentSignature, loadedLessonId, lessonSignature]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Section, bar and repetition — above the chart, or above the timeline when the neck is open.
-  const playStatus = isPlaying && (
+  const chart = arrangement?.songTitle ? arrangement : null
+  const part = chart?.sections.find(s => currentBar >= s.startBar && currentBar < s.startBar + s.bars)
+  const outsideChart = chart && (playbackPhase === 'intro' || playbackPhase === 'ending')
+  const playStatus = !isPlaying ? (chart && (
+    <bdi className="bp-song-title">{chart.songTitle} · {t('common.bars', { count: barCount })}</bdi>
+  )) : outsideChart ? (
+    <span className="bp-current-section">{t(playbackPhase === 'intro' ? 'backing.trade.countIn' : 'backing.structure.types.ending')}</span>
+  ) : (
     <>
-      {(isGenerative || isTemplate) && !meterChoice && currentSection && (
+      {part && (
+        <span className="bp-current-section" data-tone={part.type}>
+          {t(`backing.structure.types.${part.type}`)} <bdi dir="ltr">{currentBar - part.startBar + 1}/{part.bars}</bdi>
+        </span>
+      )}
+      {!part && (isGenerative || isTemplate) && !meterChoice && currentSection && (
         <span className="bp-current-section" data-tone={currentSection.type}>
           {t(`backing.structure.types.${currentSection.type}`, { defaultValue: currentSection.label ?? currentSection.type })}
           {currentSection.transform && currentSection.transform !== 'none' && (
@@ -407,7 +422,7 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
         />
       )}
 
-      {activeStyle?.id === genre && (isTemplate || (activeStyle.kind === 'band' && !loadedLessonId)) && (
+      {!chart && activeStyle?.id === genre && (isTemplate || (activeStyle.kind === 'band' && !loadedLessonId)) && (
         <div className="bp-template-strip">
           <span className="bp-template-info">
             {activeStyle.kind === 'band'
@@ -428,18 +443,18 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
       <ChordProgressionEditor
         chords={chords}
         currentBar={currentBar}
-        isPlaying={isPlaying}
+        isPlaying={isPlaying && !outsideChart}
         meter={meter}
         cursor={cursor}
         onCursor={onCursor}
-        sections={songPlan?.sections ?? null}
-        markMode={markMode}
+        sections={chart?.sections ?? songPlan?.sections ?? null}
+        markMode={markMode && !chart}
         onMarkBar={handleMarkBar}
       />
     </div>
   )
 
-  const baseTempo = activeStyle?.parts && activeStyle.id === genre ? activeStyle.tempo : GENRE_BPM[genre]
+  const baseTempo = chart?.tempo ?? (activeStyle?.parts && activeStyle.id === genre ? activeStyle.tempo : GENRE_BPM[genre])
   const neckProps = {
     neckMode, onNeckModeChange: setNeckMode, chords, currentBar, currentChordSymbol, isPlaying, beatsPerBar,
     getTransportPosition, polyscaleEnabled: polyscaleState.enabled, polyscaleMap: polyscaleState.map, selectedKey, lessonNeck,
@@ -449,8 +464,8 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
   const practicePanel = <PracticePopup config={practiceConfig} onConfigChange={handlePracticeChange} />
   const renderSongs = close => (
     <TemplatesPopup
-      currentState={{ chords, tempo, genre, meter: meterChoice, selectedKey, barCount }}
-      onLoadPreset={(song) => { loadSong(song); close?.() }}
+      currentState={{ chords, tempo, genre, meter: meterChoice, selectedKey, barCount, arrangement: chart }}
+      onLoadPreset={(song) => { setMarkMode(false); loadSong(song); close?.() }}
       onLoadProgression={(prog) => { loadSavedProgression(prog); close?.() }}
       onLoadLesson={(preset) => { handleLoadLesson(preset); if (!hideFretboard) setNeckView(true); close?.() }}
       loadedLessonId={loadedLessonId}

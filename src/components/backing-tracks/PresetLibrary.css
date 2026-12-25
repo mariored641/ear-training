@@ -196,6 +196,12 @@
   text-overflow: ellipsis;
   font-family: var(--font-display);
 }
+.lib-song-form {
+  color: var(--ink-sepia);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  white-space: normal;
+}
 .lib-item-bars {
   color: var(--ink-faded);
   font-size: 0.7rem;

@@ -886,6 +886,7 @@ body.backing-page-active #root {
 .preset-library-panel.embedded .lib-status,
 .preset-library-panel.embedded .lib-count,
 .preset-library-panel.embedded .lib-empty,
+.preset-library-panel.embedded .lib-song-form,
 .preset-library-panel.embedded .lib-item-meta,
 .preset-library-panel.embedded .lib-item-bars,
 .my-prog-panel.embedded .my-prog-item-meta,
@@ -1209,17 +1210,26 @@ body.backing-page-active #root {
 .chord-bar-split.in-section {
   border-top: 4px solid var(--tone, var(--brass));
 }
-.sec-tag {
-  position: absolute;
-  top: 5px;
-  right: 8px;
-  max-width: calc(100% - 44px);
+.bp-song-title {
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 1px 8px 2px;
-  background: var(--tone, var(--brass));
-  color: var(--control-ink);
+}
+.ps-count:has(.bp-song-title) { min-width: 0; flex-shrink: 1; }
+.sec-tag {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 3px;
+  line-height: 1.15;
+  background: var(--paper, var(--brass));
+  border-inline-end: 3px solid var(--tone, var(--brass));
+  color: var(--ink-sepia);
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 700;
@@ -1315,6 +1325,7 @@ body.backing-page-active #root {
 .chord-name, .chord-half-btn { position: relative; margin: 0; padding-top: 0.35em; font: 400 23px/1 var(--font-chord); color: var(--ink-sepia); white-space: nowrap; }
 .halves .chord-name, .chord-half-btn { flex: 1 1 0; min-width: 0; text-align: center; }
 .halves { container-type: inline-size; }
+.halves .chord-half-btn:has(wbr) { white-space: normal; line-height: 1.14; }
 .halves::after { content: ''; position: absolute; inset: 14px auto 8px var(--cut, 50%); border-left: 1.5px solid rgba(90, 60, 25, 0.45); }
 /* Chords inside the halves: a row for each half, a column for each beat. */
 .chord-bar-btn.beats, .chord-bar-split.beats { flex-direction: column; align-items: stretch; justify-content: stretch; min-height: 70px; padding: 9px 3px 2px; }
