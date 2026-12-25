@@ -1249,6 +1249,7 @@ const he = {
       },
     },
     standards: 'בנק אקורדים',
+    rock: { song: 'שירים לתרגול', cycle: 'מהלכים חוזרים לתרגול', excerpt: 'קטעים בלבד' },
     shelf: { jazz: 'ג׳אז', blues: 'בלוז', rock: 'רוק', forms: 'צורות בלוז', songs: 'שירים', turnarounds: 'טרנאראונדים: ארבע התיבות האחרונות' },
     meter: { label: 'משקל', count: 'איך סופרים' },
     ireal: {
@@ -1343,7 +1344,9 @@ const he = {
       again: 'נגן שוב אחריו',
       remove: 'הסר מהמבנה',
       fills: { auto: 'מעבר תופים אוטומטי', none: 'בלי מעבר תופים', small: 'מעבר קטן', big: 'מעבר גדול' },
+      shortTypes: { cycle: 'מחזור', prechorus: 'קדם' },
       types: {
+        cycle: 'מהלך חוזר', riff: 'ריף',
         intro: 'פתיחה', verse: 'בית', prechorus: 'קדם-פזמון', chorus: 'פזמון', bridge: 'גשר', solo: 'סולו',
         breakdown: 'ברייקדאון', interlude: 'מעבר', outro: 'סיום', ending: 'סיום', A: 'A', B: 'B', C: 'C',
       },

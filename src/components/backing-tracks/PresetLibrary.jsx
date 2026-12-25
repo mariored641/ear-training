@@ -5,9 +5,12 @@ import { SongList } from './SongList.jsx'
 import './PresetLibrary.css'
 
 const FAVORITES_KEY = 'bt_preset_favorites'
+const renamed = new Map([["Sweet Child O' Mine: ending", "Sweet Child O' Mine"], ['Free Bird: verse', 'Free Bird']])
 function loadFavorites() {
-  try { const list = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); return Array.isArray(list) ? list : [] }
-  catch { return [] }
+  try {
+    const list = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]')
+    return Array.isArray(list) ? [...new Set(list.map(title => renamed.get(title) ?? title))] : []
+  } catch { return [] }
 }
 
 /** The shelves of the bank. Each is fetched when it is opened. */
@@ -50,6 +53,13 @@ export function PresetLibrary({ onLoadPreset }) {
     return next
   })
 
+  let headings = null
+  if (shelf === 'rock') {
+    headings = { song: t('backing.rock.song'), cycle: t('backing.rock.cycle'), excerpt: t('backing.rock.excerpt') }
+  } else if (shelf === 'blues' && filter === 'all') {
+    headings = { form: t('backing.shelf.forms'), song: t('backing.shelf.songs'), turnaround: t('backing.shelf.turnarounds') }
+  }
+
   return (
     <div className="preset-library-panel embedded">
       <div className="lib-tabs" role="tablist">
@@ -70,7 +80,7 @@ export function PresetLibrary({ onLoadPreset }) {
             onSelect={onLoadPreset}
             isFavorite={s => starred.has(s.title)}
             onFavorite={toggleFavorite}
-            headings={filter === 'all' && shelf === 'blues' ? { form: t('backing.shelf.forms'), song: t('backing.shelf.songs'), turnaround: t('backing.shelf.turnarounds') } : null}
+            headings={headings}
             empty={filter === 'favorites' && !here ? t('backing.noFavorites') : null}
             extra={(
               <button type="button" className={`lib-filter-btn ${filter === 'favorites' ? 'active' : ''}`} aria-pressed={filter === 'favorites'} onClick={() => setFilter(f => (f === 'favorites' ? 'all' : 'favorites'))} title={t('backing.favoritesOnly')}>⭐ {here}</button>

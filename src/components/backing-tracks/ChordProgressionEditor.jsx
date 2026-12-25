@@ -22,7 +22,7 @@ export function ChordProgressionEditor({
   meter = 4,            // beats per bar, or a meter (lib/meter.js)
   cursor = null,        // { bar, beat, level } while chords are being entered
   onCursor,
-  sections = null,      // generative styles: [{ id, type, label, startBar, bars }] covering every bar
+  sections = null,      // song charts and generative styles: [{ id, type, label, startBar, bars }] covering every bar
   markMode = false,     // tapping a bar starts / removes a section there instead of editing the chord
   onMarkBar,
 }) {
@@ -42,9 +42,10 @@ export function ChordProgressionEditor({
     for (const sec of sections ?? []) {
       for (let b = sec.startBar; b < sec.startBar + sec.bars; b++) {
         const first = b === sec.startBar
+        const short = sec.type === 'cycle' || sec.type === 'prechorus'
         out[b] = {
           tone: sec.type,
-          tag: first ? t(`backing.structure.types.${sec.type}`, { defaultValue: sec.label ?? sec.type }) : null,
+          tag: first ? t(`backing.structure.${short ? 'shortTypes' : 'types'}.${sec.type}`, { defaultValue: sec.label ?? sec.type }) : null,
           className: ` in-section${first ? ' section-start' : ''}${markMode ? ' marking' : ''}`,
         }
       }
@@ -106,7 +107,13 @@ export function ChordProgressionEditor({
               const beats = halves && !split ? cut : len
               // A part under half the bar shrinks with the bar's width (cqw), so a long name stays inside it.
               const fontSize = halves && beats * 2 < size ? `min(${sizeOf(name, true)}px, ${Math.floor((beats / size) * 180 / Math.max(2, name.length))}cqw)` : sizeOf(name, halves)
-              return <span key={i} className={split ? 'chord-half-btn' : 'chord-name'} style={{ fontSize, flexGrow: halves ? beats : undefined }}>{name}</span>
+              // Keep the full slash bass legible on narrow phones, even for a long chord quality.
+              const wrapBass = halves && name.length > 6 && name.includes('/')
+              return (
+                <span key={i} className={split ? 'chord-half-btn' : 'chord-name'} style={{ fontSize, flexGrow: halves ? beats : undefined }}>
+                  {wrapBass ? <>{name.slice(0, name.indexOf('/'))}<wbr />{name.slice(name.indexOf('/'))}</> : name}
+                </span>
+              )
             })}
             {level >= 2 && rows.map(({ from, to }) => (
               <span key={from} className="bar-row" style={{ gridTemplateColumns: `repeat(${to - from}, minmax(0, 1fr))` }}>

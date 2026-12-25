@@ -41,6 +41,12 @@ export function SongList({ songs, onSelect, query, onQuery, isFavorite, onFavori
                     {meta.map((m, k) => <React.Fragment key={k}>{k > 0 && ' · '}<bdi>{m}</bdi></React.Fragment>)}
                     {song.timeSignature !== '4/4' && <> · <bdi className="lib-item-ts">{song.timeSignature}</bdi></>}
                   </span>
+                  {song.arrangement?.songTitle && (
+                    <span className="lib-song-form" dir={i18n.dir()}>
+                      {t('common.bars', { count: song.barCount })} · {t(`backing.styles.${song.genre}`)} · {' '}
+                      {[...new Set(song.arrangement.sections.map(s => s.type))].map(type => t(`backing.structure.types.${type}`)).join(' · ')}
+                    </span>
+                  )}
                 </div>
               </div>
             </React.Fragment>

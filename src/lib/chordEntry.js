@@ -9,7 +9,7 @@ import { noteToPc } from '../constants/neckShapes.js'
 import { chordBeats } from '../utils/backingState.js'
 import { asMeter, barGrids } from './meter.js'
 
-export const MAX_BARS = 128
+export const MAX_BARS = 192
 
 const type = (label, quality, ...extensions) => ({ id: label, label, quality, extensions })
 /** One tap = a complete chord type. A row is a family; the first of each row is its plain form. */

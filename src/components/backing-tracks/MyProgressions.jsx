@@ -51,6 +51,7 @@ export function MyProgressions({ currentState, onLoadProgression, onLoadSong }) 
       meter: currentState.meter ?? null,
       key: { ...currentState.selectedKey },
       barCount: currentState.barCount,
+      ...(currentState.arrangement && { arrangement: currentState.arrangement }),
       createdAt: Date.now(),
     }, ...progressions])
     setSaveName('')

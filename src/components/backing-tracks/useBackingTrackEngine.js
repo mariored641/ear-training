@@ -2,7 +2,7 @@ import { chordBeats, validProgression, progressionBarCount } from '../../utils/b
 import { chordSpans } from '../../lib/arpeggioLookahead.js';
 import { chordDisplayName } from '../../utils/chordName.js';
 import { remeter } from '../../lib/chordEntry.js';
-import { clockRate, parseMeter } from '../../lib/meter.js';
+import { clockRate, meterId, parseMeter } from '../../lib/meter.js';
 import { chartMeter, normalMeter } from '../../data/styleMeters.js';
 import { countedStyle } from '../../lib/count-engine/session.js';
 import { playSong } from '../../lib/charts/songStyle.js';
@@ -1088,7 +1088,7 @@ export function useBackingTrackEngine() {
   const [sfStatus,           setSfStatus]             = useState('idle')
   const [sfMsg,              setSfMsg]                = useState('')
   const [selectedKey,        setSelectedKeyState]     = useState(restored.selectedKey)
-  // Song structure for generative styles (sections on the progression's bars — see gen-engine/arranger.js)
+  // Named song sections for the chart, also used as the plan for generative styles.
   const [arrangement,        setArrangementState]     = useState(restored.arrangement)
   const [currentSection,     setCurrentSection]       = useState(null)
   const [catalogVersion,     setCatalogVersion]       = useState(0)
@@ -1417,7 +1417,7 @@ export function useBackingTrackEngine() {
           ambientNotesRef.current = notes
           ambientBarIdxRef.current = idx
 
-          setCurrentBar(idx)
+          setCurrentBar(Math.floor(span.startBeat / beatsPerBarRef.current))
           setCurrentChordSymbol(oldChordToSymbol(chord))
 
           // Loop tracking — triggered when progression wraps around
@@ -1629,16 +1629,32 @@ export function useBackingTrackEngine() {
     engineRef.current?.setPlannedPasses(loopsOverrideRef.current ?? n)
   }, [])
 
+  const setArrangement = useCallback((plan) => {
+    const next = validArrangement(plan)
+    arrangementRef.current = next
+    setArrangementState(next)
+  }, [])
+
+  // A change in the form invalidates the positions printed on a song chart.
+  const clearSong = useCallback(() => {
+    if (arrangementRef.current?.songTitle) setArrangement(null)
+  }, [setArrangement])
+
   // ── Genre change ─────────────────────────────────────────────────────────────
   const setGenre = useCallback((newGenre) => {
     const wasPlaying = isOn()
     if (wasPlaying) stop(true)          // at once: the old style must not go on with the new instruments
 
-    switchMeter(newGenre, meterChoiceRef.current)
+    // A song owns its pulse and meter, even if both happen to match the old style's defaults.
+    const keepTempo = Boolean(arrangementRef.current?.songTitle)
+    const meter = keepTempo ? meterId(chartMeter(genreRef.current, meterChoiceRef.current)) : meterChoiceRef.current
+    switchMeter(newGenre, meter)
 
-    const bpm = GENRE_BPM[newGenre] ?? GENRE_DEFAULTS[newGenre]?.tempo ?? 120
-    setTempoState(bpm)
-    tempoRef.current = bpm
+    if (!keepTempo) {
+      const bpm = GENRE_BPM[newGenre] ?? GENRE_DEFAULTS[newGenre]?.tempo ?? 120
+      setTempoState(bpm)
+      tempoRef.current = bpm
+    }
 
     // Ambient genres have no .sty file — skip style preload and clear active style
     if (isAmbientGenre(newGenre)) {
@@ -1646,7 +1662,7 @@ export function useBackingTrackEngine() {
     } else {
       // Load the .sty in the background so the Mixer (and any other style-driven
       // UI) reflects the new genre's instruments without waiting for Play.
-      ensureStyle(newGenre).catch(err => console.warn('[setGenre] style preload failed', err))
+      ensureStyle(newGenre, { keepTempo }).catch(err => console.warn('[setGenre] style preload failed', err))
     }
 
     if (wasPlaying) playAgain()
@@ -1679,13 +1695,14 @@ export function useBackingTrackEngine() {
       presetChords = transposeChordProgression(presetChords, toPitch, root, type)
     }
 
+    clearSong()
     setChordsState(presetChords)
     chordsRef.current  = presetChords
     setBarCountState(newCount)
     barCountRef.current = newCount
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain])
+  }, [stop, playAgain, clearSong])
 
   // ── Bar count change ─────────────────────────────────────────────────────────
   const setBarCount = useCallback((newCount) => {
@@ -1702,13 +1719,14 @@ export function useBackingTrackEngine() {
       })),
     ]
 
+    clearSong()
     setChordsState(filled)
     chordsRef.current   = filled
     setBarCountState(newCount)
     barCountRef.current = newCount
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain])
+  }, [stop, playAgain, clearSong])
 
   // ── Load a song from the bank or from iReal Pro ──────────────────────────────
   // It brings its key, tempo and meter, and a style that suits it unless the current one does already.
@@ -1717,8 +1735,7 @@ export function useBackingTrackEngine() {
     if (wasPlaying) stop(true)
 
     const { genre: nextGenre, meter: nextMeter, tempo: nextTempo } = playSong(song, genreRef.current)
-    arrangementRef.current = null
-    setArrangementState(null)
+    setArrangement(song.arrangement)
     takeChart(nextGenre, nextMeter, song.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] })))
     setTempoState(nextTempo)
     tempoRef.current = nextTempo
@@ -1734,7 +1751,7 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain, ensureStyle, takeChart])
+  }, [stop, playAgain, ensureStyle, takeChart, setArrangement])
 
   // ── Load saved user progression ──────────────────────────────────────────────
   const loadSavedProgression = useCallback((prog) => {
@@ -1745,8 +1762,7 @@ export function useBackingTrackEngine() {
     takeChart(nextGenre, prog.meter ?? null, prog.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] })))
     if (!isAmbientGenre(nextGenre)) ensureStyle(nextGenre, { keepTempo: true }).catch(err => console.warn('[loadSavedProgression]', err))
 
-    arrangementRef.current = validArrangement(prog.arrangement)
-    setArrangementState(arrangementRef.current)
+    setArrangement(prog.arrangement)
 
     // Tempo
     if (prog.tempo) {
@@ -1763,12 +1779,13 @@ export function useBackingTrackEngine() {
     }
 
     if (wasPlaying) playAgain()
-  }, [stop, playAgain, ensureStyle, takeChart])
+  }, [stop, playAgain, ensureStyle, takeChart, setArrangement])
 
   // ── Load a lesson preset ("אלתור בהישג יד") ──────────────────────────────────
   // Fills genre, chords, tempo and key. Never starts playback (stops it if running).
   const loadLessonPreset = useCallback((preset) => {
     if (isOn()) stop(true)
+    clearSong()
     const newChords = preset.chords.map(c => ({ ...c, extensions: [...(c.extensions || [])] }))
     takeChart(preset.genre && preset.genre in GENRE_STYLES ? preset.genre : genreRef.current, null, newChords)
     if (preset.tempo) {
@@ -1785,7 +1802,7 @@ export function useBackingTrackEngine() {
     if (!isAmbientGenre(genreRef.current)) {
       ensureStyle(genreRef.current, { keepTempo: true }).catch(err => console.warn('[loadLessonPreset] style preload failed', err))
     }
-  }, [stop, ensureStyle, takeChart])
+  }, [stop, ensureStyle, takeChart, clearSong])
 
   // Another key or an edited chord in mid-song: the band takes it over at the next bar, without restarting its phrase.
   useEffect(() => {
@@ -1816,10 +1833,11 @@ export function useBackingTrackEngine() {
     setChordsState(newChords)
     chordsRef.current  = newChords
     const count = progressionBarCount(newChords, beatsPerBarRef.current)
+    if (count !== barCountRef.current) clearSong()
     setBarCountState(count)
     barCountRef.current = count
     if (restart) playAgain()
-  }, [stop, playAgain])
+  }, [stop, playAgain, clearSong])
 
   // ── Preview chord (plays on SoundFont piano channel) ─────────────────────────
   const previewChord = useCallback(async (chord) => {
@@ -1866,14 +1884,6 @@ export function useBackingTrackEngine() {
       }
       return next
     })
-  }, [])
-
-  // ── Arrangement (generative styles) ──────────────────────────────────────────
-  // Takes effect on the next play (the arranger plans the whole song up front).
-  const setArrangement = useCallback((plan) => {
-    const next = validArrangement(plan)
-    arrangementRef.current = next
-    setArrangementState(next)
   }, [])
 
   // ── Practice config ──────────────────────────────────────────────────────────
