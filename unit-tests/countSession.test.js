@@ -100,10 +100,10 @@ test('counting rules: every count of every feel fits its bar', () => {
 
 test('a song finds its band, its meter and its tempo', () => {
   const at = (song, current = 'rock_classic') => playSong({ timeSignature: '4/4', ...song }, current)
-  assert.deepEqual(at({ style: 'Medium Swing' }), { genre: 'jazz_cool', meter: null, tempo: 140 })
-  assert.equal(at({ style: 'Medium Swing' }, 'jazz_gypsy').genre, 'jazz_gypsy')
-  assert.equal(at({ style: 'Up Tempo Swing', tempo: 240 }).genre, 'jazz_bebop')
-  assert.deepEqual(at({ style: 'Jazz Waltz', timeSignature: '3/4', tempo: 150 }), { genre: 'jazz_waltz', meter: null, tempo: 150 })
+  assert.deepEqual(at({ style: 'Medium Swing' }), { genre: 'jazz_medium', meter: null, tempo: 140 })
+  assert.equal(at({ style: 'Medium Swing' }, 'jazz_hot_club').genre, 'jazz_hot_club')
+  assert.equal(at({ style: 'Up Tempo Swing', tempo: 240 }).genre, 'jazz_medium')
+  assert.deepEqual(at({ style: 'Jazz Waltz', timeSignature: '3/4', tempo: 150 }), { genre: 'jazz_trio_waltz', meter: null, tempo: 150 })
   assert.deepEqual(at({ feel: 'swing', timeSignature: '5/4', tempo: 170 }), { genre: 'latin_54', meter: null, tempo: 170 })
   assert.equal(at({ style: 'Even 8ths', timeSignature: '7/4' }).meter, '4+3/4')
   assert.deepEqual(at({ genre: 'blues_british', timeSignature: '7/4', tempo: 122 }), { genre: 'blues_british', meter: '4+3/4', tempo: 122 })

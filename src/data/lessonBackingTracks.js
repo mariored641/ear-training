@@ -234,14 +234,14 @@ add('amg7-latin', 'am-g7', 'amg7_4', A_MINOR, 'latin_samba2', yt('K1AMW6RMqOs', 
 add('amg7-bossa', 'am-g7', 'amg7_4', A_MINOR, 'latin_fastbossa', yt('aV2WwP9lPBE', 'Am G7 - Bossa', 4, 30))
 add('amg7-pop', 'am-g7', 'amg7_8', A_MINOR, 'rock_southern', yt('NtltzDOS-vA', 'Am G7 - Pop Groove - just A part', 8, 30))
 add('amg7-rock-a', 'am-g7', 'amg7_8', A_MINOR, 'rock_gallop', yt('ltNkY689lWo', 'Am G7 - Rock - just A part', 8, 40))
-add('amg7-jazz', 'am-g7', 'amg7_16', A_MINOR, 'jazz_cool', yt('mdMnJsp9D6Q', 'Am G7 - jazz', 16, 8))
+add('amg7-jazz', 'am-g7', 'amg7_16', A_MINOR, 'jazz_organ', yt('mdMnJsp9D6Q', 'Am G7 - jazz', 16, 8))
 add('amg7-rock', 'am-g7', 'amg7_16', A_MINOR, 'rock_classic', yt('bFeBdPQOhmc', 'Am G7 - 1 - rock', 16, 8))
 add('amg7-blues', 'am-g7', 'amg7_16', A_MINOR, 'blues_minor', yt('w2_5wVL4I8c', 'Am G7 - 1 - blues', 16, 8))
 add('amg7-country', 'am-g7', 'amg7_16', A_MINOR, 'country_nashville', yt('1mZxzUTpEOM', 'Am G7 - 1 - country ballad', 16, 8))
 add('amg7-punk', 'am-g7', 'amg7_24', A_MINOR, 'rock_strip', yt('CVbakqNZVhY', 'Am G7 - 2 - punk rock ballad', 24, 6))
 
 // C–G7 from Mario's videos (lessons 8, 12)
-add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_swing', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
+add('cg7-jazz', 'c-g7', 'cg7_16', C_MAJOR, 'jazz_medium', yt('ZcJW8oGvbZY', 'C G7 - Jazz', 16, 8))
 add('cg7-rockballad', 'c-g7', 'cg7_16', C_MAJOR, 'rock_power_ballad', yt('dxOLtSksx78', 'C-G7 - Rock Ballad', 16, 8))
 add('cg7-blues', 'c-g7', 'cg7_16', C_MAJOR, 'blues_british', yt('OZv8I5ZpWSc', 'C-G7 - Blues', 16, 8))
 add('cg7-country', 'c-g7', 'cg7_16', C_MAJOR, 'country_highway', yt('6KYPosn775M', 'C-G7 - Country', 16, 8))
@@ -288,7 +288,7 @@ MINOR_BLUES.forEach(([k, vid, title], i) => {
 // C–F–G (lesson 5; reused in 8, 10)
 add('cfg-rock', 'c-f-g', 'cgfc', C_MAJOR, 'rock_strip', yt('csvL9jF5bmI', 'C F G - Rock', 4, 30))
 add('cfg-spanish', 'c-f-g', 'cgfc', C_MAJOR, 'latin_chacha', yt('zAnirdGcRK8', 'C F G - Spanish dance', 4, 20))
-add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_cool', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
+add('cfg-jazz', 'c-f-g', 'cfg_jazz32', C_MAJOR, 'jazz_medium', yt('bJIzn4PyYCo', 'C F G - jazz, quick changes', 32, 3))
 add('cfg-blues', 'c-f-g', 'cfg_blues8', C_MAJOR, 'blues_british', yt('G77JfJySBm4', 'C F G - simple, blues', 8, 20))
 add('cfg-country', 'c-f-g', 'cfgc', C_MAJOR, 'country_freight', yt('SkOPAqf2BbM', 'C F G - simple, country', 4, 30))
 add('cfg-pop', 'c-f-g', 'cfgc', C_MAJOR, 'rock_southern', SUGGESTED)
@@ -309,10 +309,10 @@ add('cam-slowblues', 'c-am-chords', 'slow_c_am_24', C_MAJOR, 'blues_twelve', yt(
 add('cam-pop', 'c-am-chords', 'pop_c_am_f_g', C_MAJOR, 'blues_british', SUGGESTED)
 
 // Lesson 11 — 7th chords (no source tracks; all new)
-add('sevenths-jazz', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_cool', SUGGESTED)
+add('sevenths-jazz', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_medium', SUGGESTED)
 add('sevenths-bossa', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'latin_bossa', SUGGESTED)
 add('sevenths-ballad', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'rock_power_ballad', SUGGESTED)
-add('sevenths-gospel', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_gospel', SUGGESTED)
+add('sevenths-gospel', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'jazz_organ', SUGGESTED)
 add('sevenths-funk', 'sevenths', 'i_vi_ii_v', C_MAJOR, 'blues_chicago', SUGGESTED)
 
 export const TRACKS = T

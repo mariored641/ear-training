@@ -1373,7 +1373,6 @@ const en = {
       original: 'Original chords',
     },
     genreCategories: {
-      jazzLegacy: 'Jazz · Previous styles',
       jazz: 'Jazz',
       latin: 'World',
       blues: 'Blues',

@@ -62,5 +62,5 @@ test('all lesson arrangements load, play two full passes and render each new ban
     }
     return bands.size;
   });
-  expect(rendered).toBe(13);
+  expect(rendered).toBe(15);
 });

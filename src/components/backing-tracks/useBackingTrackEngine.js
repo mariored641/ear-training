@@ -19,7 +19,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { BackingTrackEngine }  from '../../lib/style-engine/BackingTrackEngine'
 import { loadStyleById, loadGenIndex, isGenerativeId, loadTemplateIndex, isTemplateId } from '../../lib/style-engine/StyleLoader'
 import { genStyleChannels }    from '../../lib/gen-engine/schema.js'
-import { GENRE_CATALOG } from '../../data/backingStyleCatalog.js'
+import { GENRE_CATALOG, JAZZ_REPLACEMENTS } from '../../data/backingStyleCatalog.js'
 import { lessonPreset } from '../../data/lessonBackingTracks.js'
 import { BAND_STYLES } from '../../lib/band/styles.js'
 import { hasTrackMix, templateChannels } from '../../lib/template-engine/schema.js'
@@ -48,11 +48,8 @@ export { GENRE_CATALOG }
  * the style that replaces them. Used to restore saved state. See docs/style-curation.md.
  */
 export const REMOVED_STYLE_ALIASES = {
-  jazz_bossa: 'latin_bossa', // audition save, keep bossa in World
-  jazz_club: 'jazz_cool',
-  jazz_ballad: 'rock_power_ballad',
-  jazz_bigband: 'jazz_swing',
-  blues_gospel: 'jazz_gospel',
+  ...JAZZ_REPLACEMENTS,
+  blues_gospel: 'jazz_organ',
   blues_simple: 'blues_chicago',
   blues_koolfunk: 'blues_texas',
   blues_soul: 'blues_minor',
@@ -83,7 +80,7 @@ export const REMOVED_STYLE_ALIASES = {
   country_90sgpop: 'country_highway',
   country_shuffle: 'country_western',
   // Keep three beats per bar and the user's tempo on personal waltz charts.
-  country_waltz: 'jazz_waltz',
+  country_waltz: 'jazz_trio_waltz',
 }
 
 // ─── Flat maps built from catalog ─────────────────────────────────────────────
@@ -1005,6 +1002,13 @@ export const DEFAULT_VOLUMES = {
 const DEFAULT_GENRE     = 'jazz_medium'
 const DEFAULT_BAR_COUNT = 4
 
+// The previous lesson defaults are also used to distinguish a custom tempo
+// from one that should move to the new arrangement's default.
+const previousJazzLessonStyle = {
+  'amg7-jazz': 'jazz_cool', 'cg7-jazz': 'jazz_swing', 'cfg-jazz': 'jazz_cool',
+  'sevenths-jazz': 'jazz_cool', 'sevenths-gospel': 'jazz_gospel',
+}
+
 function initialBackingState() {
   const hadSave = hasLastState('backing-tracks')
   const fallback = {
@@ -1024,7 +1028,10 @@ function initialBackingState() {
     const { value } = readLastState('backing-lessons.loaded', 1, { value: null })
     const match = /^L(\d+)-([^~]+)/.exec(value)
     const preset = match && lessonPreset(Number(match[1]), match[2])
-    if (saved.genre !== 'country_waltz' && preset && BAND_STYLES.some(s => s.id === preset.genre)) {
+    const matchesLesson = Object.hasOwn(JAZZ_REPLACEMENTS, saved.genre)
+      ? previousJazzLessonStyle[preset?.track.id] === saved.genre
+      : saved.genre !== 'country_waltz'
+    if (matchesLesson && preset && BAND_STYLES.some(s => s.id === preset.genre)) {
       if (saved.tempo === GENRE_DEFAULTS[saved.genre]?.tempo) saved.tempo = preset.tempo
       saved.genre = preset.genre
     } else {

@@ -1390,7 +1390,6 @@ const he = {
       original: 'האקורדים המקוריים',
     },
     genreCategories: {
-      jazzLegacy: 'ג׳אז · סגנונות קודמים',
       jazz: 'ג׳אז',
       latin: 'עולם',
       blues: 'בלוז',

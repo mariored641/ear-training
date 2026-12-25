@@ -6,6 +6,8 @@ test.setTimeout(90000)
 
 test('country picker: five bands, separate example, mixer, live signal after count-in and stop', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
+  // A hot-reloaded dev server can serve the player with a versioned URL.
+  const player = page.waitForRequest(r => new URL(r.url()).pathname === '/src/lib/soundfont/SoundFontPlayer.js')
   await page.goto('/backing-tracks')
   const chart = page.locator('.chord-bar-btn')
   await expect(chart.first()).toBeVisible()
@@ -27,13 +29,14 @@ test('country picker: five bands, separate example, mixer, live signal after cou
     await page.locator('.ps-play').click()
     await expect(page.locator('.ps-play.playing')).toBeVisible()
     await page.waitForTimeout(240000 / style.tempo + 550)
-    await expect.poll(() => page.evaluate(async () => {
-      const { getAnalyser } = await import('/src/lib/soundfont/SoundFontPlayer.js')
+    const playerURL = (await player).url()
+    await expect.poll(() => page.evaluate(async url => {
+      const { getAnalyser } = await import(url)
       const a = getAnalyser()
       const pcm = new Float32Array(a.fftSize)
       a.getFloatTimeDomainData(pcm)
       return Math.max(...pcm.map(Math.abs))
-    })).toBeGreaterThan(0.005)
+    }, playerURL)).toBeGreaterThan(0.005)
     await page.locator('.ps-play').click()
     await expect(page.locator('.ps-play.playing')).toHaveCount(0)
   }

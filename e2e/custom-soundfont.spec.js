@@ -4,10 +4,10 @@ import { drumKitFor } from '../src/constants/drumKits.js'
 
 // One style per drum kit, the upright piano (blues) and both amplifier guitars.
 // ALL_STYLES=1 plays the whole catalogue (about five minutes).
-const SAMPLE = ['jazz_swing', 'jazz_bebop', 'latin_mambo', 'rock_strip', 'blues_chicago', 'tpl_dreamy_d_mixo']
+const SAMPLE = ['jazz_medium', 'jazz_brushes', 'latin_mambo', 'rock_strip', 'blues_chicago', 'tpl_dreamy_d_mixo']
 const catalogue = GENRE_CATALOG.flatMap(c => c.subtypes).filter(s => !s.id.startsWith('ambient_'))
 const styles = process.env.ALL_STYLES ? catalogue : catalogue.filter(s => SAMPLE.includes(s.id))
-const ALSO = { blues_chicago: ['000-003'], rock_strip: ['000-029', '000-030'], tpl_dreamy_d_mixo: ['000-029', '000-030'], jazz_swing: ['000-000', '000-032'] }
+const ALSO = { blues_chicago: ['000-003'], rock_strip: ['000-029', '000-030'], tpl_dreamy_d_mixo: ['000-029', '000-030'], jazz_medium: ['000-000', '000-032'] }
 const CEILING = 10 ** (-0.9 / 20)            // the master bus never passes -1 dBFS
 
 test('custom library: every style plays its own instruments through the master bus, without clipping', async ({ page }) => {
@@ -55,7 +55,7 @@ test('custom library: every style plays its own instruments through the master b
     expect(peak, `${style.id} does not clip`).toBeLessThan(CEILING)
     const kit = `128-${String(drumKitFor(style.id).program).padStart(3, '0')}`
     for (const file of [kit, ...(ALSO[style.id] ?? [])]) {
-      if (style.id === 'country_bluegrass') break                     // no drums
+      if (style.id === 'country_bluegrass' || style.id === 'jazz_hot_club') break                     // no drums
       expect([...paths].some(p => p.endsWith(`/${file}.sf3`)), `${style.id} loads ${file}`).toBe(true)
     }
     // A second press while the ending plays stops at once.
@@ -288,7 +288,7 @@ test('trying style after style does not pile up instruments, and an earlier styl
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20000 })
     expect(peak, `${label} sounds`).toBeGreaterThan(0.05)
   }
-  for (const label of ['Sunset Strip', 'Mambo', 'Bluegrass', 'Bebop', 'Sunset Strip']) await play(label)
+  for (const label of ['Sunset Strip', 'Mambo', 'Bluegrass', 'Medium Swing', 'Sunset Strip']) await play(label)
   const { load, unload } = await page.evaluate(() => window.testLoads)
   console.log('instruments loaded', load, 'and let go', unload)
   expect(unload).toBeGreaterThan(0)

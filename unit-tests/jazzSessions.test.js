@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GENRE_CATALOG } from '../src/data/backingStyleCatalog.js'
-import { LESSONS, TRACKS_BY_ID, lessonPresetVariants, exportPlanFor } from '../src/data/lessonBackingTracks.js'
+import { GENRE_CATALOG, JAZZ_REPLACEMENTS, CATALOG_BY_ID } from '../src/data/backingStyleCatalog.js'
+import { LESSONS, lessonPresetVariants } from '../src/data/lessonBackingTracks.js'
 import { bandStyle, BAND_STYLES } from '../src/lib/band/styles.js'
 import { BandSession } from '../src/lib/band/session.js'
 import { OfflineEngine, renderPerformance } from '../scripts/lib/offline-engine.mjs'
@@ -90,22 +90,23 @@ test('one bar, beginner changes, live edits, slash chords, a 12-bar form and a r
   }
 })
 
-// Exercise a future migration without writing to the lesson catalogue or to personal saves.
-const trial = {
+const assignments = {
   'amg7-jazz': 'jazz_organ', 'cg7-jazz': 'jazz_medium', 'cfg-jazz': 'jazz_medium',
   'sevenths-jazz': 'jazz_medium', 'sevenths-gospel': 'jazz_organ',
 }
-test('all existing jazz lesson variants still resolve and the trial arrangements fit a lesson export', async () => {
-  const legacy = new Set(GENRE_CATALOG.find(c => c.category === 'jazzLegacy').subtypes.map(s => s.id))
+test('all 14 jazz lesson variants use the approved arrangements and fit a lesson export', async () => {
+  for (const [old, target] of Object.entries(JAZZ_REPLACEMENTS)) {
+    assert.ok(!CATALOG_BY_ID[old] && CATALOG_BY_ID[target], old)
+    assert.equal(playSong({ genre: old, tempo: 81 }).genre, target)
+  }
   const ids = new Set()
-  for (const { n, items } of LESSONS) for (const { trackId, neck } of items) {
+  for (const { n, items } of LESSONS) for (const { trackId } of items) {
     for (const p of lessonPresetVariants(n, trackId)) {
-      if (!legacy.has(p.genre)) continue
-      const style = bandStyle(trial[trackId])
-      assert.ok(style, p.id)
-      const track = { ...TRACKS_BY_ID[trackId], genre: style.id, tempo: style.tempo }
-      const plan = exportPlanFor(track, neck, p.variantId)
-      assert.deepEqual(plan.views, p.plan.views)
+      if (!p.genre.startsWith('jazz_')) continue
+      assert.equal(p.genre, assignments[trackId], p.id)
+      const style = bandStyle(p.genre)
+      assert.equal(p.tempo, style.tempo, p.id)
+      const plan = p.plan
       const progression = p.chords.map(c => ({ symbol: oldChordToSymbol(c), beats: c.beats ?? 4 }))
       const run = await renderPerformance({ style, progression, passes: plan.repetitions, seed: 113 })
       assert.ok(run.duration >= 300 && run.duration <= 600, p.id)
@@ -159,5 +160,44 @@ test('waltz: three clicks, three beats per bar, no drift on repeated splits', as
   assert.equal(run.bars.length, 18)
   for (const [i, bar] of run.bars.entries()) {
     assert.ok(Math.abs(bar.time - i * 180 / style.tempo) < 0.001)
+  }
+})
+
+test('jazz tempo changes keep the beat, the bass pitches and the ending in sync', async () => {
+  for (const style of jazz) {
+    const n = parseInt(style.timeSignature)
+    const chart = parseChart('D/F# | Em C | G7 | C', n)
+    const tempos = [20, 40, Math.round(style.tempo * 0.75), style.tempo, Math.round(style.tempo * 1.25), 260, 300]
+    const e = new OfflineEngine()
+    e.setStyle(style)
+    e.setChordProgression(chart)
+    e.setPlannedPasses(tempos.length)
+    e.setTempo(tempos[0])
+    await e.play()
+    let t = 0
+    // Change speed inside the second bar, then check the next downbeat
+    // and all subsequent beats against an independent running clock.
+    for (let i = 0; i < (4 * tempos.length + 2) * n; i++) {
+      const pass = Math.max(0, Math.floor((i - 2*n - 1) / (4*n)) + 1)
+      const tempo = tempos[Math.min(tempos.length - 1, pass)]
+      if (e.clock.tempo !== tempo) e.setTempo(tempo)
+      assert.ok(e.clock.tick(), style.id)
+      const beat = e.clock.beats.at(-1)
+      assert.ok(Math.abs(beat.time - t) < 1e-7, style.id)
+      assert.equal(beat.beat, i % n)
+      assert.equal(beat.dur, 60 / tempo)
+      t += 60 / tempo
+    }
+    assert.equal(e.clock.tick(), false)
+    assert.ok(e.events.every(x => x.off > x.on && Number.isFinite(x.off)), style.id)
+    const bass = e.events.filter(x => x.ch === 1)
+    for (let round = 0; round < tempos.length; round++) {
+      for (const [offset, root] of [[0, 6], [n, 4], [n+2, 0], [2*n, 7], [3*n, 0]]) {
+        const at = e.clock.beats[(1 + 4*round) * n + offset].time
+        const hit = bass.find(x => x.on >= at - 1e-6)
+        assert.equal(hit.pitch % 12, root, style.id)
+        assert.ok(hit.on - at < 0.08, style.id)
+      }
+    }
   }
 })

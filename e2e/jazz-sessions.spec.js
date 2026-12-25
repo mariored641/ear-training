@@ -4,7 +4,7 @@ import { BAND_STYLES } from '../src/lib/band/styles.js'
 const bands = BAND_STYLES.filter(s => s.family === 'jazz')
 test.setTimeout(180000)
 
-test('jazz audition: switch without rewriting changes, load the example, mix, listen and restore', async ({ page }) => {
+test('jazz: switch without rewriting changes, load the example, mix, listen and restore', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ear-training:language', 'en'))
   // Vite can add a timestamp after a hot update. Use the very same module
   // instance that owns the live audio graph, even on a reused dev server.
@@ -45,6 +45,17 @@ test('jazz audition: switch without rewriting changes, load the example, mix, li
       a.getFloatTimeDomainData(samples)
       return Math.max(...samples.map(Math.abs))
     }, playerURL)).toBeGreaterThan(0.005)
+    const tempo = page.getByTestId('ps-tempo-chip')
+    await tempo.click()
+    const slider = page.locator('input.ps-slider[min="40"][max="260"]')
+    for (const ratio of [0.75, 1.25]) {
+      const bpm = Math.round(style.tempo * ratio)
+      await slider.fill(String(bpm))
+      await expect(tempo).toHaveText(bpm + ' bpm')
+      await page.waitForTimeout(60000 / bpm + 100)
+      await expect(page.locator('.ps-play.playing')).toBeVisible()
+    }
+    await tempo.click()
     await page.locator('.ps-play').click()
     await expect(page.locator('.ps-play.playing')).toHaveCount(0)
   }
@@ -83,4 +94,27 @@ test('each jazz band exports the same edits over two rounds and a single ending'
   expect(results).toEqual(bands.map(s => ({
     id: s.id, roots: [7, 6, 4, 0, 2, 7, 6], channels: s.tracks.map(t => t.channel).sort(), beats: 8 * parseInt(s.timeSignature), ending: parseInt(s.timeSignature),
   })))
+})
+
+test('old jazz lessons restore by track, preserving personal tempos and waltzes', async ({ page }) => {
+  await page.goto('/')
+  for (const [genre, tempo, label, bpm] of [
+    ['jazz_cool', 126, 'Soul Jazz Organ', 92],
+    ['jazz_cool', 81, 'Soul Jazz Organ', 81],
+    ['jazz_waltz', 79, 'Jazz Waltz Trio', 79],
+    ['jazz_gypsy', 177, 'Gypsy Swing', 177],
+  ]) {
+    await page.evaluate(async ({ genre, tempo }) => {
+      const { lessonPreset } = await import('/src/data/lessonBackingTracks.js')
+      const preset = lessonPreset(8, 'amg7-jazz', 'rotate')
+      const save = (key, data) => localStorage.setItem('et.state.v1.' + key, JSON.stringify({ v: 1, data }))
+      localStorage.setItem('ear-training:language', 'en')
+      save('backing-lessons.loaded', { value: preset.id })
+      save('backing-tracks', { genre, tempo, chords: preset.chords, selectedKey: preset.key, barCount: 16 })
+    }, { genre, tempo })
+    await page.goto('/backing-tracks')
+    await expect(page.getByTestId('ps-style-chip')).toContainText(label)
+    await expect(page.getByTestId('ps-tempo-chip')).toHaveText(bpm + ' bpm')
+    await page.goto('/')
+  }
 })

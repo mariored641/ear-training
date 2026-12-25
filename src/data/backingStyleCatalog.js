@@ -5,27 +5,20 @@ import { BAND_STYLES } from '../lib/band/styles.js'
 const bandEntries = family => BAND_STYLES.filter(s => s.family === family)
   .map(({ id, label, tempo }) => ({ id, label, bpm: tempo, human: family }))
 
+// Shared by saved songs, progressions and the last player session.
+export const JAZZ_REPLACEMENTS = {
+  jazz_swing: 'jazz_medium', jazz_cool: 'jazz_medium', jazz_bebop: 'jazz_medium',
+  jazz_waltz: 'jazz_trio_waltz', jazz_gypsy: 'jazz_hot_club', jazz_gospel: 'jazz_organ',
+  jazz_club: 'jazz_medium', jazz_ballad: 'jazz_brushes', jazz_bigband: 'jazz_medium',
+  jazz_bossa: 'latin_bossa',
+}
+
 export const GENRE_CATALOG = [
   {
     category: 'jazz',
     label: 'Jazz',
     icon: '🎷',
     subtypes: bandEntries('jazz'),
-  },
-  {
-    // Audition only: lessons, the chart bank and personal saves keep their IDs.
-    category: 'jazzLegacy',
-    family: 'jazz',
-    label: 'Jazz · Previous styles',
-    icon: '🎷',
-    subtypes: [
-      { id: 'jazz_swing',   label: 'Jazz Swing',       bpm: 184, sty: '/styles-appdata/Yamaha/Jazzvocal.s264.sty',        human: 'jazz' },
-      { id: 'jazz_cool',    label: 'LA Cool Swing',    bpm: 126, sty: '/styles/Swing&Jazz/LACoolSwing.STY',               human: 'jazz' },
-      { id: 'jazz_waltz',   label: 'Jazz Waltz',  bpm: 86, sty: '/styles-appdata/Yamaha/JazzWaltzFast.S499.sty',    human: 'jazz' },
-      { id: 'jazz_bebop',   label: 'Bebop',            bpm: 240, sty: '/styles/Swing&Jazz/Bebop.S468.sst',                human: 'jazz' },
-      { id: 'jazz_gypsy',   label: 'Gypsy Swing',      bpm: 232, sty: '/styles/Swing&Jazz/GypsySwing.S173.prs',           human: 'jazz' },
-      { id: 'jazz_gospel',  label: 'Gospel Swing',     bpm: 110, sty: '/styles/Swing&Jazz/GospelSwing.S046.sst',          human: 'jazz' },
-    ],
   },
   {
     category: 'latin',
