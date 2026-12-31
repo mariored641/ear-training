@@ -25,6 +25,31 @@ const spec = JSON.parse(fs.readFileSync(path.join(SRC, 'spec.json'), 'utf8'))
 const midi = readMidi(fs.readFileSync(path.join(SRC, spec.midi)))
 const style = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'styles-native', 'tpl', `${spec.id}.json`), 'utf8'))
 
+test('Epic Ballad: both verses and the 3+1 chorus changes survive playback', async () => {
+  const dir = path.join(ROOT, 'templates', 'epic_d_minor')
+  const chartSpec = JSON.parse(fs.readFileSync(path.join(dir, 'spec.json'), 'utf8'))
+  const source = readMidi(fs.readFileSync(path.join(dir, chartSpec.midi)))
+  const ballad = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'styles-native', 'tpl', `${chartSpec.id}.json`), 'utf8'))
+  assert.deepEqual(buildTemplate(source, chartSpec), ballad)
+  assert.deepEqual(validateTemplate(ballad).errors, [])
+  const rt = roundTrip(ballad, source)
+  assert.deepEqual(rt.mismatches, [])
+  assert.equal(rt.matched, 1138)
+  assert.equal(ballad.bars, 32)
+  const perf = await renderPerformance({ style: ballad, progression: ballad.chart, tempo: 60, passes: 2, countIn: false })
+  const bass = perf.events.filter(e => e.ch === 1)
+  const bassAt = sec => bass.find(e => Math.abs(e.on - sec) < 0.001)?.pitch
+  for (const start of [0, 128]) {
+    assert.equal(bassAt(start), 38)
+    assert.equal(bassAt(start + 32), 38)
+    for (const bar of [19, 23, 27]) {
+      assert.equal(bassAt(start + bar * 4), 38)
+      assert.equal(bassAt(start + bar * 4 + 3), 36)
+    }
+  }
+})
+
+
 /** Play `passes` passes of a chart (no ending). Returns the bars. */
 function play(progression, passes = 1) {
   const s = new TemplateSession({ style, progression, beatsPerBar: 4, passes })

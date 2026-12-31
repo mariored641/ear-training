@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { readLastState, writeLastState, useRemember, usePersistentState } from '../../utils/lastState'
 import { sanitizeSettings, DEFAULT_SETTINGS } from '../../lib/video-export/exportPlan.js'
 import { useTranslation } from 'react-i18next'
+import { CATALOG_BY_ID } from '../../data/backingStyleCatalog.js'
 import { useBackingTrackEngine, GENRE_CATALOG, GENRE_BPM, templateOriginalPreset } from './useBackingTrackEngine.js'
 import { ChordProgressionEditor } from './ChordProgressionEditor.jsx'
 import { Mixer }                  from './Mixer.jsx'
@@ -422,7 +423,8 @@ export function BackingPlayer({ hideFretboard = false, headerSlot = null } = {})
         />
       )}
 
-      {!chart && activeStyle?.id === genre && (isTemplate || (activeStyle.kind === 'band' && !loadedLessonId)) && (
+      {!chart && activeStyle?.id === genre && CATALOG_BY_ID[genre]?.showOriginalChords !== false &&
+        (isTemplate || (activeStyle.kind === 'band' && !loadedLessonId)) && (
         <div className="bp-template-strip">
           <span className="bp-template-info">
             {activeStyle.kind === 'band'

@@ -1,0 +1,179 @@
+{
+  "id": "tpl_epic_d_minor",
+  "name": "Epic Ballad",
+  "family": "rock",
+  "midi": "loop.mid",
+  "chart": [
+    {
+      "symbol": "Dm",
+      "beats": 4
+    },
+    {
+      "symbol": "Am",
+      "beats": 4
+    },
+    {
+      "symbol": "C",
+      "beats": 4
+    },
+    {
+      "symbol": "G",
+      "beats": 4
+    },
+    {
+      "symbol": "Bb",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "Asus4",
+      "beats": 4
+    },
+    {
+      "symbol": "Dm",
+      "beats": 4
+    },
+    {
+      "symbol": "Am",
+      "beats": 4
+    },
+    {
+      "symbol": "C",
+      "beats": 4
+    },
+    {
+      "symbol": "G",
+      "beats": 4
+    },
+    {
+      "symbol": "Bb",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "Asus4",
+      "beats": 4
+    },
+    {
+      "symbol": "Bb5",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "D5",
+      "beats": 3
+    },
+    {
+      "symbol": "C5",
+      "beats": 1
+    },
+    {
+      "symbol": "Bb5",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "D5",
+      "beats": 3
+    },
+    {
+      "symbol": "C5",
+      "beats": 1
+    },
+    {
+      "symbol": "Bb5",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "D5",
+      "beats": 3
+    },
+    {
+      "symbol": "C5",
+      "beats": 1
+    },
+    {
+      "symbol": "Bb5",
+      "beats": 4
+    },
+    {
+      "symbol": "F",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    },
+    {
+      "symbol": "A",
+      "beats": 4
+    }
+  ],
+  "sections": [
+    {
+      "name": "Verse 1",
+      "startBar": 0,
+      "bars": 8
+    },
+    {
+      "name": "Verse 2",
+      "startBar": 8,
+      "bars": 8
+    },
+    {
+      "name": "Chorus",
+      "startBar": 16,
+      "bars": 12
+    },
+    {
+      "name": "Turnaround",
+      "startBar": 28,
+      "bars": 4
+    }
+  ],
+  "ending": {
+    "bars": [
+      0
+    ]
+  },
+  "provenance": {
+    "source": "Superior Jam Tracks - Epic Melodic Ballad Guitar Backing Track in D Minor (nUtqQi4GmqA), user-provided recording",
+    "chart": "On-screen chart and bass changes. 33.65-161.65 s, 60 BPM. Parts transcribed by ear and spectral analysis, approximate voicings and dynamics."
+  }
+}

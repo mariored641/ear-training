@@ -45,6 +45,7 @@ export const STYLE_TRIM_DB = Object.freeze({
   rock_southern: 3.7,
   rock_strip: 3.8,
   tpl_dreamy_d_mixo: 2.9,
+  tpl_epic_d_minor: 3.2,
 })
 
 /**

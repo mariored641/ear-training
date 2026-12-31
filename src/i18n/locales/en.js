@@ -1386,6 +1386,7 @@ const en = {
     },
     styles: {
       tpl_dreamy_d_mixo: 'Dreamy Mixolydian Rock',
+      tpl_epic_d_minor: 'Epic Ballad',
       jazz_medium: 'Medium Swing',
       jazz_brushes: 'Jazz Ballad',
       jazz_trio_waltz: 'Jazz Waltz Trio',

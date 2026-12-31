@@ -839,7 +839,7 @@ const SYMBOL_SUFFIXES = [
   ['maj9', 'major', ['maj7', '9']], ['maj7', 'major', ['maj7']], ['add9', 'major', ['add9']],
   ['m7b5', 'halfDim', []], ['dim7', 'diminished', ['7']], ['dim', 'diminished', []], ['aug', 'augmented', []],
   ['m9', 'minor', ['7', '9']], ['m11', 'minor', ['7', '11']], ['m7', 'minor', ['7']], ['madd9', 'minor', ['add9']], ['m', 'minor', []],
-  ['7sus4', 'sus4', ['7']], ['sus4', 'sus4', []], ['sus2', 'sus2', []],
+  ['7sus4', 'sus4', ['7']], ['sus4', 'sus4', []], ['sus2', 'sus2', []], ['5', 'power', []],
   ['13', 'major', ['7', '13']], ['9', 'major', ['7', '9']], ['7#9', 'major', ['7', '#9']], ['7b9', 'major', ['7', 'b9']], ['7', 'major', ['7']], ['', 'major', []],
 ]
 

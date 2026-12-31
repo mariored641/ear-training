@@ -233,6 +233,156 @@
           "beats": 4
         }
       ]
+    },
+    {
+      "id": "tpl_epic_d_minor",
+      "label": "Epic Ballad",
+      "family": "rock",
+      "tempo": 60,
+      "path": "tpl/tpl_epic_d_minor.json",
+      "bars": 32,
+      "chart": [
+        {
+          "symbol": "Dm",
+          "beats": 4
+        },
+        {
+          "symbol": "Am",
+          "beats": 4
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "G",
+          "beats": 4
+        },
+        {
+          "symbol": "Bb",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "Asus4",
+          "beats": 4
+        },
+        {
+          "symbol": "Dm",
+          "beats": 4
+        },
+        {
+          "symbol": "Am",
+          "beats": 4
+        },
+        {
+          "symbol": "C",
+          "beats": 4
+        },
+        {
+          "symbol": "G",
+          "beats": 4
+        },
+        {
+          "symbol": "Bb",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "Asus4",
+          "beats": 4
+        },
+        {
+          "symbol": "Bb5",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "D5",
+          "beats": 3
+        },
+        {
+          "symbol": "C5",
+          "beats": 1
+        },
+        {
+          "symbol": "Bb5",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "D5",
+          "beats": 3
+        },
+        {
+          "symbol": "C5",
+          "beats": 1
+        },
+        {
+          "symbol": "Bb5",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "D5",
+          "beats": 3
+        },
+        {
+          "symbol": "C5",
+          "beats": 1
+        },
+        {
+          "symbol": "Bb5",
+          "beats": 4
+        },
+        {
+          "symbol": "F",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        },
+        {
+          "symbol": "A",
+          "beats": 4
+        }
+      ]
     }
   ]
 }

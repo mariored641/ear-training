@@ -77,6 +77,7 @@ export const GENRE_CATALOG = [
     icon: '🎼',
     subtypes: [
       { id: 'tpl_dreamy_d_mixo', label: 'Dreamy Mixolydian Rock', bpm: 89, template: true, family: 'rock' },
+      { id: 'tpl_epic_d_minor', label: 'Epic Ballad', bpm: 60, template: true, family: 'rock', showOriginalChords: false },
     ],
   },
   {

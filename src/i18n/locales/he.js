@@ -1403,6 +1403,7 @@ const he = {
     },
     styles: {
       tpl_dreamy_d_mixo: 'רוק מיקסולידי חולמני',
+      tpl_epic_d_minor: 'בלדה אפית',
       jazz_medium: 'סווינג בינוני',
       jazz_brushes: 'בלדת ג׳אז',
       jazz_trio_waltz: 'ואלס ג׳אז טריו',

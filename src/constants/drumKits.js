@@ -39,6 +39,7 @@ export const DRUM_KITS = Object.freeze({
   rock_classic: KIT.ROCK,
   rock_gallop: KIT.ROCK,
   tpl_dreamy_d_mixo: KIT.ROCK,
+  tpl_epic_d_minor: KIT.ROCK,
 })
 
 /** Preset ({ bank, program }) of the drum channel for a style. */
